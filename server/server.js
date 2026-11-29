@@ -161,7 +161,8 @@ async function askAndSpeak(text, hint, gain = 1) {
 
 // ---- 시나리오별 버튼 (웹 화면, 모터 시험 아래) ----
 // kind 'gemini': prompt를 Gemini에게 보내 귓속말처럼 짧게 대답하게 한다 (소리는 안경 스피커, 글자는 화면). 대답이 길면 브릿지가 막힐 수 있어 짧게 시킨다.
-// kind 'motor': 안경에 눈 화면이 아직 없어서 모터/삑 소리로 대신 표현한다. run()이 true를 돌려주면 성공
+// kind 'motor': 안경 모터/삑 소리로 표현한다. 윙크, 하트, 부끄러움은 눈 보드(전자 눈)에도 한 줄 명령(EYE WINK, EYE HEART, EYE SHY)을 같이 보낸다.
+//   눈 명령은 브릿지가 눈 보드로만 전달한다. 눈 보드가 Wi-Fi에 없으면 눈은 그냥 안 움직이고 모터만 움직인다. run()이 true를 돌려주면 성공
 const SCENE_DEG = 5;  // 시나리오별 버튼에서 머리(팬·틸트)가 움직이는 폭. 약간씩만
 // 귓속말 톤: 목소리 말투는 지침(hint)으로 알려 준다. 시나리오별 버튼의 말하는 대답에 쓴다
 const WHISPER_TONE = '지금은 상대 몰래 사용자 귀에만 들리게 하는 귓속말 상황이야. 소리 크기는 내가 따로 줄여 줄 테니 속삭이거나 숨소리를 내지 말고, 목소리 톤, 말투, 성격, 억양은 위에서 정한 윙맨 성격 그대로 자연스럽게 말해.';
@@ -174,10 +175,12 @@ const SCENARIOS = {
     fromHome(() => animate(1600, (t) => ({ pan: PAN_HOME, tilt: TILT_HOME + SCENE_DEG * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 800)) }), () => setPose(PAN_HOME, TILT_HOME, true)));
     return true; } },
   topics: { kind: 'gemini', prompt: WHISPER + '지금 대화가 끊겨서 어색해. 이어갈 만한 대화 주제 4~5개를 각각 열 글자 안팎으로만 알려줘.' },
-  wink: { kind: 'motor', label: '윙크(고개를 살짝 갸웃)', run: () => {
+  wink: { kind: 'motor', label: '윙크(눈이 윙크 + 고개를 살짝 갸웃)', run: () => {
+    bridge.sendCommand('EYE WINK');
     fromHome(() => animate(900, (t) => ({ pan: PAN_HOME + PAN_RIGHT * SCENE_DEG * Math.sin(Math.PI * t / 900), tilt: TILT_HOME + SCENE_DEG * Math.sin(Math.PI * t / 900) }), () => setPose(PAN_HOME, TILT_HOME, true)));
     return true; } },
-  hearts: { kind: 'motor', label: '하트 날리기(날개를 빠르게 퍼덕)', run: () => {
+  hearts: { kind: 'motor', label: '하트 날리기(눈에서 하트 + 날개를 빠르게 퍼덕)', run: () => {
+    bridge.sendCommand('EYE HEART');
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
     setTimeout(() => bridge && bridge.sendCommand('WING HOME'), 3000);
     return true; } },
@@ -186,7 +189,8 @@ const SCENARIOS = {
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
     setTimeout(() => bridge && bridge.sendCommand('WING HOME'), 2500);
     return true; } },
-  shy: { kind: 'motor', label: '부끄러울 때 고개 숙이고 절레절레', run: () => {
+  shy: { kind: 'motor', label: '부끄러울 때(눈 + 고개 숙이고 절레절레)', run: () => {
+    bridge.sendCommand('EYE SHY');
     moveTo(PAN_HOME, TILT_HOME + SCENE_DEG, 500, () => animate(1800, (t) => ({ pan: PAN_HOME + SCENE_DEG * Math.sin(2 * Math.PI * t / 600), tilt: TILT_HOME + SCENE_DEG }),
       () => moveTo(PAN_HOME, TILT_HOME, 600)));
     return true; } },

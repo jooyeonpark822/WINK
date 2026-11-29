@@ -1,13 +1,21 @@
 // 보드에 올리는 코드: 눈 보드(Waveshare ESP32-S3-DualEye-NoTouch-LCD-1.28)
-// 2단계: microSD의 PNG 눈 그림 27장을 읽어서 기본 깜빡임, 윙크, 하트 모션을 재생한다.
-//  - 그림: /eyes/ (없으면 /WINK_eyes_microSD/eyes/) 의 open_L, open_R, half_*, closed_*, wink_*, heart_start_*, heart_up_*, heart_big_*, heart_pop_*, heart_pop2_*, heart_fade_*, wink_lid_R, shy_start_*, shy_*, shy_peek_* (.png, 240x240)
+// 2단계: microSD의 PNG 눈 그림 29장을 읽어서 기본 깜빡임, 윙크, 하트 모션을 재생한다.
+//  - 그림: /eyes/ (없으면 /WINK_eyes_microSD/eyes/) 의 open_L, open_R, half_*, closed_*, wink_*, heart_start_*, heart_up_*, heart_big_*, heart_pop_*, heart_pop2_*, heart_fade_*, wink_lid_R, shy_start_*, shy_*, shy_peek_*, almost_* (.png, 240x240)
 //  - 모션과 시간: Figma "전자 눈 모션 템플릿 (240x240)" 스토리보드
-//  - 명령(시리얼): EYE WINK = 윙크 한 번(방식 C), EYE HEART = 하트 한 번, EYE SHY = 부끄러움 한 번. 끝나면 기본 깜빡임으로 돌아간다. (Wi-Fi 명령은 다음 단계)
+//  - 명령(USB 시리얼 또는 브릿지 Wi-Fi): EYE WINK = 윙크 한 번(방식 C), EYE HEART = 하트 한 번, EYE SHY = 부끄러움 한 번. 끝나면 기본 깜빡임으로 돌아간다.
 // 그림을 부팅할 때 한 번에 메모리(PSRAM)로 읽어 두기 때문에, 재생 중에는 SD 카드를 읽지 않는다.
 #include <Arduino.h>
 #include <Arduino_GFX_Library.h>
 #include <SD_MMC.h>
 #include <PNGdec.h>
+#include <WiFi.h>
+
+// 브릿지 보드가 여는 Wi-Fi(Soft AP)에 접속해서, 브릿지의 눈 포트로 오는 한 줄 명령(EYE WINK 등)을 받는다. 다른 보드와 같은 이름과 비밀번호를 쓴다.
+constexpr char AP_SSID[] = "Dating";
+constexpr char AP_PASSWORD[] = "12345678";
+constexpr uint16_t EYES_PORT = 8082;         // 브릿지의 눈 포트 (팀에 제안 중인 이름)
+constexpr uint32_t NET_RETRY_MS = 4000;      // 브릿지에 다시 접속해 보는 간격
+constexpr uint32_t NET_CONNECT_TIMEOUT_MS = 500;  // 접속 시도 한 번이 최대로 막는 시간 (멈춰 있는 동안에만 시도해서 모션은 끊기지 않는다)
 
 // 화면 2개는 SPI 선(SCLK, MOSI, DC)을 같이 쓰고 CS로 하나씩 고른다. 보드 안쪽 배선이라 따로 연결할 것은 없다.
 #define LCD_SCLK 41
@@ -31,16 +39,19 @@ Arduino_GFX *eyeL = new Arduino_GC9A01(bus1, LCD1_RST, 1 /*rotation*/, true /*ip
 Arduino_GFX *eyeR = new Arduino_GC9A01(bus2, LCD2_RST, 3, true);                       // 오른쪽 눈 = LCD2
 
 const int SIZE = 240;
+constexpr uint32_t LCD_SPI_HZ = 80000000;  // 화면 통신 속도. 그림 한 장을 빨리 그릴수록 짧은 장면이 깔끔하게 바뀐다 (이 보드의 참고 설정과 같은 80MHz)
 
-// 그림 27장(부끄러움 6장 포함). 파일 이름은 Figma 규칙 그대로라 바꾸면 안 된다. (heart_big, heart_pop, heart_pop2는 하트 모션을 키우려고 새로 추가한 것)
+// 그림 29장(부끄러움 6장, 거의 감음 2장 포함). 파일 이름은 Figma 규칙 그대로라 바꾸면 안 된다. (heart_big, heart_pop, heart_pop2는 하트 모션을 키우려고 새로 추가한 것)
 enum Img { OPEN_L, OPEN_R, HALF_L, HALF_R, CLOSED_L, CLOSED_R, WINK_L, WINK_R,
            HEART_START_L, HEART_START_R, HEART_UP_L, HEART_UP_R, HEART_BIG_L, HEART_BIG_R, HEART_POP_L, HEART_POP_R, HEART_POP2_L, HEART_POP2_R,
            HEART_FADE_L, HEART_FADE_R, WINK_LID_R,
-           SHY_START_L, SHY_START_R, SHY_L, SHY_R, SHY_PEEK_L, SHY_PEEK_R, IMG_COUNT };
+           SHY_START_L, SHY_START_R, SHY_L, SHY_R, SHY_PEEK_L, SHY_PEEK_R,
+           ALMOST_L, ALMOST_R, IMG_COUNT };
 const char *IMG_NAME[IMG_COUNT] = { "open_L", "open_R", "half_L", "half_R", "closed_L", "closed_R", "wink_L", "wink_R",
                                     "heart_start_L", "heart_start_R", "heart_up_L", "heart_up_R", "heart_big_L", "heart_big_R", "heart_pop_L", "heart_pop_R", "heart_pop2_L", "heart_pop2_R",
                                     "heart_fade_L", "heart_fade_R", "wink_lid_R",
-                                    "shy_start_L", "shy_start_R", "shy_L", "shy_R", "shy_peek_L", "shy_peek_R" };
+                                    "shy_start_L", "shy_start_R", "shy_L", "shy_R", "shy_peek_L", "shy_peek_R",
+                                    "almost_L", "almost_R" };
 uint16_t *frames[IMG_COUNT];  // 240x240 RGB565. 부팅 때 전부 미리 올려 둔다 (PSRAM이 있으면 PSRAM, 없으면 내부 메모리)
 
 PNG png;
@@ -97,7 +108,21 @@ int loadAllImages() {
   return ok;
 }
 
-void show(Arduino_GFX *g, int img) { g->draw16bitRGBBitmap(0, 0, frames[img], SIZE, SIZE); }
+// 각 눈 화면에 지금 떠 있는 그림. 다음 그림과 비교해서 바뀐 줄만 다시 그린다(눈꺼풀이 움직이는 부분만 보내서 훨씬 빠르다).
+// nullptr이면 무엇이 떠 있는지 모르는 상태라 전체를 그린다.
+const uint16_t *shown[2] = { nullptr, nullptr };
+void blit(Arduino_GFX *g, int side, const uint16_t *px) {
+  const uint16_t *prev = shown[side];
+  int y0 = 0, y1 = SIZE - 1;
+  if (prev) {
+    while (y0 < SIZE && memcmp(prev + y0 * SIZE, px + y0 * SIZE, SIZE * 2) == 0) y0++;
+    if (y0 == SIZE) { shown[side] = px; return; }   // 똑같은 그림이면 그릴 게 없다
+    while (y1 > y0 && memcmp(prev + y1 * SIZE, px + y1 * SIZE, SIZE * 2) == 0) y1--;
+  }
+  g->draw16bitRGBBitmap(0, y0, (uint16_t *)(px + y0 * SIZE), SIZE, y1 - y0 + 1);
+  shown[side] = px;
+}
+void show(Arduino_GFX *g, int img) { blit(g, g == eyeR ? 1 : 0, frames[img]); }
 
 // ---- 그래픽 영역 맞추기 ----
 // 화면(1.28인치 원, 지름 32.53mm = 240px) 전체가 아니라, 설계 도면의 "그래픽이 얻어질 영역"(검은 원, 지름 25.82mm)에 눈이 보인다.
@@ -166,6 +191,7 @@ void showScaled(Arduino_GFX *g, int img, int pct) {
   float cx = isRightImg(img) ? AREA_CX_R : AREA_CX_L;
   transformImage(frames[img], scaledBuf, pct / 100.0f, cx, AREA_CY, cx, AREA_CY);
   g->draw16bitRGBBitmap(0, 0, scaledBuf, SIZE, SIZE);
+  shown[g == eyeR ? 1 : 0] = nullptr;   // 임시 버퍼라 내용이 바뀔 수 있어서 다음엔 전체를 다시 그린다
 }
 
 // 모션 한 단계: 왼쪽 그림, 오른쪽 그림(-1이면 그대로 둠), 머무는 시간(ms)
@@ -174,7 +200,47 @@ struct Step { int8_t l, r; uint16_t ms; uint8_t pct = 0; };
 
 // 시리얼 명령을 보고 있다가, 들어오면 true
 String cmdBuf;
-String pollCommand() {
+// 한 줄 명령을 읽는다. USB 시리얼과 브릿지(Wi-Fi) 두 곳에서 같은 방식으로 받는다.
+// allowConnect=true일 때만 브릿지 접속을 새로 시도한다. 접속 시도는 최대 0.5초 멈추므로 모션 재생 중에는 하지 않는다.
+WiFiClient net;
+String netBuf;
+unsigned long lastNetTry = 0;
+bool netUp = false;
+bool wifiUp = false;
+
+String pollNet(bool allowConnect) {
+  bool wifiNow = WiFi.status() == WL_CONNECTED;
+  if (wifiNow != wifiUp) {
+    wifiUp = wifiNow;
+    if (wifiNow) Serial.printf("[눈] Wi-Fi 연결됨: %s, 내 주소 %s, 브릿지 %s\n", AP_SSID, WiFi.localIP().toString().c_str(), WiFi.gatewayIP().toString().c_str());
+    else Serial.println("[눈] Wi-Fi 끊김");
+  }
+  if (!wifiNow) return "";
+  if (!net.connected()) {
+    if (netUp) { netUp = false; net.stop(); Serial.println("[눈] 브릿지 연결 끊김"); }
+    if (allowConnect && millis() - lastNetTry > NET_RETRY_MS) {
+      lastNetTry = millis();
+      if (net.connect(WiFi.gatewayIP(), EYES_PORT, NET_CONNECT_TIMEOUT_MS)) {
+        net.setNoDelay(true);
+        netUp = true;
+        netBuf = "";
+        Serial.printf("[눈] 브릿지 눈 포트에 연결됨 (%s:%u)\n", WiFi.gatewayIP().toString().c_str(), EYES_PORT);
+      }
+    }
+    return "";
+  }
+  while (net.available()) {
+    char c = net.read();
+    if (c == '\n' || c == '\r') {
+      String s = netBuf; netBuf = "";
+      s.trim(); s.toUpperCase();
+      if (s.length()) return s;
+    } else if (netBuf.length() < 40) netBuf += c;
+  }
+  return "";
+}
+
+String pollCommand(bool allowConnect = false) {
   while (Serial.available()) {
     char c = Serial.read();
     if (c == '\n' || c == '\r') {
@@ -183,7 +249,7 @@ String pollCommand() {
       if (s.length()) return s;
     } else if (cmdBuf.length() < 40) cmdBuf += c;
   }
-  return "";
+  return pollNet(allowConnect);
 }
 
 // 단계 목록을 순서대로 보여 준다. 각 단계 시간 동안 기다리는 중에도 명령을 받아 둔다(pending).
@@ -198,7 +264,7 @@ void play(const Step *steps, int n, bool interruptible = false) {
       else show(eyeR, steps[i].r);
     }
     while (millis() - t0 < steps[i].ms) {
-      String c = pollCommand();
+      String c = pollCommand(interruptible);   // 기본 깜빡임의 뜬 눈 유지 중에만 브릿지 접속을 새로 시도한다
       if (c.length()) pending = c;
       if (interruptible && pending.length()) return;
       delay(5);
@@ -206,13 +272,26 @@ void play(const Step *steps, int n, bool interruptible = false) {
   }
 }
 
-// 기본: 뜬 눈 3~5초 -> 반쯤 감음 0.15초 -> 감음 0.1초 -> 반쯤 0.2초 -> 뜬 눈
+// 눈 뜰 때 한 단계(거의 감음, 반쯤)가 머무는 시간. Figma는 뜨는 중 0.2초(단계당 0.1초)인데, 눈꺼풀이 잔상처럼 남아 보여서 0.06초로 줄였다.
+constexpr uint16_t BLINK_OPEN_STEP_MS = 60;
+
+// 기본: 뜬 눈 3~5초 -> 감는 중 0.15초(반쯤 0.08 + 거의 감음 0.07) -> 감음 0.1초 -> 뜨는 중 0.12초(거의 감음 0.06 + 반쯤 0.06) -> 뜬 눈
+// 거의 감음(almost)은 반쯤 감음과 감음 사이의 중간 그림이라 눈꺼풀이 더 부드럽게 내려갔다 올라온다. 내려갈 때와 올라올 때 같은 그림을 쓴다.
+// 눈을 한 번 깜빡인다 (감는 중 -> 감음 -> 뜨는 중). 기본 깜빡임이 쓰고, 시험용 명령 EYE BLINK로도 부를 수 있다.
+void doBlink() {
+  const Step blink[] = {
+    { HALF_L, HALF_R, 80 }, { ALMOST_L, ALMOST_R, 70 },     // 감는 중
+    { CLOSED_L, CLOSED_R, 100 },                           // 감음
+    { ALMOST_L, ALMOST_R, BLINK_OPEN_STEP_MS }, { HALF_L, HALF_R, BLINK_OPEN_STEP_MS },   // 뜨는 중: 눈꺼풀이 남아 보이지 않게 빠르게
+  };
+  play(blink, 5);
+}
+
 void blinkOnce() {
   Step open = { OPEN_L, OPEN_R, (uint16_t)random(3000, 5001) };
   play(&open, 1, true);
   if (pending.length()) return;
-  const Step blink[] = { { HALF_L, HALF_R, 150 }, { CLOSED_L, CLOSED_R, 100 }, { HALF_L, HALF_R, 200 } };
-  play(blink, 3);
+  doBlink();
 }
 
 // 윙크 (채택: Figma 방식 C "톡 바뀌고 통 튕기기"): 눈꺼풀 없이 바로 윙크 그림으로 바뀌고, 그림이 살짝 커졌다 작아졌다 하며 튕긴다.
@@ -272,10 +351,14 @@ void doShy() {
 void setup() {
   Serial.begin(115200);
   delay(1500);
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);         // 명령이 늦지 않게 절전 끔
+  WiFi.setAutoReconnect(true);  // 끊기면 자동으로 다시 접속
+  WiFi.begin(AP_SSID, AP_PASSWORD);   // 그림을 읽는 동안 백그라운드에서 접속
   pinMode(LCD1_BL, OUTPUT); pinMode(LCD2_BL, OUTPUT);
   digitalWrite(LCD1_BL, HIGH); digitalWrite(LCD2_BL, HIGH);
-  bool ok1 = eyeL->begin(40000000);
-  bool ok2 = eyeR->begin(40000000);
+  bool ok1 = eyeL->begin(LCD_SPI_HZ);
+  bool ok2 = eyeR->begin(LCD_SPI_HZ);
   eyeL->fillScreen(RGB565_BLACK); eyeR->fillScreen(RGB565_BLACK);
   int n = loadAllImages();
   Serial.printf("[눈] 화면 %s/%s, 그림 %d/%d장 읽음\n", ok1 ? "OK" : "실패", ok2 ? "OK" : "실패", n, (int)IMG_COUNT);
@@ -287,14 +370,25 @@ void setup() {
   fitAllToArea();   // 그래픽 영역(도면의 검은 원)에 맞게 줄여서 옮김
   Serial.printf("[눈] 그래픽 영역에 맞춤: 크기 %.1f%%, 가운데 y %.1f, 가운데 x 왼쪽 %.1f 오른쪽 %.1f (%lums)\n", AREA_SCALE * 100, AREA_CY, AREA_CX_L, AREA_CX_R, millis() - t1);
   show(eyeL, OPEN_L); show(eyeR, OPEN_R);
+  // 그리는 시간을 잰다: 전체 한 장, 그리고 눈 뜸 -> 반쯤 감음처럼 바뀐 줄만 그릴 때
+  shown[0] = shown[1] = nullptr;
+  unsigned long t2 = millis();
+  show(eyeL, OPEN_L); show(eyeR, OPEN_R);
+  unsigned long full = millis() - t2;
+  t2 = millis();
+  show(eyeL, HALF_L); show(eyeR, HALF_R);
+  unsigned long diff = millis() - t2;
+  show(eyeL, OPEN_L); show(eyeR, OPEN_R);
+  Serial.printf("[눈] 두 화면에 그리는 시간: 전체 %lums, 눈 뜸 -> 반쯤 감음(바뀐 줄만) %lums\n", full, diff);
   Serial.println("[눈] 준비됨. 명령: EYE WINK, EYE HEART, EYE SHY");
 }
 
 void loop() {
-  String c = pending.length() ? pending : pollCommand();
+  String c = pending.length() ? pending : pollCommand(true);
   pending = "";
   if (c == "EYE WINK") { Serial.println("[눈] 윙크"); doWink(); }
   else if (c == "EYE HEART") { Serial.println("[눈] 하트"); doHeart(); }
+  else if (c == "EYE BLINK") { Serial.println("[눈] 깜빡임(시험용)"); doBlink(); }
   else if (c == "EYE SHY") { Serial.println("[눈] 부끄러움"); doShy(); }
   else if (c.length()) Serial.println("[눈] 모르는 명령: " + c);
   blinkOnce();
