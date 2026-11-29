@@ -125,12 +125,12 @@ void blit(Arduino_GFX *g, int side, const uint16_t *px) {
 void show(Arduino_GFX *g, int img) { blit(g, g == eyeR ? 1 : 0, frames[img]); }
 
 // ---- 그래픽 영역 맞추기 ----
-// 화면(1.28인치 원, 지름 32.53mm = 240px) 전체가 아니라, 설계 도면의 "그래픽이 얻어질 영역"(검은 원, 지름 25.82mm)에 눈이 보인다.
+// 화면(1.28인치 원, 지름 32.53mm = 240px) 전체가 아니라, 설계 도면의 "그래픽이 얻어질 영역"(검은 원, 지름 23mm, 가운데 점은 지름 25.82mm였을 때와 같다)에 눈이 보인다.
 // 도면 기준: 검은 원은 화면 중심에서 아래로 2.215mm 치우쳐 있고, 두 검은 원 사이 간격(가장자리끼리)이 22.42mm가 되도록 왼쪽 눈은 왼쪽으로 / 오른쪽 눈은 오른쪽으로 치우친다.
 // 치우친 양 = (눈 사이 간격 + 영역 지름 - 두 화면 중심 거리) / 2. 두 화면 중심 거리는 도면의 파란 원 중심 간격이다.
 // 그림 파일은 240x240 전체로 그려져 있으므로, 부팅할 때 한 번 줄여서 이 영역으로 옮겨 둔다.
 const float SCREEN_MM = 32.53f;
-const float AREA_MM = 25.82f;
+const float AREA_MM = 23.0f;                                        // 그래픽 영역 지름 (가운데 점은 그대로, 크기만 이 값으로)
 const float AREA_DOWN_MM = 2.215f;
 const float EYE_GAP_MM = 22.42f;                                    // 두 그래픽 영역 가장자리 사이 간격 (도면)
 const float LCD_PITCH_MM = 47.54f;                                  // 두 화면(파란 원) 중심 사이 거리 (도면에서 잼)
@@ -139,7 +139,7 @@ const float LCD_PITCH_MM = 47.54f;                                  // 두 화�
 // 보드를 분리해서 화면 중심 거리가 도면(47.54mm)과 같아지면 false로 바꾼다.
 const bool USE_BOARD_AS_IS = true;
 const float INWARD_MARGIN_MM = 0.15f;   // 유리 가장자리에 딱 붙지 않게 남기는 여유
-const float INWARD_MAX_MM = sqrtf(((SCREEN_MM - AREA_MM) / 2) * ((SCREEN_MM - AREA_MM) / 2) - AREA_DOWN_MM * AREA_DOWN_MM) - INWARD_MARGIN_MM;  // 약 2.37mm (아래로 2.215mm 내려간 만큼 줄어든다)
+const float INWARD_MAX_MM = 3.87f;   // 눈 영역 가운데 점을 화면 가운데에서 안쪽으로 옮긴 거리(왼쪽 눈은 오른쪽으로, 오른쪽 눈은 왼쪽으로). 25.82mm 때 2.37mm에서 1.5mm 더 붙임. 지름 23mm에서 유리 안에 들어가는 최대치는 약 4.2mm
 const float AREA_SIDE_MM = USE_BOARD_AS_IS ? -INWARD_MAX_MM : (EYE_GAP_MM + AREA_MM - LCD_PITCH_MM) / 2;  // 음수 = 안쪽(왼쪽 눈은 오른쪽으로, 오른쪽 눈은 왼쪽으로)
 const float PX_PER_MM = SIZE / SCREEN_MM;
 const float AREA_SCALE = AREA_MM / SCREEN_MM;                       // 약 0.794
