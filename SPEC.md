@@ -33,6 +33,7 @@
 | 안경 | 보드에 올리는 코드 | `firmware/glasses/` | `fernwehs` (lane-C) |
 | 컨트롤러 | 보드에 올리는 코드 | `firmware/controller/` | (미정) |
 | 서보 | 보드에 올리는 코드 | `firmware/servo/` | `jooyeonpark822` (lane-B) |
+| 눈 | 보드에 올리는 코드 | `firmware/eyes/` | (미정) |
 | 서버 | 노트북 서버 코드 | `server/*.js`, `server/*.py` | (미정). 단 lane 작업에 쓰는 파일은 아래 표를 따른다 |
 | AI 말투·성격 | 노트북 서버 코드 | `server/geminiLive.js`의 `SYSTEM_INSTRUCTION`, `server/personas.js`, `server/partner.js`, `server/coaching.js` | `jooyeonpark822` (lane-A) |
 | 웹 화면 | 웹 화면 코드 | `server/public/index.html` | (미정). 서보 시험 버튼(#9)만 `jooyeonpark822` |
@@ -57,6 +58,7 @@
 | 안경 | `firmware/glasses` | 카메라 JPEG와 마이크 소리를 프레임으로 만들어 브릿지 데이터 포트로 보낸다. `ON`/`OFF`를 받으면 보내기를 켜고 끈다. | 카메라 핀은 Sense 보드 기본값(`CAM_PIN_*`) |
 | 컨트롤러 | `firmware/controller` | 버튼을 누르면 `DOWN\n`, 떼면 `UP\n`을 브릿지 제어 포트로 보낸다. | 버튼 `D4` (누르면 LOW, 내부 풀업) |
 | 서보 | `firmware/servo` | USB 시리얼(115200) 명령으로 움직인다. | 신호선 `D0` |
+| 눈 | `firmware/eyes` | Waveshare ESP32-S3-DualEye-NoTouch-LCD-1.28(XIAO가 아님, PlatformIO 환경 `eyes`). 부팅 때 microSD의 PNG 15장(`/WINK_eyes_microSD/eyes/`, 없으면 `/eyes/`, 파일 이름은 Figma "전자 눈 모션 템플릿" 규칙)을 읽어 두고 두 동그란 화면(왼쪽 = LCD1, 오른쪽 = LCD2)에 기본 깜빡임(3~5초마다)을 계속 보여 준다. USB 시리얼 명령 `EYE WINK`(윙크 방식 C, 유지 1초), `EYE HEART`로 한 번씩 재생하고 끝나면 깜빡임으로 돌아간다. 아직 Wi-Fi(브릿지) 연결은 없다. | 보드 안쪽 배선이라 연결할 선은 없다. USB-C로 전원. 화면 SPI: `SCLK` 41, `MOSI` 42, `DC` 45, 화면1 `CS` 47 `RST` 48 `BL` 46, 화면2 `CS` 38 `RST` 8 `BL` 39. microSD(SD_MMC 1비트): `CLK` 17, `CMD` 21, `D0` 18 |
 
 보드가 쓰는 Wi-Fi 이름과 비밀번호는 각 `main.cpp`의 `AP_SSID`, `AP_PASSWORD` 상수에 있다. (SPEC에는 적지 않는다)
 
@@ -167,6 +169,7 @@ GitHub 이슈: https://github.com/jooyeonpark822/WINK/issues
 |---|---|---|
 | 새 파일 | `server/servoSerial.js` | #7 |
 | 환경 변수 | `SERVO_PORT` | #7 |
+| 한 줄 명령 (노트북/브릿지 -> 눈) | `EYE WINK`, `EYE HEART` | #37 (Figma가 팀에 제안한 이름, 둘 다 15글자 이하) |
 | HTTP 경로 | `POST /servo/test` | #8 |
 | 웹 화면 id | `servo-test` | #9 |
 | 소리 프레임 종류 | `4` (노트북 -> 안경, 24kHz 16비트 모노) | #13 |
