@@ -1,8 +1,8 @@
 // 보드에 올리는 코드: 눈 보드(Waveshare ESP32-S3-DualEye-NoTouch-LCD-1.28)
-// 2단계: microSD의 PNG 눈 그림 21장을 읽어서 기본 깜빡임, 윙크, 하트 모션을 재생한다.
-//  - 그림: /WINK_eyes_microSD/eyes/ (없으면 /eyes/) 의 open_L, open_R, half_*, closed_*, wink_*, heart_start_*, heart_up_*, heart_big_*, heart_pop_*, heart_pop2_*, heart_fade_*, wink_lid_R (.png, 240x240)
+// 2단계: microSD의 PNG 눈 그림 27장을 읽어서 기본 깜빡임, 윙크, 하트 모션을 재생한다.
+//  - 그림: /eyes/ (없으면 /WINK_eyes_microSD/eyes/) 의 open_L, open_R, half_*, closed_*, wink_*, heart_start_*, heart_up_*, heart_big_*, heart_pop_*, heart_pop2_*, heart_fade_*, wink_lid_R, shy_start_*, shy_*, shy_peek_* (.png, 240x240)
 //  - 모션과 시간: Figma "전자 눈 모션 템플릿 (240x240)" 스토리보드
-//  - 명령(시리얼): EYE WINK = 윙크 한 번(방식 C), EYE HEART = 하트 한 번. 끝나면 기본 깜빡임으로 돌아간다. (Wi-Fi 명령은 다음 단계)
+//  - 명령(시리얼): EYE WINK = 윙크 한 번(방식 C), EYE HEART = 하트 한 번, EYE SHY = 부끄러움 한 번. 끝나면 기본 깜빡임으로 돌아간다. (Wi-Fi 명령은 다음 단계)
 // 그림을 부팅할 때 한 번에 메모리(PSRAM)로 읽어 두기 때문에, 재생 중에는 SD 카드를 읽지 않는다.
 #include <Arduino.h>
 #include <Arduino_GFX_Library.h>
@@ -32,14 +32,16 @@ Arduino_GFX *eyeR = new Arduino_GC9A01(bus2, LCD2_RST, 3, true);                
 
 const int SIZE = 240;
 
-// 그림 21장. 파일 이름은 Figma 규칙 그대로라 바꾸면 안 된다. (heart_big, heart_pop, heart_pop2는 하트 모션을 키우려고 새로 추가한 것)
+// 그림 27장(부끄러움 6장 포함). 파일 이름은 Figma 규칙 그대로라 바꾸면 안 된다. (heart_big, heart_pop, heart_pop2는 하트 모션을 키우려고 새로 추가한 것)
 enum Img { OPEN_L, OPEN_R, HALF_L, HALF_R, CLOSED_L, CLOSED_R, WINK_L, WINK_R,
            HEART_START_L, HEART_START_R, HEART_UP_L, HEART_UP_R, HEART_BIG_L, HEART_BIG_R, HEART_POP_L, HEART_POP_R, HEART_POP2_L, HEART_POP2_R,
-           HEART_FADE_L, HEART_FADE_R, WINK_LID_R, IMG_COUNT };
+           HEART_FADE_L, HEART_FADE_R, WINK_LID_R,
+           SHY_START_L, SHY_START_R, SHY_L, SHY_R, SHY_PEEK_L, SHY_PEEK_R, IMG_COUNT };
 const char *IMG_NAME[IMG_COUNT] = { "open_L", "open_R", "half_L", "half_R", "closed_L", "closed_R", "wink_L", "wink_R",
                                     "heart_start_L", "heart_start_R", "heart_up_L", "heart_up_R", "heart_big_L", "heart_big_R", "heart_pop_L", "heart_pop_R", "heart_pop2_L", "heart_pop2_R",
-                                    "heart_fade_L", "heart_fade_R", "wink_lid_R" };
-uint16_t *frames[IMG_COUNT];  // 240x240 RGB565, PSRAM
+                                    "heart_fade_L", "heart_fade_R", "wink_lid_R",
+                                    "shy_start_L", "shy_start_R", "shy_L", "shy_R", "shy_peek_L", "shy_peek_R" };
+uint16_t *frames[IMG_COUNT];  // 240x240 RGB565. 부팅 때 전부 미리 올려 둔다 (PSRAM이 있으면 PSRAM, 없으면 내부 메모리)
 
 PNG png;
 uint16_t *decodeDst = nullptr;
@@ -79,11 +81,13 @@ int loadAllImages() {
     Serial.println("[눈] SD 카드를 열지 못했어요");
     return 0;
   }
-  String dir = SD_MMC.exists("/WINK_eyes_microSD/eyes") ? "/WINK_eyes_microSD/eyes/" : "/eyes/";
+  // SD 맨 바깥의 /eyes 를 먼저 찾고, 없으면 옛 위치(/WINK_eyes_microSD/eyes)를 찾는다
+  String dir = SD_MMC.exists("/eyes") ? "/eyes/" : "/WINK_eyes_microSD/eyes/";
+  Serial.printf("[눈] PSRAM %s (남은 %u바이트)\n", psramFound() ? "있음, 그림을 PSRAM에 올림" : "없음, 내부 메모리에 올림", (unsigned)(psramFound() ? ESP.getFreePsram() : ESP.getFreeHeap()));
   Serial.println("[눈] 그림 폴더: " + dir);
   int ok = 0;
   for (int i = 0; i < IMG_COUNT; i++) {
-    frames[i] = (uint16_t *)ps_malloc(SIZE * SIZE * 2);
+    frames[i] = (uint16_t *)(psramFound() ? ps_malloc(SIZE * SIZE * 2) : malloc(SIZE * SIZE * 2));
     if (frames[i] && loadPng(dir + IMG_NAME[i] + ".png", frames[i])) ok++;
     else Serial.println(String("[눈] 그림을 못 읽음: ") + IMG_NAME[i]);
   }
@@ -97,16 +101,25 @@ void show(Arduino_GFX *g, int img) { g->draw16bitRGBBitmap(0, 0, frames[img], SI
 
 // ---- 그래픽 영역 맞추기 ----
 // 화면(1.28인치 원, 지름 32.53mm = 240px) 전체가 아니라, 설계 도면의 "그래픽이 얻어질 영역"(검은 원, 지름 25.82mm)에 눈이 보인다.
-// 도면 기준: 검은 원은 화면 중심에서 아래로 2.215mm, 왼쪽 눈은 왼쪽으로 / 오른쪽 눈은 오른쪽으로 0.37mm 치우쳐 있다.
+// 도면 기준: 검은 원은 화면 중심에서 아래로 2.215mm 치우쳐 있고, 두 검은 원 사이 간격(가장자리끼리)이 22.42mm가 되도록 왼쪽 눈은 왼쪽으로 / 오른쪽 눈은 오른쪽으로 치우친다.
+// 치우친 양 = (눈 사이 간격 + 영역 지름 - 두 화면 중심 거리) / 2. 두 화면 중심 거리는 도면의 파란 원 중심 간격이다.
 // 그림 파일은 240x240 전체로 그려져 있으므로, 부팅할 때 한 번 줄여서 이 영역으로 옮겨 둔다.
 const float SCREEN_MM = 32.53f;
 const float AREA_MM = 25.82f;
 const float AREA_DOWN_MM = 2.215f;
-const float AREA_SIDE_MM = 0.37f;
+const float EYE_GAP_MM = 22.42f;                                    // 두 그래픽 영역 가장자리 사이 간격 (도면)
+const float LCD_PITCH_MM = 47.54f;                                  // 두 화면(파란 원) 중심 사이 거리 (도면에서 잼)
+// 보드를 분리하지 않고 지금 그대로 쓰면 두 화면이 도면보다 훨씬 멀다(실제 눈 가장자리 간격 74.06mm, 도면 22.42mm).
+// 소프트웨어로는 눈 그림을 화면 안에서 안쪽으로 붙이는 것까지만 되므로, true이면 영역이 화면 유리 밖으로 잘리지 않는 만큼 최대한 안쪽으로 붙인다.
+// 보드를 분리해서 화면 중심 거리가 도면(47.54mm)과 같아지면 false로 바꾼다.
+const bool USE_BOARD_AS_IS = true;
+const float INWARD_MARGIN_MM = 0.15f;   // 유리 가장자리에 딱 붙지 않게 남기는 여유
+const float INWARD_MAX_MM = sqrtf(((SCREEN_MM - AREA_MM) / 2) * ((SCREEN_MM - AREA_MM) / 2) - AREA_DOWN_MM * AREA_DOWN_MM) - INWARD_MARGIN_MM;  // 약 2.37mm (아래로 2.215mm 내려간 만큼 줄어든다)
+const float AREA_SIDE_MM = USE_BOARD_AS_IS ? -INWARD_MAX_MM : (EYE_GAP_MM + AREA_MM - LCD_PITCH_MM) / 2;  // 음수 = 안쪽(왼쪽 눈은 오른쪽으로, 오른쪽 눈은 왼쪽으로)
 const float PX_PER_MM = SIZE / SCREEN_MM;
 const float AREA_SCALE = AREA_MM / SCREEN_MM;                       // 약 0.794
 const float AREA_CY = SIZE / 2 + AREA_DOWN_MM * PX_PER_MM;          // 눈 영역의 가운데 y (두 눈 같음)
-const float AREA_CX_L = SIZE / 2 - AREA_SIDE_MM * PX_PER_MM;        // 왼쪽 눈 영역의 가운데 x
+const float AREA_CX_L = SIZE / 2 - AREA_SIDE_MM * PX_PER_MM;        // 왼쪽 눈 영역의 가운데 x (AREA_SIDE_MM이 음수면 오른쪽으로)
 const float AREA_CX_R = SIZE / 2 + AREA_SIDE_MM * PX_PER_MM;        // 오른쪽 눈 영역의 가운데 x
 
 // src의 (srcCx, srcCy)가 dst의 (cx, cy)로 가도록 scale배로 바꿔 그린다. 부드럽게 보이게 이웃 4칸을 섞는다(bilinear). 밖은 검정.
@@ -242,6 +255,20 @@ void doHeart() {
   play(outro, 2);
 }
 
+// 부끄러움: 양쪽 open -> shy_start 0.1 -> shy 0.8 -> shy_peek 0.3 -> shy 0.6 -> shy_start 0.12 -> open 0.2 (끝나면 기본 깜빡임)
+void doShy() {
+  const Step seq[] = {
+    { OPEN_L, OPEN_R, 0 },
+    { SHY_START_L, SHY_START_R, 100 },
+    { SHY_L, SHY_R, 800 },
+    { SHY_PEEK_L, SHY_PEEK_R, 300 },
+    { SHY_L, SHY_R, 600 },
+    { SHY_START_L, SHY_START_R, 120 },
+    { OPEN_L, OPEN_R, 200 },
+  };
+  play(seq, sizeof(seq) / sizeof(seq[0]));
+}
+
 void setup() {
   Serial.begin(115200);
   delay(1500);
@@ -260,7 +287,7 @@ void setup() {
   fitAllToArea();   // 그래픽 영역(도면의 검은 원)에 맞게 줄여서 옮김
   Serial.printf("[눈] 그래픽 영역에 맞춤: 크기 %.1f%%, 가운데 y %.1f, 가운데 x 왼쪽 %.1f 오른쪽 %.1f (%lums)\n", AREA_SCALE * 100, AREA_CY, AREA_CX_L, AREA_CX_R, millis() - t1);
   show(eyeL, OPEN_L); show(eyeR, OPEN_R);
-  Serial.println("[눈] 준비됨. 명령: EYE WINK, EYE HEART");
+  Serial.println("[눈] 준비됨. 명령: EYE WINK, EYE HEART, EYE SHY");
 }
 
 void loop() {
@@ -268,6 +295,7 @@ void loop() {
   pending = "";
   if (c == "EYE WINK") { Serial.println("[눈] 윙크"); doWink(); }
   else if (c == "EYE HEART") { Serial.println("[눈] 하트"); doHeart(); }
+  else if (c == "EYE SHY") { Serial.println("[눈] 부끄러움"); doShy(); }
   else if (c.length()) Serial.println("[눈] 모르는 명령: " + c);
   blinkOnce();
 }

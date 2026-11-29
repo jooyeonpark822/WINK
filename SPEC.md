@@ -58,7 +58,7 @@
 | 안경 | `firmware/glasses` | 카메라 JPEG와 마이크 소리를 프레임으로 만들어 브릿지 데이터 포트로 보낸다. `ON`/`OFF`를 받으면 보내기를 켜고 끈다. | 카메라 핀은 Sense 보드 기본값(`CAM_PIN_*`) |
 | 컨트롤러 | `firmware/controller` | 버튼을 누르면 `DOWN\n`, 떼면 `UP\n`을 브릿지 제어 포트로 보낸다. | 버튼 `D4` (누르면 LOW, 내부 풀업) |
 | 서보 | `firmware/servo` | USB 시리얼(115200) 명령으로 움직인다. | 신호선 `D0` |
-| 눈 | `firmware/eyes` | Waveshare ESP32-S3-DualEye-NoTouch-LCD-1.28(XIAO가 아님, PlatformIO 환경 `eyes`). 부팅 때 microSD의 PNG 21장(`/WINK_eyes_microSD/eyes/`, 없으면 `/eyes/`, 파일 이름은 Figma "전자 눈 모션 템플릿" 규칙에 하트용 `heart_big`, `heart_pop`, `heart_pop2`를 더한 것)을 읽어 두고 두 동그란 화면(왼쪽 = LCD1, 오른쪽 = LCD2)에 기본 깜빡임(3~5초마다)을 계속 보여 준다. 화면 방향은 왼쪽 눈 시계방향 90도, 오른쪽 눈 반시계방향 90도다. 그림은 화면 전체(240x240)로 그려져 있어서, 도면의 "그래픽이 얻어질 영역"(지름 25.82mm = 화면의 79.4%, 중심이 아래로 2.215mm, 왼쪽 눈은 왼쪽으로 / 오른쪽 눈은 오른쪽으로 0.37mm)에 맞게 부팅 때 줄여서 옮겨 둔다. USB 시리얼 명령 `EYE WINK`(윙크 방식 C, 유지 1초), `EYE HEART`(하트가 커졌다 팡 터지며 조각이 퍼지는 모션을 2~3번 반복)로 한 번씩 재생하고 끝나면 깜빡임으로 돌아간다. 아직 Wi-Fi(브릿지) 연결은 없다. | 보드 안쪽 배선이라 연결할 선은 없다. USB-C로 전원. 화면 SPI: `SCLK` 41, `MOSI` 42, `DC` 45, 화면1 `CS` 47 `RST` 48 `BL` 46, 화면2 `CS` 38 `RST` 8 `BL` 39. microSD(SD_MMC 1비트): `CLK` 17, `CMD` 21, `D0` 18 |
+| 눈 | `firmware/eyes` | Waveshare ESP32-S3-DualEye-NoTouch-LCD-1.28(XIAO가 아님, PlatformIO 환경 `eyes`). 부팅 때 microSD의 PNG 27장(SD 맨 바깥 `/eyes/`, 없으면 `/WINK_eyes_microSD/eyes/`. 파일 이름은 Figma "전자 눈 모션 템플릿" 규칙에 하트용 `heart_big`, `heart_pop`, `heart_pop2`와 부끄러움용 `shy_start`, `shy`, `shy_peek`(왼쪽·오른쪽)을 더한 것)을 PSRAM에 미리 올려 두고 두 동그란 화면(왼쪽 = LCD1, 오른쪽 = LCD2)에 기본 깜빡임(3~5초마다)을 계속 보여 준다. 화면 방향은 왼쪽 눈 시계방향 90도, 오른쪽 눈 반시계방향 90도다. 그림은 화면 전체(240x240)로 그려져 있어서, 도면의 "그래픽이 얻어질 영역"(지름 25.82mm = 화면의 79.4%, 중심이 아래로 2.215mm, 도면의 눈 사이 간격은 두 영역 가장자리끼리 22.42mm. 보드를 분리하지 않고 쓰면 실제 간격이 74.06mm라서, 눈을 화면 안에서 안쪽으로 약 2.37mm씩 붙인다(`USE_BOARD_AS_IS`))에 맞게 부팅 때 줄여서 옮겨 둔다. USB 시리얼 명령 `EYE WINK`(윙크 방식 C, 유지 1초), `EYE HEART`(하트가 커졌다 팡 터지며 조각이 퍼지는 모션을 2~3번 반복), `EYE SHY`(부끄러움)로 한 번씩 재생하고 끝나면 깜빡임으로 돌아간다. 아직 Wi-Fi(브릿지) 연결은 없다. | 보드 안쪽 배선이라 연결할 선은 없다. USB-C로 전원. 화면 SPI: `SCLK` 41, `MOSI` 42, `DC` 45, 화면1 `CS` 47 `RST` 48 `BL` 46, 화면2 `CS` 38 `RST` 8 `BL` 39. microSD(SD_MMC 1비트): `CLK` 17, `CMD` 21, `D0` 18 |
 
 보드가 쓰는 Wi-Fi 이름과 비밀번호는 각 `main.cpp`의 `AP_SSID`, `AP_PASSWORD` 상수에 있다. (SPEC에는 적지 않는다)
 
@@ -169,7 +169,7 @@ GitHub 이슈: https://github.com/jooyeonpark822/WINK/issues
 |---|---|---|
 | 새 파일 | `server/servoSerial.js` | #7 |
 | 환경 변수 | `SERVO_PORT` | #7 |
-| 한 줄 명령 (노트북/브릿지 -> 눈) | `EYE WINK`, `EYE HEART` | #37 (Figma가 팀에 제안한 이름, 둘 다 15글자 이하) |
+| 한 줄 명령 (노트북/브릿지 -> 눈) | `EYE WINK`, `EYE HEART`, `EYE SHY` | #37 (팀에 제안하는 이름. 윙크, 하트, 부끄러움을 한 번 재생하고 기본 깜빡임으로 돌아간다. 모두 15글자 이하) |
 | HTTP 경로 | `POST /servo/test` | #8 |
 | 웹 화면 id | `servo-test` | #9 |
 | 소리 프레임 종류 | `4` (노트북 -> 안경, 24kHz 16비트 모노) | #13 |
