@@ -1,6 +1,6 @@
 // 보드에 올리는 코드: 눈 보드(Waveshare ESP32-S3-DualEye-NoTouch-LCD-1.28)
-// 2단계: microSD의 PNG 눈 그림 14장을 읽어서 기본 깜빡임, 윙크, 하트 모션을 재생한다.
-//  - 그림: /WINK_eyes_microSD/eyes/ (없으면 /eyes/) 의 open_L, open_R, half_*, closed_*, wink_*, heart_start_*, heart_up_*, heart_fade_*, wink_lid_R (.png, 240x240)
+// 2단계: microSD의 PNG 눈 그림 21장을 읽어서 기본 깜빡임, 윙크, 하트 모션을 재생한다.
+//  - 그림: /WINK_eyes_microSD/eyes/ (없으면 /eyes/) 의 open_L, open_R, half_*, closed_*, wink_*, heart_start_*, heart_up_*, heart_big_*, heart_pop_*, heart_pop2_*, heart_fade_*, wink_lid_R (.png, 240x240)
 //  - 모션과 시간: Figma "전자 눈 모션 템플릿 (240x240)" 스토리보드
 //  - 명령(시리얼): EYE WINK = 윙크 한 번(방식 C), EYE HEART = 하트 한 번. 끝나면 기본 깜빡임으로 돌아간다. (Wi-Fi 명령은 다음 단계)
 // 그림을 부팅할 때 한 번에 메모리(PSRAM)로 읽어 두기 때문에, 재생 중에는 SD 카드를 읽지 않는다.
@@ -32,11 +32,13 @@ Arduino_GFX *eyeR = new Arduino_GC9A01(bus2, LCD2_RST, 3, true);                
 
 const int SIZE = 240;
 
-// 그림 14장. 파일 이름은 Figma 규칙 그대로라 바꾸면 안 된다.
+// 그림 21장. 파일 이름은 Figma 규칙 그대로라 바꾸면 안 된다. (heart_big, heart_pop, heart_pop2는 하트 모션을 키우려고 새로 추가한 것)
 enum Img { OPEN_L, OPEN_R, HALF_L, HALF_R, CLOSED_L, CLOSED_R, WINK_L, WINK_R,
-           HEART_START_L, HEART_START_R, HEART_UP_L, HEART_UP_R, HEART_FADE_L, HEART_FADE_R, WINK_LID_R, IMG_COUNT };
+           HEART_START_L, HEART_START_R, HEART_UP_L, HEART_UP_R, HEART_BIG_L, HEART_BIG_R, HEART_POP_L, HEART_POP_R, HEART_POP2_L, HEART_POP2_R,
+           HEART_FADE_L, HEART_FADE_R, WINK_LID_R, IMG_COUNT };
 const char *IMG_NAME[IMG_COUNT] = { "open_L", "open_R", "half_L", "half_R", "closed_L", "closed_R", "wink_L", "wink_R",
-                                    "heart_start_L", "heart_start_R", "heart_up_L", "heart_up_R", "heart_fade_L", "heart_fade_R", "wink_lid_R" };
+                                    "heart_start_L", "heart_start_R", "heart_up_L", "heart_up_R", "heart_big_L", "heart_big_R", "heart_pop_L", "heart_pop_R", "heart_pop2_L", "heart_pop2_R",
+                                    "heart_fade_L", "heart_fade_R", "wink_lid_R" };
 uint16_t *frames[IMG_COUNT];  // 240x240 RGB565, PSRAM
 
 PNG png;
@@ -61,7 +63,10 @@ bool loadPng(const String &path, uint16_t *dst) {
   f.close();
   memset(dst, 0, SIZE * SIZE * 2);
   decodeDst = dst;
-  bool ok = png.openRAM(buf, n, pngLine) == PNG_SUCCESS && png.decode(nullptr, 0) == PNG_SUCCESS;
+  int rc = png.openRAM(buf, n, pngLine);
+  int rd = (rc == PNG_SUCCESS) ? png.decode(nullptr, 0) : -1;
+  bool ok = rc == PNG_SUCCESS && rd == PNG_SUCCESS;
+  if (!ok) Serial.printf("[눈] PNG 오류 %s: 크기 %u, open=%d, decode=%d, 너비 %d, 높이 %d, 비트 %d, 색종류 %d\n", path.c_str(), (unsigned)n, rc, rd, png.getWidth(), png.getHeight(), png.getBpp(), png.getPixelType());
   png.close();
   free(buf);
   return ok;
@@ -90,19 +95,63 @@ int loadAllImages() {
 
 void show(Arduino_GFX *g, int img) { g->draw16bitRGBBitmap(0, 0, frames[img], SIZE, SIZE); }
 
-// 그림을 가운데 기준으로 pct%(예: 110이면 110%)로 키우거나 줄여서 보여 준다. 화면 밖으로 나간 부분은 잘리고, 줄었을 때 남는 가장자리는 검정이다.
-uint16_t *scaledBuf = nullptr;
-void showScaled(Arduino_GFX *g, int img, int pct) {
-  if (!scaledBuf) scaledBuf = (uint16_t *)ps_malloc(SIZE * SIZE * 2);
-  const uint16_t *src = frames[img];
+// ---- 그래픽 영역 맞추기 ----
+// 화면(1.28인치 원, 지름 32.53mm = 240px) 전체가 아니라, 설계 도면의 "그래픽이 얻어질 영역"(검은 원, 지름 25.82mm)에 눈이 보인다.
+// 도면 기준: 검은 원은 화면 중심에서 아래로 2.215mm, 왼쪽 눈은 왼쪽으로 / 오른쪽 눈은 오른쪽으로 0.37mm 치우쳐 있다.
+// 그림 파일은 240x240 전체로 그려져 있으므로, 부팅할 때 한 번 줄여서 이 영역으로 옮겨 둔다.
+const float SCREEN_MM = 32.53f;
+const float AREA_MM = 25.82f;
+const float AREA_DOWN_MM = 2.215f;
+const float AREA_SIDE_MM = 0.37f;
+const float PX_PER_MM = SIZE / SCREEN_MM;
+const float AREA_SCALE = AREA_MM / SCREEN_MM;                       // 약 0.794
+const float AREA_CY = SIZE / 2 + AREA_DOWN_MM * PX_PER_MM;          // 눈 영역의 가운데 y (두 눈 같음)
+const float AREA_CX_L = SIZE / 2 - AREA_SIDE_MM * PX_PER_MM;        // 왼쪽 눈 영역의 가운데 x
+const float AREA_CX_R = SIZE / 2 + AREA_SIDE_MM * PX_PER_MM;        // 오른쪽 눈 영역의 가운데 x
+
+// src의 (srcCx, srcCy)가 dst의 (cx, cy)로 가도록 scale배로 바꿔 그린다. 부드럽게 보이게 이웃 4칸을 섞는다(bilinear). 밖은 검정.
+static inline void unpack565(uint16_t p, int &r, int &g, int &b) { r = (p >> 11) & 31; g = (p >> 5) & 63; b = p & 31; }
+void transformImage(const uint16_t *src, uint16_t *dst, float scale, float cx, float cy, float srcCx, float srcCy) {
+  const float inv = 1.0f / scale;
   for (int y = 0; y < SIZE; y++) {
-    int sy = SIZE / 2 + ((y - SIZE / 2) * 100) / pct;
-    uint16_t *row = scaledBuf + y * SIZE;
+    float fy = (y - cy) * inv + srcCy;
+    int y0 = (int)floorf(fy); int wy = (int)((fy - y0) * 256);
+    uint16_t *row = dst + y * SIZE;
     for (int x = 0; x < SIZE; x++) {
-      int sx = SIZE / 2 + ((x - SIZE / 2) * 100) / pct;
-      row[x] = (sx < 0 || sx >= SIZE || sy < 0 || sy >= SIZE) ? 0 : src[sy * SIZE + sx];
+      float fx = (x - cx) * inv + srcCx;
+      int x0 = (int)floorf(fx); int wx = (int)((fx - x0) * 256);
+      int rr = 0, gg = 0, bb = 0;
+      for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) {
+        int sx = x0 + dx, sy = y0 + dy;
+        int w = (dx ? wx : 256 - wx) * (dy ? wy : 256 - wy);   // 0~65536
+        if (sx < 0 || sx >= SIZE || sy < 0 || sy >= SIZE || w == 0) continue;
+        int r, g, b; unpack565(src[sy * SIZE + sx], r, g, b);
+        rr += r * w; gg += g * w; bb += b * w;
+      }
+      row[x] = (uint16_t)((((rr + 32768) >> 16) << 11) | (((gg + 32768) >> 16) << 5) | ((bb + 32768) >> 16));
     }
   }
+}
+
+uint16_t *scaledBuf = nullptr;
+uint16_t *tmpBuf = nullptr;
+bool isRightImg(int img) { return String(IMG_NAME[img]).endsWith("_R"); }
+
+// 읽어 둔 그림 전부를 그래픽 영역에 맞게 줄여서 제자리에 옮긴다 (부팅할 때 한 번)
+void fitAllToArea() {
+  if (!tmpBuf) tmpBuf = (uint16_t *)ps_malloc(SIZE * SIZE * 2);
+  for (int i = 0; i < IMG_COUNT; i++) {
+    float cx = isRightImg(i) ? AREA_CX_R : AREA_CX_L;
+    transformImage(frames[i], tmpBuf, AREA_SCALE, cx, AREA_CY, SIZE / 2, SIZE / 2);
+    memcpy(frames[i], tmpBuf, SIZE * SIZE * 2);
+  }
+}
+
+// 이미 영역에 맞춰진 그림을 영역 가운데 기준으로 pct%(예: 110이면 110%)로 키우거나 줄여서 보여 준다 (윙크 튕김용)
+void showScaled(Arduino_GFX *g, int img, int pct) {
+  if (!scaledBuf) scaledBuf = (uint16_t *)ps_malloc(SIZE * SIZE * 2);
+  float cx = isRightImg(img) ? AREA_CX_R : AREA_CX_L;
+  transformImage(frames[img], scaledBuf, pct / 100.0f, cx, AREA_CY, cx, AREA_CY);
   g->draw16bitRGBBitmap(0, 0, scaledBuf, SIZE, SIZE);
 }
 
@@ -167,16 +216,30 @@ void doWink() {
   play(seq, sizeof(seq) / sizeof(seq[0]));
 }
 
-// 하트: 뜬 눈 0.2 -> 동공이 하트로 0.2 -> 하트가 커지며 떠오름 0.6 -> 흐려지며 사라짐 0.3 -> 기본 눈 0.2
+// 하트: 뜬 눈 0.2 -> 동공이 하트로 0.2 -> [하트가 떠오름 0.3 -> 가장 크게 0.3 -> 팡 0.1 -> 조각이 퍼짐 0.1] 를 2~3번 반복
+//       (반복 사이에 작은 하트 0.15) -> 흐려지며 사라짐 0.3 -> 기본 눈 0.2
+// 팡 터지는 모션을 몇 번 반복할지: 기본은 2~3번 중 무작위. 항상 같은 횟수로 하려면 두 값을 같게 한다.
+const int HEART_POP_MIN = 2;
+const int HEART_POP_MAX = 3;
+
 void doHeart() {
-  const Step seq[] = {
-    { OPEN_L, OPEN_R, 200 },
-    { HEART_START_L, HEART_START_R, 200 },
-    { HEART_UP_L, HEART_UP_R, 600 },
-    { HEART_FADE_L, HEART_FADE_R, 300 },
-    { OPEN_L, OPEN_R, 200 },
+  const Step intro[] = { { OPEN_L, OPEN_R, 200 }, { HEART_START_L, HEART_START_R, 200 } };
+  play(intro, 2);
+  int times = random(HEART_POP_MIN, HEART_POP_MAX + 1);
+  Serial.printf("[눈] 하트 팡 %d번\n", times);
+  const Step pop[] = {
+    { HEART_UP_L, HEART_UP_R, 300 },
+    { HEART_BIG_L, HEART_BIG_R, 300 },
+    { HEART_POP_L, HEART_POP_R, 100 },    // 팡: 분홍 조각이 가까이 터짐
+    { HEART_POP2_L, HEART_POP2_R, 100 },  // 조각이 더 멀리 퍼지며 연해짐 (팡 합쳐서 0.2초)
   };
-  play(seq, sizeof(seq) / sizeof(seq[0]));
+  const Step again[] = { { HEART_START_L, HEART_START_R, 150 } };  // 다음 팡을 위해 다시 작은 하트
+  for (int i = 0; i < times; i++) {
+    play(pop, 4);
+    if (i < times - 1) play(again, 1);
+  }
+  const Step outro[] = { { HEART_FADE_L, HEART_FADE_R, 300 }, { OPEN_L, OPEN_R, 200 } };
+  play(outro, 2);
 }
 
 void setup() {
@@ -193,6 +256,9 @@ void setup() {
     eyeL->fillScreen(RGB565_RED); eyeR->fillScreen(RGB565_RED);
     while (true) { delay(1000); Serial.println("[눈] 그림 읽기 실패: SD 카드와 /eyes 폴더, 파일 이름을 확인하세요"); }
   }
+  unsigned long t1 = millis();
+  fitAllToArea();   // 그래픽 영역(도면의 검은 원)에 맞게 줄여서 옮김
+  Serial.printf("[눈] 그래픽 영역에 맞춤: 크기 %.1f%%, 가운데 y %.1f, 가운데 x 왼쪽 %.1f 오른쪽 %.1f (%lums)\n", AREA_SCALE * 100, AREA_CY, AREA_CX_L, AREA_CX_R, millis() - t1);
   show(eyeL, OPEN_L); show(eyeR, OPEN_R);
   Serial.println("[눈] 준비됨. 명령: EYE WINK, EYE HEART");
 }
