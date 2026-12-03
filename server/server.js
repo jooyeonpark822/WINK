@@ -49,6 +49,27 @@ if (wakeEnabled) {
 
 // ---- 소리 -> 호출어 -> Gemini ----
 let bridge = null; // startBridgeSerial의 결과. 아래에서 채운다. (Gemini 대답 소리를 안경 스피커로 보낼 때 쓴다)
+// 눈 보드 표정(윙크, 하트, 부끄러움)용 효과음: server/sfx/*.raw (24kHz, 16비트, 모노). 만들거나 바꾸려면 server/sfx/make_sfx.py
+// 효과음은 대답이 아니라서 속도 올리기를 거치지 않고 바로 안경 스피커로 보내고, 효과음 때문에 말할 때 모터(TALK)가 움직이지 않게 한다.
+const SFX = {};
+for (const name of ['wink', 'heart', 'shy']) {
+  try { SFX[name] = fs.readFileSync(path.join(__dirname, 'sfx', `${name}.raw`)); } catch (e) { console.log(`효과음 ${name}을 못 읽었어요: ${e.message}`); }
+}
+let sfxQuietUntil = 0;   // 이 시각까지는 스피커 소리 시작/끝 알림을 무시한다 (효과음이라 모터를 움직이지 않으려고)
+function playSfx(name) {
+  if (!bridge || !SFX[name]) return;
+  sfxQuietUntil = Date.now() + SFX[name].length / 48 + 1500;
+  bridge.sendAudio(SFX[name]);
+}
+// 눈 보드에 표정 명령(EYE WINK/HEART/SHY)을 보내고 효과음을 낸다. kind: wink | heart | shy
+const EYE_COMMAND = { wink: 'EYE WINK', heart: 'EYE HEART', shy: 'EYE SHY' };
+function eyeAction(kind) {
+  if (!bridge || !EYE_COMMAND[kind]) return false;
+  bridge.sendCommand(EYE_COMMAND[kind]);
+  playSfx(kind);
+  return true;
+}
+
 const session = createVoiceSession({
   apiKey: GEMINI_API_KEY,
   wake,
@@ -174,11 +195,11 @@ const SCENARIOS = {
     fromHome(() => animate(1600, (t) => ({ pan: PAN_HOME, tilt: TILT_HOME + SCENE_DEG * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 800)) }), () => setPose(PAN_HOME, TILT_HOME, true)));
     return true; } },
   topics: { kind: 'gemini', prompt: '대화가 끊겨서 어색해. 대화 주제 추천해 줘' },
-  wink: { kind: 'motor', label: '윙크(눈이 윙크 + 고개를 살짝 갸웃)', run: () => {
+  wink: { kind: 'motor', label: '윙크(눈이 윙크 + 고개를 살짝 갸웃)', run: () => { playSfx('wink');
     bridge.sendCommand('EYE WINK');
     fromHome(() => animate(900, (t) => ({ pan: PAN_HOME + PAN_RIGHT * SCENE_DEG * Math.sin(Math.PI * t / 900), tilt: TILT_HOME + SCENE_DEG * Math.sin(Math.PI * t / 900) }), () => setPose(PAN_HOME, TILT_HOME, true)));
     return true; } },
-  hearts: { kind: 'motor', label: '하트 날리기(눈에서 하트 + 날개를 빠르게 퍼덕)', run: () => {
+  hearts: { kind: 'motor', label: '하트 날리기(눈에서 하트 + 날개를 빠르게 퍼덕)', run: () => { playSfx('heart');
     bridge.sendCommand('EYE HEART');
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
     setTimeout(() => bridge && bridge.sendCommand('WING HOME'), 3000);
@@ -188,7 +209,7 @@ const SCENARIOS = {
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
     setTimeout(() => bridge && bridge.sendCommand('WING HOME'), 2500);
     return true; } },
-  shy: { kind: 'motor', label: '부끄러울 때(눈 + 고개 숙이고 절레절레)', run: () => {
+  shy: { kind: 'motor', label: '부끄러울 때(눈 + 고개 숙이고 절레절레)', run: () => { playSfx('shy');
     bridge.sendCommand('EYE SHY');
     moveTo(PAN_HOME, TILT_HOME + SCENE_DEG, 500, () => animate(1800, (t) => ({ pan: PAN_HOME + SCENE_DEG * Math.sin(2 * Math.PI * t / 600), tilt: TILT_HOME + SCENE_DEG }),
       () => moveTo(PAN_HOME, TILT_HOME, 600)));
@@ -214,6 +235,7 @@ bridge = startBridgeSerial({
   // 안경 스피커에서 대답이 나오는 동안 모터를 움직이고, 끝나면 영점으로 돌려놓는다. (안경 보드가 이 명령을 받아 처리한다)
   onSpeaking: (on) => {
     if (!bridge) return;
+    if (Date.now() < sfxQuietUntil) return;   // 효과음이 나오는 동안은 말하는 모터 동작을 시작하거나 멈추지 않는다
     console.log(on ? '대답 소리가 안경 스피커로 나가기 시작 -> 모터 시작 (TALK, WING SWING)' : '대답 소리 재생이 끝남 -> 모터 정지 (STOP, WING HOME)');
     stopMotion();  // 시험 버튼으로 움직이던 동작은 멈춘다
     if (on) { bridge.sendCommand('TALK'); bridge.sendCommand('WING SWING'); }  // 팬·틸트 흔들기 + 날개 오가기
@@ -240,6 +262,18 @@ const server = http.createServer((req, res) => {
     viewers.add(res);
     req.on('close', () => viewers.delete(res));
     return;
+  }
+
+  // 눈 보드 표정 버튼: POST /eye?action=wink|heart|shy  (눈 보드에 표정 명령 + 효과음. 안경 모터는 움직이지 않는다)
+  if (url === '/eye' && req.method === 'POST') {
+    const action = new URL(req.url, 'http://x').searchParams.get('action');
+    let status = 200;
+    let error;
+    if (!EYE_COMMAND[action]) { status = 400; error = `알 수 없는 표정입니다: ${action}`; }
+    else if (!bridgeStatus.serial) { status = 409; error = '브릿지 보드가 연결되지 않았습니다.'; }
+    else eyeAction(action);
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify(error ? { ok: false, error } : { ok: true, action }));
   }
 
   // 모터 시험 버튼: POST /servo/test?action=nod|shake|lookup|home|wing-slow|wing-fast|wing-stop
