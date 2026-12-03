@@ -42,7 +42,7 @@ constexpr uint32_t BLINK_HALF_PERIOD_MS = 250;
 // 서보모터 2개 (신호선만 보드에 연결. 전원은 5V 핀, GND는 공통)
 // 카메라가 PWM 타이머 0 / 채널 0을 쓰므로, 서보는 타이머 2 / 채널 2, 3을 직접 지정해서 서로 부딪히지 않게 한다.
 // 명령(한 줄, 줄 끝 \n)은 USB 시리얼이나 브릿지로 받는다: TALK, STOP, TEST, ANGLE n, ANGLE1 n, ANGLE2 n
-// 영점(STOP, 부팅, TEST가 끝났을 때): 틸트(D0, ANGLE1) = SERVO1_HOME(20도), 팬(D1, ANGLE2) = 90도
+// 영점(STOP, 부팅, TEST가 끝났을 때): 틸트(D0, ANGLE1) = SERVO1_HOME(80도), 팬(D1, ANGLE2) = SERVO_CENTER(90도)
 constexpr int SERVO1_PIN = D0;
 constexpr int SERVO2_PIN = D1;
 constexpr ledc_timer_t SERVO_TIMER = LEDC_TIMER_2;
@@ -51,7 +51,8 @@ constexpr ledc_channel_t SERVO2_CHANNEL = LEDC_CHANNEL_3;
 constexpr int SERVO_MIN_US = 500;
 constexpr int SERVO_MAX_US = 2400;
 constexpr int SERVO_CENTER = 90;                 // 팬(D1)의 영점(쉬는 자리)
-constexpr int SERVO1_HOME = 20;                  // 틸트(D0)의 영점. 각도가 커질수록 틸트는 아래로 내려가고 0도가 서보의 위쪽 끝이다. 올려다보기(영점에서 위로 20도)가 딱 끝(0도)까지 가는 가장 작은 값이다. 끝에 닿아 서보가 힘을 쓰면 25로 올린다. 서버의 TILT_HOME과 같아야 한다.
+constexpr int SERVO1_HOME = 80;                  // 틸트(D0)의 영점(지금 맞춰 둔 자리). 서버의 TILT_HOME과 같아야 한다.
+constexpr int SERVO1_DOWN = 1;                   // 틸트가 아래로 갈 때 각도가 커지면 1, 작아지면 -1. 지금은 영점 80도에서 커질수록 아래다. 서버의 TILT_DOWN과 같아야 한다.
 constexpr int SERVO_SWING = 10;                  // 말할 때 팬(D1)이 가운데에서 좌우로 움직이는 폭
 constexpr int SERVO1_SWING = 12;                 // 말할 때 틸트(D0)가 영점에서 아래로 움직이는 폭. 키트가 걸리면 줄인다
 constexpr uint32_t SERVO_SWING_PERIOD_MS = 3500; // 말할 때 동그라미를 한 바퀴 그리는 시간
@@ -82,7 +83,7 @@ constexpr int SPK_BCLK_PIN = D3;
 constexpr int SPK_LRC_PIN = D4;
 constexpr int SPK_DIN_PIN = D5;
 constexpr uint32_t SPK_SAMPLE_RATE = 24000;  // Gemini 대답 소리가 24kHz 16비트 모노라서 같은 값을 쓴다
-constexpr float SPK_VOLUME = 0.25f;          // 0~1. 처음엔 낮게. 크게 하면 전류가 솟아 보드가 끊길 수 있다
+constexpr float SPK_VOLUME = 0.30f;          // 0~1. 처음엔 낮게. 크게 하면 전류가 솟아 보드가 끊길 수 있다
 constexpr size_t SPK_BUFFER_BYTES = 65536;   // 받은 소리를 쌓아 두는 곳 (약 1.4초). 서버가 재생 속도에 맞춰 보내서 보통 조금만 찬다
 constexpr size_t SPK_CHUNK_SAMPLES = 480;    // 한 번에 스피커로 내보내는 양 (20ms)
 
@@ -235,7 +236,7 @@ void servoMoveBoth(int angle) {
   servoWrite(SERVO2_CHANNEL, angle);
 }
 
-// 두 서보를 각자의 영점으로 보낸다. 틸트(D0)는 SERVO1_HOME(20도), 팬(D1)은 SERVO_CENTER(90도).
+// 두 서보를 각자의 영점으로 보낸다. 틸트(D0)는 SERVO1_HOME(80도), 팬(D1)은 SERVO_CENTER(90도).
 void servoHome() {
   servoWrite(SERVO1_CHANNEL, SERVO1_HOME);
   servoWrite(SERVO2_CHANNEL, SERVO_CENTER);
@@ -471,7 +472,7 @@ void updateServos() {
   float ramp = elapsed < SERVO_TALK_RAMP_MS ? (float)elapsed / SERVO_TALK_RAMP_MS : 1.0f;  // 시작할 때 폭을 서서히 키운다
   float angle = phase * TWO_PI;
   servoWrite(SERVO2_CHANNEL, SERVO_CENTER + (int)(ramp * SERVO_SWING * cosf(angle)));                       // 팬: 가운데에서 좌우로
-  servoWrite(SERVO1_CHANNEL, SERVO1_HOME + (int)(ramp * SERVO1_SWING * (0.5f + 0.5f * sinf(angle))));       // 틸트: 영점에서 아래로 0 ~ SERVO1_SWING도
+  servoWrite(SERVO1_CHANNEL, SERVO1_HOME + SERVO1_DOWN * (int)(ramp * SERVO1_SWING * (0.5f + 0.5f * sinf(angle))));       // 틸트: 영점에서 아래로 0 ~ SERVO1_SWING도
 }
 
 bool initCamera() {
