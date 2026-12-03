@@ -68,6 +68,10 @@
   #servo-test h3 { margin: 14px 0 6px; font-size: 14px; color: #555; }
   #servo-test .btns { display: flex; gap: 8px; flex-wrap: wrap; }
   #servo-test .hint { font-size: 12px; color: #888; margin-top: 4px; }
+  #eye-test { margin-top: 28px; padding: 14px; border: 1px solid #ccc; border-radius: 8px; }
+  #eye-test h2 { margin: 0 0 4px; font-size: 16px; }
+  #eye-test .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  #eye-test .hint { font-size: 12px; color: #888; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -149,6 +153,18 @@
     <div class="hint">영점에서 -5도 ↔ +5도로 계속 오가요. 정지를 누르면 영점으로 돌아와 멈춰요.</div>
 
     <div class="small" style="margin-top:10px">버튼을 누르면 여기에 결과가 나와요.</div>
+  </div>
+
+  <div id="eye-test">
+    <h2>눈 그래픽 보기 (시험용)</h2>
+    <div class="small">눈 보드(전자 눈)의 표정을 버튼으로 보고, 안경 스피커로 효과음도 들어요. 안경 모터는 움직이지 않아요.</div>
+    <div class="btns">
+      <button type="button" data-eye="wink">윙크</button>
+      <button type="button" data-eye="heart">하트</button>
+      <button type="button" data-eye="shy">부끄러운 표정</button>
+    </div>
+    <div class="hint">눈 보드가 브릿지 Wi-Fi에 붙어 있어야 눈이 움직여요(켜진 뒤 10~15초). 효과음은 안경 스피커로 나와요.</div>
+    <div class="small" style="margin-top:10px" id="eye-out">버튼을 누르면 여기에 결과가 나와요.</div>
   </div>
 
   <div id="scenes">
@@ -389,6 +405,24 @@ document.querySelectorAll('#servo-test button[data-action]').forEach((b) => {
     info.textContent = '보내는 중...';
     try {
       const r = await fetch('/servo/test?action=' + encodeURIComponent(b.dataset.action), { method: 'POST' });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || r.statusText);
+      info.textContent = '보냈어요: ' + b.textContent.trim();
+    } catch (e) {
+      info.className = 'small err';
+      info.textContent = '오류: ' + e.message;
+    }
+  };
+});
+
+// ---- 눈 그래픽 보기 (시험용) ----
+document.querySelectorAll('#eye-test button[data-eye]').forEach((b) => {
+  b.onclick = async () => {
+    const info = $('eye-out');
+    info.className = 'small';
+    info.textContent = '보내는 중...';
+    try {
+      const r = await fetch('/eye?action=' + encodeURIComponent(b.dataset.eye), { method: 'POST' });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || r.statusText);
       info.textContent = '보냈어요: ' + b.textContent.trim();

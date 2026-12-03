@@ -9,6 +9,7 @@
 #include <SD_MMC.h>
 #include <PNGdec.h>
 #include <WiFi.h>
+#include <lwip/sockets.h>
 
 // 브릿지 보드가 여는 Wi-Fi(Soft AP)에 접속해서, 브릿지의 눈 포트로 오는 한 줄 명령(EYE WINK 등)을 받는다. 다른 보드와 같은 이름과 비밀번호를 쓴다.
 constexpr char AP_SSID[] = "Dating";
@@ -85,6 +86,7 @@ bool loadPng(const String &path, uint16_t *dst) {
   return ok;
 }
 
+void onOpenEyesLoaded();   // 눈 뜬 그림 두 장을 읽자마자 먼저 화면에 띄우는 함수 (아래에 있음)
 // 부팅할 때 SD에서 그림을 전부 읽는다. 읽은 그림 수를 돌려준다.
 int loadAllImages() {
   SD_MMC.setPins(SD_CLK, SD_CMD, SD_D0);
@@ -101,10 +103,8 @@ int loadAllImages() {
     frames[i] = (uint16_t *)(psramFound() ? ps_malloc(SIZE * SIZE * 2) : malloc(SIZE * SIZE * 2));
     if (frames[i] && loadPng(dir + IMG_NAME[i] + ".png", frames[i])) ok++;
     else Serial.println(String("[눈] 그림을 못 읽음: ") + IMG_NAME[i]);
+    if (i == OPEN_R) onOpenEyesLoaded();   // 나머지를 읽는 동안 화면이 까맣지 않게 눈부터 띄운다
   }
-  // 안내 파일이 있으면 시리얼에 한 번 보여 준다
-  File rd = SD_MMC.open("/WINK_eyes_microSD/읽어주세요.txt");
-  if (rd) { Serial.println("[눈] --- 읽어주세요.txt ---"); while (rd.available()) Serial.write(rd.read()); Serial.println("\n[눈] ---"); rd.close(); }
   return ok;
 }
 
@@ -130,7 +130,7 @@ void show(Arduino_GFX *g, int img) { blit(g, g == eyeR ? 1 : 0, frames[img]); }
 // 치우친 양 = (눈 사이 간격 + 영역 지름 - 두 화면 중심 거리) / 2. 두 화면 중심 거리는 도면의 파란 원 중심 간격이다.
 // 그림 파일은 240x240 전체로 그려져 있으므로, 부팅할 때 한 번 줄여서 이 영역으로 옮겨 둔다.
 const float SCREEN_MM = 32.53f;
-const float AREA_MM = 23.0f;                                        // 그래픽 영역 지름 (가운데 점은 그대로, 크기만 이 값으로)
+const float AREA_MM = 24.0f;                                        // 그래픽 영역 지름. 키우거나 줄여도 안쪽 가장자리 점(INNER_EDGE_MM)은 그대로 두고 바깥쪽·위아래로만 커진다
 const float AREA_DOWN_MM = 2.215f;
 const float EYE_GAP_MM = 22.42f;                                    // 두 그래픽 영역 가장자리 사이 간격 (도면)
 const float LCD_PITCH_MM = 47.54f;                                  // 두 화면(파란 원) 중심 사이 거리 (도면에서 잼)
@@ -139,7 +139,8 @@ const float LCD_PITCH_MM = 47.54f;                                  // 두 화�
 // 보드를 분리해서 화면 중심 거리가 도면(47.54mm)과 같아지면 false로 바꾼다.
 const bool USE_BOARD_AS_IS = true;
 const float INWARD_MARGIN_MM = 0.15f;   // 유리 가장자리에 딱 붙지 않게 남기는 여유
-const float INWARD_MAX_MM = 3.87f;   // 눈 영역 가운데 점을 화면 가운데에서 안쪽으로 옮긴 거리(왼쪽 눈은 오른쪽으로, 오른쪽 눈은 왼쪽으로). 25.82mm 때 2.37mm에서 1.5mm 더 붙임. 지름 23mm에서 유리 안에 들어가는 최대치는 약 4.2mm
+const float INNER_EDGE_MM = 15.37f;   // 화면 가운데에서 눈 영역의 안쪽 가장자리 점(눈 높이 가운데)까지의 거리. 왼쪽 눈은 오른쪽, 오른쪽 눈은 왼쪽 방향. 크기를 바꿔도 이 점을 기준으로 고정한다 (23mm 때 가운데 3.87mm 안쪽 + 반지름 11.5mm)
+const float INWARD_MAX_MM = INNER_EDGE_MM - AREA_MM / 2;   // 영역 가운데 점을 화면 가운데에서 안쪽으로 옮긴 거리 (24mm일 때 3.37mm). 유리 안에 들어가는 한계는 영역 가운데가 화면 가운데에서 (16.265 - 반지름)mm 안쪽
 const float AREA_SIDE_MM = USE_BOARD_AS_IS ? -INWARD_MAX_MM : (EYE_GAP_MM + AREA_MM - LCD_PITCH_MM) / 2;  // 음수 = 안쪽(왼쪽 눈은 오른쪽으로, 오른쪽 눈은 왼쪽으로)
 const float PX_PER_MM = SIZE / SCREEN_MM;
 const float AREA_SCALE = AREA_MM / SCREEN_MM;                       // 약 0.794
@@ -151,11 +152,15 @@ const float AREA_CX_R = SIZE / 2 + AREA_SIDE_MM * PX_PER_MM;        // 오른쪽
 static inline void unpack565(uint16_t p, int &r, int &g, int &b) { r = (p >> 11) & 31; g = (p >> 5) & 63; b = p & 31; }
 void transformImage(const uint16_t *src, uint16_t *dst, float scale, float cx, float cy, float srcCx, float srcCy) {
   const float inv = 1.0f / scale;
-  for (int y = 0; y < SIZE; y++) {
+  memset(dst, 0, SIZE * SIZE * 2);
+  // 그림이 닿는 범위 밖은 전부 검정이라 계산하지 않는다 (부팅이 빨라진다)
+  int xa = max(0, (int)floorf(cx - scale * (srcCx + 1))), xb = min(SIZE - 1, (int)ceilf(cx + scale * (SIZE - srcCx)));
+  int ya = max(0, (int)floorf(cy - scale * (srcCy + 1))), yb = min(SIZE - 1, (int)ceilf(cy + scale * (SIZE - srcCy)));
+  for (int y = ya; y <= yb; y++) {
     float fy = (y - cy) * inv + srcCy;
     int y0 = (int)floorf(fy); int wy = (int)((fy - y0) * 256);
     uint16_t *row = dst + y * SIZE;
-    for (int x = 0; x < SIZE; x++) {
+    for (int x = xa; x <= xb; x++) {
       float fx = (x - cx) * inv + srcCx;
       int x0 = (int)floorf(fx); int wx = (int)((fx - x0) * 256);
       int rr = 0, gg = 0, bb = 0;
@@ -176,14 +181,17 @@ uint16_t *tmpBuf = nullptr;
 bool isRightImg(int img) { return String(IMG_NAME[img]).endsWith("_R"); }
 
 // 읽어 둔 그림 전부를 그래픽 영역에 맞게 줄여서 제자리에 옮긴다 (부팅할 때 한 번)
-void fitAllToArea() {
-  if (!tmpBuf) tmpBuf = (uint16_t *)ps_malloc(SIZE * SIZE * 2);
-  for (int i = 0; i < IMG_COUNT; i++) {
-    float cx = isRightImg(i) ? AREA_CX_R : AREA_CX_L;
-    transformImage(frames[i], tmpBuf, AREA_SCALE, cx, AREA_CY, SIZE / 2, SIZE / 2);
-    memcpy(frames[i], tmpBuf, SIZE * SIZE * 2);
-  }
+void fitOne(int i) {
+  float cx = isRightImg(i) ? AREA_CX_R : AREA_CX_L;
+  transformImage(frames[i], tmpBuf, AREA_SCALE, cx, AREA_CY, SIZE / 2, SIZE / 2);
+  memcpy(frames[i], tmpBuf, SIZE * SIZE * 2);
 }
+bool fitDone[IMG_COUNT] = {};
+void fitRange(int from, int to) {
+  if (!tmpBuf) tmpBuf = (uint16_t *)ps_malloc(SIZE * SIZE * 2);
+  for (int i = from; i < to; i++) if (!fitDone[i]) { fitOne(i); fitDone[i] = true; }
+}
+void fitAllToArea() { fitRange(0, IMG_COUNT); }   // 아직 안 맞춘 그림만 맞춘다
 
 // 이미 영역에 맞춰진 그림을 영역 가운데 기준으로 pct%(예: 110이면 110%)로 키우거나 줄여서 보여 준다 (윙크 튕김용)
 void showScaled(Arduino_GFX *g, int img, int pct) {
@@ -192,6 +200,11 @@ void showScaled(Arduino_GFX *g, int img, int pct) {
   transformImage(frames[img], scaledBuf, pct / 100.0f, cx, AREA_CY, cx, AREA_CY);
   g->draw16bitRGBBitmap(0, 0, scaledBuf, SIZE, SIZE);
   shown[g == eyeR ? 1 : 0] = nullptr;   // 임시 버퍼라 내용이 바뀔 수 있어서 다음엔 전체를 다시 그린다
+}
+
+void onOpenEyesLoaded() {
+  fitRange(OPEN_L, OPEN_R + 1);
+  show(eyeL, OPEN_L); show(eyeR, OPEN_R);
 }
 
 // 모션 한 단계: 왼쪽 그림, 오른쪽 그림(-1이면 그대로 둠), 머무는 시간(ms)
@@ -208,6 +221,8 @@ unsigned long lastNetTry = 0;
 bool netUp = false;
 bool wifiUp = false;
 
+unsigned long lastWifiTry = 0;
+const unsigned long WIFI_RETRY_MS = 8000;   // Wi-Fi가 끊겨 있을 때 다시 접속을 시도하는 간격
 String pollNet(bool allowConnect) {
   bool wifiNow = WiFi.status() == WL_CONNECTED;
   if (wifiNow != wifiUp) {
@@ -215,13 +230,28 @@ String pollNet(bool allowConnect) {
     if (wifiNow) Serial.printf("[눈] Wi-Fi 연결됨: %s, 내 주소 %s, 브릿지 %s\n", AP_SSID, WiFi.localIP().toString().c_str(), WiFi.gatewayIP().toString().c_str());
     else Serial.println("[눈] Wi-Fi 끊김");
   }
-  if (!wifiNow) return "";
+  if (!wifiNow) {
+    // 브릿지(Wi-Fi)가 나중에 켜지거나 다시 켜질 때를 대비해, 끊겨 있으면 몇 초마다 다시 접속을 시도한다
+    if (allowConnect && millis() - lastWifiTry > WIFI_RETRY_MS) {
+      lastWifiTry = millis();
+      WiFi.disconnect(false);
+      WiFi.begin(AP_SSID, AP_PASSWORD);
+    }
+    return "";
+  }
   if (!net.connected()) {
     if (netUp) { netUp = false; net.stop(); Serial.println("[눈] 브릿지 연결 끊김"); }
     if (allowConnect && millis() - lastNetTry > NET_RETRY_MS) {
       lastNetTry = millis();
       if (net.connect(WiFi.gatewayIP(), EYES_PORT, NET_CONNECT_TIMEOUT_MS)) {
         net.setNoDelay(true);
+        {   // TCP keepalive: 브릿지가 다시 켜져서 연결이 죽었는데 모르고 있는 상태를 몇 초 안에 알아채서 다시 접속한다
+          int fd = net.fd(), on = 1, idle = 3, intvl = 1, cnt = 3;
+          setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &on, sizeof(on));
+          setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle));
+          setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &intvl, sizeof(intvl));
+          setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &cnt, sizeof(cnt));
+        }
         netUp = true;
         netBuf = "";
         Serial.printf("[눈] 브릿지 눈 포트에 연결됨 (%s:%u)\n", WiFi.gatewayIP().toString().c_str(), EYES_PORT);
@@ -350,7 +380,8 @@ void doShy() {
 
 void setup() {
   Serial.begin(115200);
-  delay(1500);
+  Serial.setTxTimeoutMs(0);   // 컴퓨터가 시리얼을 안 열어 두어도 출력 때문에 멈추지 않게 (케이블만 꽂으면 그림이 한참 뒤에 나오던 원인)
+  delay(300);
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);         // 명령이 늦지 않게 절전 끔
   WiFi.setAutoReconnect(true);  // 끊기면 자동으로 다시 접속
