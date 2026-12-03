@@ -9,6 +9,7 @@ const path = require('path');
 const { askGemini } = require('./geminiLive');
 const { createWakeDetector } = require('./wakeDetector');
 const { startBridgeSerial } = require('./bridgeSerial');
+const { createSpeechTempo } = require('./speechTempo'); // 안경 스피커로 보내는 대답 소리의 속도만 올린다 (SPEECH_TEMPO, 기본 1.2배)
 const { createVoiceSession } = require('./voiceSession');
 const history = require('./conversationHistory');
 const { createCollector } = require('./collector');
@@ -49,11 +50,14 @@ if (wakeEnabled) {
 
 // ---- 소리 -> 호출어 -> Gemini ----
 let bridge = null; // startBridgeSerial의 결과. 아래에서 채운다. (Gemini 대답 소리를 안경 스피커로 보낼 때 쓴다)
+// 안경 스피커로 가는 모든 대답 소리는 이 함수를 거친다 (속도만 빠르게, 높이는 그대로)
+const speechTempo = createSpeechTempo({ onAudio: (pcm) => { if (bridge) bridge.sendAudio(pcm); } });
+
 const session = createVoiceSession({
   apiKey: GEMINI_API_KEY,
   wake,
   emit,
-  onSpeakerAudio: (pcm) => { if (bridge) bridge.sendAudio(pcm); }, // Gemini 대답 소리 -> 안경 스피커
+  onSpeakerAudio: (pcm) => { if (bridge) speechTempo.write(pcm); }, // Gemini 대답 소리 -> 안경 스피커
   minSpeechRms: process.env.VAD_RMS ? Number(process.env.VAD_RMS) : undefined,
 });
 
@@ -64,12 +68,13 @@ const dumpFile = process.env.WINK_DUMP ? fs.createWriteStream(path.join(__dirnam
 // 안경 보드의 모터(D0 틸트, D1 팬, D2 날개)를 브릿지로 명령을 보내 움직인다. (보드에 올린 안경 코드가 ANGLE1/ANGLE2/WING 명령을 받는다)
 // 팬·틸트 동작은 서버가 ANGLE1(틸트), ANGLE2(팬)를 초당 25번 이어서 보내 부드럽게 만든다.
 const PAN_HOME = 90;     // 팬 영점
-const TILT_HOME = 20;    // 틸트 영점. 각도가 커질수록 틸트는 아래로 내려가고(0도가 가장 위쪽 끝), 올려다보기(위로 LOOKUP_TILT도)가 딱 끝까지 가는 가장 작은 값이다. 끝에 닿아 서보가 힘을 쓰면 25로 올린다. 안경 코드의 SERVO1_HOME과 같아야 한다
+const TILT_HOME = 80;    // 틸트 영점(지금 맞춰 둔 자리, 80도). 안경 코드의 SERVO1_HOME과 같아야 한다
+const TILT_DOWN = 1;     // 틸트가 아래로 갈 때 각도가 커지면 1, 작아지면 -1. 지금은 영점 80도에서 커질수록 아래다(끄덕끄덕은 110도까지). (반대로 움직이면 이 값만 바꾼다). 안경 코드의 SERVO1_DOWN과 같아야 한다
 const PAN_RIGHT = 1;     // 팬이 오른쪽으로 갈 때 각도가 커지면 1, 작아지면 -1. (반대로 움직이면 이 값만 바꾼다)
-const NOD_DEG = 25;      // 끄덕끄덕 틸트 폭
+const NOD_DEG = 30;      // 끄덕끄덕 틸트 폭 (영점 80도에서 아래로 110도까지)
 const SHAKE_DEG = 25;    // 절레절레 팬 폭
 const LOOKUP_PAN = 30;   // 올려다보기: 영점에서 팬 오른쪽으로
-const LOOKUP_TILT = 20;  // 올려다보기: 영점에서 틸트 위로 (각도가 작아지는 쪽)
+const LOOKUP_TILT = 50;  // 올려다보기: 틸트가 가는 각도(영점 80도에서 50도까지)
 const WING_SLOW = 30;    // 날개 느리게 (WING SPEED)
 const WING_FAST = 80;    // 날개 빠르게
 const MOTION_HZ = 25;
@@ -113,15 +118,15 @@ const fromHome = (run) => (atHome() ? run() : moveTo(PAN_HOME, TILT_HOME, 500, r
 function runMotor(action) {
   switch (action) {
     case 'nod': // 끄덕끄덕: 틸트만 영점에서 아래로 NOD_DEG까지 3번 (한 번에 0.8초)
-      fromHome(() => animate(2400, (t) => ({ pan: PAN_HOME, tilt: TILT_HOME + NOD_DEG * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 800)) }),
+      fromHome(() => animate(2400, (t) => ({ pan: PAN_HOME, tilt: TILT_HOME + TILT_DOWN * NOD_DEG * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 800)) }),
         () => setPose(PAN_HOME, TILT_HOME, true)));
       return true;
     case 'shake': // 절레절레: 팬만 좌우로 3번 (한 번에 0.9초)
       fromHome(() => animate(2700, (t) => ({ pan: PAN_HOME + SHAKE_DEG * Math.sin(2 * Math.PI * t / 900), tilt: TILT_HOME }),
         () => setPose(PAN_HOME, TILT_HOME, true)));
       return true;
-    case 'lookup': // 올려다보기: 영점에서 팬 오른쪽 LOOKUP_PAN도, 틸트 위로 LOOKUP_TILT도(각도는 작아진다). 자세를 유지한다 (원점 버튼으로 돌아온다)
-      moveTo(PAN_HOME + PAN_RIGHT * LOOKUP_PAN, TILT_HOME - LOOKUP_TILT, 700);
+    case 'lookup': // 올려다보기: 영점에서 팬 오른쪽 LOOKUP_PAN도, 틸트를 LOOKUP_TILT도(50도)로. 자세를 유지한다 (원점 버튼으로 돌아온다)
+      moveTo(PAN_HOME + PAN_RIGHT * LOOKUP_PAN, LOOKUP_TILT, 700);
       return true;
     case 'home': // 원점: 팬·틸트를 영점으로
       moveTo(PAN_HOME, TILT_HOME, 700);
@@ -153,7 +158,7 @@ function scalePcm(pcm, gain) {
 // 글로 물어보기: 같은 대화 기록을 쓰고, 대답 소리는 안경 스피커로 보내고, 주고받은 내용을 기록에 남긴다
 async function askAndSpeak(text, hint, gain = 1, image = null) {
   let answer = '';
-  await askGemini(GEMINI_API_KEY, { text, hint, image, search: true, history: history.recent() }, { onOutputText: (t) => { answer += t; }, onOutputAudio: (pcm) => { if (bridge) bridge.sendAudio(gain === 1 ? pcm : scalePcm(pcm, gain)); } });
+  await askGemini(GEMINI_API_KEY, { text, hint, image, search: true, history: history.recent() }, { onOutputText: (t) => { answer += t; }, onOutputAudio: (pcm) => { if (bridge) speechTempo.write(gain === 1 ? pcm : scalePcm(pcm, gain)); } });
   const item = history.add(text, answer);
   if (item) emit('history', item);
   return answer;
@@ -171,12 +176,12 @@ const SCENARIOS = {
   playlist: { kind: 'gemini', prompt: '상대 기다리는 중인데 상대가 고른 플레이리스트 뭐야?' },
   charm: { kind: 'gemini', prompt: '상대 매력 포인트 알려줘' },
   pairing: { kind: 'motor', label: '페어링 신호(삑 + 끄덕)', run: () => { bridge.sendCommand('BEEP');
-    fromHome(() => animate(1600, (t) => ({ pan: PAN_HOME, tilt: TILT_HOME + SCENE_DEG * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 800)) }), () => setPose(PAN_HOME, TILT_HOME, true)));
+    fromHome(() => animate(1600, (t) => ({ pan: PAN_HOME, tilt: TILT_HOME + TILT_DOWN * SCENE_DEG * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 800)) }), () => setPose(PAN_HOME, TILT_HOME, true)));
     return true; } },
   topics: { kind: 'gemini', prompt: '대화가 끊겨서 어색해. 대화 주제 추천해 줘' },
   wink: { kind: 'motor', label: '윙크(눈이 윙크 + 고개를 살짝 갸웃)', run: () => {
     bridge.sendCommand('EYE WINK');
-    fromHome(() => animate(900, (t) => ({ pan: PAN_HOME + PAN_RIGHT * SCENE_DEG * Math.sin(Math.PI * t / 900), tilt: TILT_HOME + SCENE_DEG * Math.sin(Math.PI * t / 900) }), () => setPose(PAN_HOME, TILT_HOME, true)));
+    fromHome(() => animate(900, (t) => ({ pan: PAN_HOME + PAN_RIGHT * SCENE_DEG * Math.sin(Math.PI * t / 900), tilt: TILT_HOME + TILT_DOWN * SCENE_DEG * Math.sin(Math.PI * t / 900) }), () => setPose(PAN_HOME, TILT_HOME, true)));
     return true; } },
   hearts: { kind: 'motor', label: '하트 날리기(눈에서 하트 + 날개를 빠르게 퍼덕)', run: () => {
     bridge.sendCommand('EYE HEART');
@@ -190,7 +195,7 @@ const SCENARIOS = {
     return true; } },
   shy: { kind: 'motor', label: '부끄러울 때(눈 + 고개 숙이고 절레절레)', run: () => {
     bridge.sendCommand('EYE SHY');
-    moveTo(PAN_HOME, TILT_HOME + SCENE_DEG, 500, () => animate(1800, (t) => ({ pan: PAN_HOME + SCENE_DEG * Math.sin(2 * Math.PI * t / 600), tilt: TILT_HOME + SCENE_DEG }),
+    moveTo(PAN_HOME, TILT_HOME + TILT_DOWN * SCENE_DEG, 500, () => animate(1800, (t) => ({ pan: PAN_HOME + SCENE_DEG * Math.sin(2 * Math.PI * t / 600), tilt: TILT_HOME + TILT_DOWN * SCENE_DEG }),
       () => moveTo(PAN_HOME, TILT_HOME, 600)));
     return true; } },
   partner_data: { kind: 'gemini', prompt: '상대 화장실 갔어. 상대가 내 어떤 행동이나 말에 설렜는지, 나한테 호감이 얼마나 있는지 알려줘' },  // 상대 디바이스 데이터는 아직 없어서 coaching.js의 시연용 데이터 규칙(SIMULATE_DATA)으로 말한다
@@ -267,7 +272,7 @@ const server = http.createServer((req, res) => {
     if (!bridgeStatus.serial) return json(409, { ok: false, error: '브릿지 보드가 연결되지 않았습니다. (소리는 안경 스피커로 나와요)' });
     if (session.getState() !== 'idle') return json(409, { ok: false, error: 'WINK가 듣거나 답하는 중이에요. 끝난 뒤에 눌러 주세요.' });
     // 대화 기록에는 남기지 않는다. 고른 성격이 아니라 미리 듣는 성격의 목소리와 말투를 쓴다
-    askGemini(GEMINI_API_KEY, { text: `다음 문장을 한 글자도 바꾸지 말고 그대로 한 번만 말해줘: ${p.line}`, persona: p }, { onOutputAudio: (pcm) => { if (bridge) bridge.sendAudio(pcm); } })
+    askGemini(GEMINI_API_KEY, { text: `다음 문장을 한 글자도 바꾸지 말고 그대로 한 번만 말해줘: ${p.line}`, persona: p }, { onOutputAudio: (pcm) => { if (bridge) speechTempo.write(pcm); } })
       .then(() => json(200, { ok: true, line: p.line }))
       .catch((err) => json(502, { ok: false, error: err.message }));
     return;
