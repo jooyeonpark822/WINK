@@ -10,6 +10,8 @@ const { askGemini } = require('./geminiLive');
 const { createWakeDetector } = require('./wakeDetector');
 const { startBridgeSerial } = require('./bridgeSerial');
 const { createSpeechTempo } = require('./speechTempo'); // 안경 스피커로 보내는 대답 소리의 속도만 올린다 (SPEECH_TEMPO, 기본 1.2배)
+// 안경 스피커로 가는 모든 대답 소리는 이 함수를 거친다 (속도만 빠르게, 높이는 그대로). bridge는 아래에서 만들어지며 소리가 나올 때에만 쓴다
+const speechTempo = createSpeechTempo({ onAudio: (pcm) => { if (bridge) bridge.sendAudio(pcm); } });
 const { createVoiceSession } = require('./voiceSession');
 const history = require('./conversationHistory');
 const { createCollector } = require('./collector');
@@ -50,9 +52,6 @@ if (wakeEnabled) {
 
 // ---- 소리 -> 호출어 -> Gemini ----
 let bridge = null; // startBridgeSerial의 결과. 아래에서 채운다. (Gemini 대답 소리를 안경 스피커로 보낼 때 쓴다)
-// 안경 스피커로 가는 모든 대답 소리는 이 함수를 거친다 (속도만 빠르게, 높이는 그대로)
-const speechTempo = createSpeechTempo({ onAudio: (pcm) => { if (bridge) bridge.sendAudio(pcm); } });
-
 const session = createVoiceSession({
   apiKey: GEMINI_API_KEY,
   wake,
