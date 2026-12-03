@@ -195,12 +195,12 @@ const SCENARIOS = {
     fromHome(() => animate(1600, (t) => ({ pan: PAN_HOME, tilt: TILT_HOME + SCENE_DEG * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 800)) }), () => setPose(PAN_HOME, TILT_HOME, true)));
     return true; } },
   topics: { kind: 'gemini', prompt: '대화가 끊겨서 어색해. 대화 주제 추천해 줘' },
-  wink: { kind: 'motor', label: '윙크(눈이 윙크 + 고개를 살짝 갸웃)', run: () => {
-    eyeAction('wink');
+  wink: { kind: 'motor', label: '윙크(눈이 윙크 + 고개를 살짝 갸웃)', run: () => { playSfx('wink');
+    bridge.sendCommand('EYE WINK');
     fromHome(() => animate(900, (t) => ({ pan: PAN_HOME + PAN_RIGHT * SCENE_DEG * Math.sin(Math.PI * t / 900), tilt: TILT_HOME + SCENE_DEG * Math.sin(Math.PI * t / 900) }), () => setPose(PAN_HOME, TILT_HOME, true)));
     return true; } },
-  hearts: { kind: 'motor', label: '하트 날리기(눈에서 하트 + 날개를 빠르게 퍼덕)', run: () => {
-    eyeAction('heart');
+  hearts: { kind: 'motor', label: '하트 날리기(눈에서 하트 + 날개를 빠르게 퍼덕)', run: () => { playSfx('heart');
+    bridge.sendCommand('EYE HEART');
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
     setTimeout(() => bridge && bridge.sendCommand('WING HOME'), 3000);
     return true; } },
@@ -209,8 +209,8 @@ const SCENARIOS = {
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
     setTimeout(() => bridge && bridge.sendCommand('WING HOME'), 2500);
     return true; } },
-  shy: { kind: 'motor', label: '부끄러울 때(눈 + 고개 숙이고 절레절레)', run: () => {
-    eyeAction('shy');
+  shy: { kind: 'motor', label: '부끄러울 때(눈 + 고개 숙이고 절레절레)', run: () => { playSfx('shy');
+    bridge.sendCommand('EYE SHY');
     moveTo(PAN_HOME, TILT_HOME + SCENE_DEG, 500, () => animate(1800, (t) => ({ pan: PAN_HOME + SCENE_DEG * Math.sin(2 * Math.PI * t / 600), tilt: TILT_HOME + SCENE_DEG }),
       () => moveTo(PAN_HOME, TILT_HOME, 600)));
     return true; } },
