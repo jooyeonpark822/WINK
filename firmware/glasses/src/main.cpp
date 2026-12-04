@@ -42,7 +42,7 @@ constexpr uint32_t BLINK_HALF_PERIOD_MS = 250;
 // 서보모터 2개 (신호선만 보드에 연결. 전원은 5V 핀, GND는 공통)
 // 카메라가 PWM 타이머 0 / 채널 0을 쓰므로, 서보는 타이머 2 / 채널 2, 3을 직접 지정해서 서로 부딪히지 않게 한다.
 // 명령(한 줄, 줄 끝 \n)은 USB 시리얼이나 브릿지로 받는다: TALK, STOP, TEST, ANGLE n, ANGLE1 n, ANGLE2 n
-// 영점(STOP, 부팅, TEST가 끝났을 때): 틸트(D0, ANGLE1) = SERVO1_HOME(80도), 팬(D1, ANGLE2) = SERVO_CENTER(90도)
+// 영점(STOP, 부팅, TEST가 끝났을 때): 틸트(D0, ANGLE1) = SERVO1_HOME(60도), 팬(D1, ANGLE2) = SERVO_CENTER(68도)
 constexpr int SERVO1_PIN = D0;
 constexpr int SERVO2_PIN = D1;
 constexpr ledc_timer_t SERVO_TIMER = LEDC_TIMER_2;
@@ -50,8 +50,8 @@ constexpr ledc_channel_t SERVO1_CHANNEL = LEDC_CHANNEL_2;
 constexpr ledc_channel_t SERVO2_CHANNEL = LEDC_CHANNEL_3;
 constexpr int SERVO_MIN_US = 500;
 constexpr int SERVO_MAX_US = 2400;
-constexpr int SERVO_CENTER = 90;                 // 팬(D1)의 영점(쉬는 자리)
-constexpr int SERVO1_HOME = 80;                  // 틸트(D0)의 영점(지금 맞춰 둔 자리). 서버의 TILT_HOME과 같아야 한다.
+constexpr int SERVO_CENTER = 68;                 // 팬(D1)의 영점(쉬는 자리)
+constexpr int SERVO1_HOME = 60;                  // 틸트(D0)의 영점(지금 맞춰 둔 자리). 서버의 TILT_HOME과 같아야 한다.
 constexpr int SERVO1_DOWN = 1;                   // 틸트가 아래로 갈 때 각도가 커지면 1, 작아지면 -1. 지금은 영점 80도에서 커질수록 아래다. 서버의 TILT_DOWN과 같아야 한다.
 constexpr int SERVO_SWING = 10;                  // 말할 때 팬(D1)이 가운데에서 좌우로 움직이는 폭
 constexpr int SERVO1_SWING = 12;                 // 말할 때 틸트(D0)가 영점에서 아래로 움직이는 폭. 키트가 걸리면 줄인다
@@ -236,7 +236,7 @@ void servoMoveBoth(int angle) {
   servoWrite(SERVO2_CHANNEL, angle);
 }
 
-// 두 서보를 각자의 영점으로 보낸다. 틸트(D0)는 SERVO1_HOME(80도), 팬(D1)은 SERVO_CENTER(90도).
+// 두 서보를 각자의 영점으로 보낸다. 틸트(D0)는 SERVO1_HOME(60도), 팬(D1)은 SERVO_CENTER(68도).
 void servoHome() {
   servoWrite(SERVO1_CHANNEL, SERVO1_HOME);
   servoWrite(SERVO2_CHANNEL, SERVO_CENTER);
