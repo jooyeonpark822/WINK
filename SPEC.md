@@ -114,7 +114,7 @@
 | `/events` | GET | 실시간 이벤트(SSE) |
 | `/frame.jpg` | GET | 가장 최근 카메라 사진 |
 | `/ask` | POST | 글자로 질문(시험용) |
-| `/servo/test?action=nod\|shake\|lookup\|home\|wing-slow\|wing-fast\|wing-stop` | POST | 안경 모터 시험 버튼. 서버가 브릿지를 거쳐 안경에 `ANGLE1`/`ANGLE2`/`WING *` 명령을 보낸다. 답하는 중에도 누르면 움직인다(답하며 움직이던 동작은 멈춘다). 브릿지가 없으면 409, 알 수 없는 동작이면 400 |
+| `/servo/test?action=nod\|shake\|lookup\|home\|wing-slow\|wing-fast\|wing-stop` | POST | 안경 모터 시험 버튼. 서버가 브릿지를 거쳐 안경에 `ANGLE1`/`ANGLE2`/`WING *` 명령을 보낸다. 답하는 중에도 누르면 움직인다(답하며 움직이던 동작은 멈춘다). 끄덕끄덕과 절레절레는 효과음(`server/sfx/nod.raw` "구! 구! 구우~", `shake.raw` "부르르르~ 흥")을 같이 안경 스피커로 보낸다. 브릿지가 없으면 409, 알 수 없는 동작이면 400 |
 | `/eye?action=wink\|heart\|shy` | POST | 웹 화면 "눈 그래픽 보기" 버튼. 서버가 눈 보드에 `EYE WINK`/`EYE HEART`/`EYE SHY`를 보내고(브릿지가 눈 보드로만 전달), 효과음(`server/sfx/*.raw`, 24kHz 16비트 모노, 만드는 곳 `server/sfx/make_sfx.py`)을 안경 스피커로 보낸다. 안경 모터는 움직이지 않고, 효과음 때문에 말할 때 모터(`TALK`)도 시작하지 않는다. 브릿지가 없으면 409, 알 수 없는 표정이면 400 |
 | `/scenario?id=playlist\|charm\|pairing\|topics\|wink\|hearts\|ments\|flutter\|shy\|mission\|megi\|megi_yes\|megi_no\|partner_data\|more\|flirt` | POST | 웹 화면 "시나리오별 버튼". 말하는 버튼은 그 상황의 대표 질문 한 줄(`SCENARIOS`의 prompt)을 Gemini에게 보내 `scenarioReplies.js` 지침대로 대답하게 하고(조용하고 차분한 말투(지침 `WHISPER_TONE`을 `hint`로 전달)로 하고 소리는 `WHISPER_GAIN`배로 줄여 소리는 안경 스피커, 글자는 응답 `text`와 대화 기록), `flirt`는 안경 카메라가 마지막으로 찍은 사진을 함께 보낸다(플러팅 코치). 모터 버튼(페어링·윙크·하트·설렐 때·부끄러울 때)은 안경 모터/삑 소리로 표현하고, 윙크·하트·부끄러울 때는 눈 보드에도 `EYE WINK`/`EYE HEART`/`EYE SHY`와 효과음을 같이 보낸다(브릿지가 눈 보드로만 전달, 눈 보드가 없으면 눈만 안 움직인다). 말하는 버튼은 WINK가 `idle`이 아니면 409, 모터 버튼은 브릿지가 없으면 409, 알 수 없는 id면 400 |
 | `/persona` | GET | 윙맨 성격 3종 목록과 지금 선택 `{ current, list: [{id, name, voice, line}] }` |

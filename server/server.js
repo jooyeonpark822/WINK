@@ -52,10 +52,10 @@ if (wakeEnabled) {
 
 // ---- 소리 -> 호출어 -> Gemini ----
 let bridge = null; // startBridgeSerial의 결과. 아래에서 채운다. (Gemini 대답 소리를 안경 스피커로 보낼 때 쓴다)
-// 눈 보드 표정(윙크, 하트, 부끄러움)용 효과음: server/sfx/*.raw (24kHz, 16비트, 모노). 만들거나 바꾸려면 server/sfx/make_sfx.py
+// 눈 보드 표정(윙크, 하트, 부끄러움)과 머리 동작(끄덕끄덕, 절레절레)용 효과음: server/sfx/*.raw (24kHz, 16비트, 모노). 만들거나 바꾸려면 server/sfx/make_sfx.py
 // 효과음은 대답이 아니라서 속도 올리기를 거치지 않고 바로 안경 스피커로 보내고, 효과음 때문에 말할 때 모터(TALK)가 움직이지 않게 한다.
 const SFX = {};
-for (const name of ['wink', 'heart', 'shy']) {
+for (const name of ['wink', 'heart', 'shy', 'nod', 'shake']) {
   try { SFX[name] = fs.readFileSync(path.join(__dirname, 'sfx', `${name}.raw`)); } catch (e) { console.log(`효과음 ${name}을 못 읽었어요: ${e.message}`); }
 }
 let sfxQuietUntil = 0;   // 이 시각까지는 스피커 소리 시작/끝 알림을 무시한다 (효과음이라 모터를 움직이지 않으려고)
@@ -137,11 +137,13 @@ const fromHome = (run) => (atHome() ? run() : moveTo(PAN_HOME, TILT_HOME, 500, r
 // action: nod | shake | lookup | home | wing-slow | wing-fast | wing-stop. 알 수 없는 동작이면 false
 function runMotor(action) {
   switch (action) {
-    case 'nod': // 끄덕끄덕: 틸트만 영점에서 아래로 NOD_DEG까지 3번 (한 번에 0.8초)
+    case 'nod': // 끄덕끄덕: 틸트만 영점에서 아래로 NOD_DEG까지 3번 (한 번에 0.8초). 효과음 "구! 구! 구우~"
+      playSfx('nod');
       fromHome(() => animate(2400, (t) => ({ pan: PAN_HOME, tilt: TILT_HOME + TILT_DOWN * NOD_DEG * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / 800)) }),
         () => setPose(PAN_HOME, TILT_HOME, true)));
       return true;
-    case 'shake': // 절레절레: 팬만 좌우로 3번 (한 번에 0.9초)
+    case 'shake': // 절레절레: 팬만 좌우로 3번 (한 번에 0.9초). 효과음 "부르르르~ 흥"
+      playSfx('shake');
       fromHome(() => animate(2700, (t) => ({ pan: PAN_HOME + SHAKE_DEG * Math.sin(2 * Math.PI * t / 900), tilt: TILT_HOME }),
         () => setPose(PAN_HOME, TILT_HOME, true)));
       return true;
