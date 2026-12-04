@@ -1,5 +1,5 @@
-"""눈 보드 표정(윙크, 하트, 부끄러움)용 효과음을 만든다 (생명체가 내는 작은 울음소리 느낌, 말은 없다).
-사용: python3 make_sfx.py  (numpy, scipy 필요)  결과: wink/heart/shy .raw(24kHz, 16비트, 모노, 헤더 없음) + 들어 볼 수 있는 .wav
+"""눈 보드 표정(윙크, 하트, 부끄러움)과 머리 동작(끄덕끄덕, 절레절레)용 효과음을 만든다 (생명체가 내는 작은 울음소리 느낌, 말은 없다).
+사용: python3 make_sfx.py  (numpy, scipy 필요)  결과: wink/heart/shy/nod/shake .raw(24kHz, 16비트, 모노, 헤더 없음) + 들어 볼 수 있는 .wav
 server.js가 .raw를 안경 스피커로 보낸다. 소리를 바꾸려면 이 파일을 고쳐서 다시 실행한다. (참고: Pollen Robotics Microduck 소개 글의 "말 대신 작고 이상한 소리로 소통, 비서보다 생명체에 가까운" 느낌)
 """
 import numpy as np, wave, os, sys
@@ -79,4 +79,56 @@ save('shy', place(1.2, [
     (0.00, syl([760, 640, 500], 0.52, 'u', 'o', 0.8, vib_hz=8, vib_d=0.07)),
     (0.62, syl([1500, 1650], 0.07, 'i', 'i', 0.5)),
     (0.74, syl([1700, 1850], 0.08, 'i', 'i', 0.45)),
+]))
+
+
+# ---- 머리 동작 효과음 (위의 음절 조각을 다시 쓰지 않고 새로 합성한 소리. 느낌은 같은 작은 생명체 소리) ----
+from scipy.signal import butter
+rng2 = np.random.default_rng(11)
+
+def tcurve(points, dur):
+    """[(시간 비율, 값), ...]를 dur초 길이 곡선으로"""
+    n = int(SR * dur); t = np.arange(n) / SR
+    return np.interp(t, [p[0] * dur for p in points], [p[1] for p in points]), t
+
+def env_adsr(n, att, rel, curve=2.0):
+    t = np.arange(n) / SR; dur = n / SR
+    return np.clip(t / att, 0, 1) ** 0.7 * np.clip((dur - t) / rel, 0, 1) ** curve
+
+def coo(points, dur, amp=1.0, trem_hz=0, trem_d=0, bright=0.4, breath=0.04):
+    """부드러운 "구" 울음: 홀수 배음 위주(오카리나 같은 둥근 소리) + 입 모양 울림"""
+    f, t = tcurve(points, dur)
+    f = f * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) + bright * np.sin(3 * ph) / 3 + bright * 0.5 * np.sin(5 * ph) / 5 + 0.2 * np.sin(2 * ph)
+    b, a = iirpeak(1100 / (SR / 2), 2.5)
+    x = x + lfilter(b, a, x) * 0.8
+    if trem_hz:
+        x = x * (1 - trem_d + trem_d * (0.5 + 0.5 * np.sin(2 * np.pi * trem_hz * t)))
+    nz = lfilter(*butter(2, [2500 / (SR / 2), 6000 / (SR / 2)], 'band'), rng2.standard_normal(len(t)))
+    x = x + breath * nz / (np.std(nz) + 1e-9)
+    return amp * env_adsr(len(t), 0.015, min(0.06, dur * 0.4), 1.5) * x / (np.max(np.abs(x)) + 1e-9)
+
+def trill(points, dur, amp=1.0, rate=28, depth=0.85):
+    """"부르르" 입술 떨기: 낮은 울음에 빠른 떨림 + 음높이도 같이 조금 흔들림"""
+    f, t = tcurve(points, dur)
+    f = f * (1 + 0.03 * np.sin(2 * np.pi * rate * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(np.sin(k * ph) / k ** 1.3 for k in range(1, 12))
+    b, a = iirpeak(700 / (SR / 2), 3)
+    x = x * 0.4 + lfilter(b, a, x) * 1.5
+    x = x * (1 - depth + depth * (0.5 + 0.5 * np.sin(2 * np.pi * rate * t)) ** 1.6)
+    return amp * env_adsr(len(t), 0.02, 0.08, 1.5) * x / (np.max(np.abs(x)) + 1e-9)
+
+# 끄덕끄덕: "구! 구! 구우~" 둥근 울음 세 번 (서버의 끄덕끄덕은 0.8초마다 고개가 가장 아래: 0.4, 1.2, 2.0초)
+save('nod', place(2.4, [
+    (0.30, coo([(0, 640), (0.4, 720), (1, 560)], 0.16, 0.9)),
+    (1.10, coo([(0, 680), (0.4, 770), (1, 600)], 0.16, 0.9)),
+    (1.90, coo([(0, 720), (0.3, 840), (1, 700)], 0.26, 1.0, trem_hz=9, trem_d=0.25)),
+]))
+
+# 절레절레: "부르르르~" 입술 떨기가 좌우로 갈 때마다 높았다 낮았다, 끝에 짧게 "흥" (서버의 절레절레는 0.9초마다 좌우, 모두 2.7초)
+save('shake', place(2.9, [
+    (0.05, trill([(0, 420), (0.25, 470), (0.5, 400), (0.75, 450), (1, 380)], 2.45, 0.9)),
+    (2.58, coo([(0, 520), (1, 380)], 0.14, 0.45, breath=0.12)),
 ]))
