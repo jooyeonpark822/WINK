@@ -87,14 +87,14 @@ const dumpFile = process.env.WINK_DUMP ? fs.createWriteStream(path.join(__dirnam
 // ---- 모터 시험 버튼 (웹 화면 맨 아래) ----
 // 안경 보드의 모터(D0 틸트, D1 팬, D2 날개)를 브릿지로 명령을 보내 움직인다. (보드에 올린 안경 코드가 ANGLE1/ANGLE2/WING 명령을 받는다)
 // 팬·틸트 동작은 서버가 ANGLE1(틸트), ANGLE2(팬)를 초당 25번 이어서 보내 부드럽게 만든다.
-const PAN_HOME = 90;     // 팬 영점
-const TILT_HOME = 80;    // 틸트 영점(지금 맞춰 둔 자리, 80도). 안경 코드의 SERVO1_HOME과 같아야 한다
-const TILT_DOWN = 1;     // 틸트가 아래로 갈 때 각도가 커지면 1, 작아지면 -1. 지금은 영점 80도에서 커질수록 아래다(끄덕끄덕은 110도까지). (반대로 움직이면 이 값만 바꾼다). 안경 코드의 SERVO1_DOWN과 같아야 한다
+const PAN_HOME = 68;     // 팬 영점(정면). 안경 코드의 SERVO_CENTER와 같아야 한다
+const TILT_HOME = 60;    // 틸트 영점(지금 맞춰 둔 자리, 60도). 모든 머리 동작이 여기서 시작하고 여기로 돌아온다. 안경 코드의 SERVO1_HOME과 같아야 한다
+const TILT_DOWN = 1;     // 틸트가 아래로 갈 때 각도가 커지면 1, 작아지면 -1. 지금은 영점 60도에서 커질수록 아래다(끄덕끄덕은 90도까지). (반대로 움직이면 이 값만 바꾼다). 안경 코드의 SERVO1_DOWN과 같아야 한다
 const PAN_RIGHT = 1;     // 팬이 오른쪽으로 갈 때 각도가 커지면 1, 작아지면 -1. (반대로 움직이면 이 값만 바꾼다)
-const NOD_DEG = 30;      // 끄덕끄덕 틸트 폭 (영점 80도에서 아래로 110도까지)
+const NOD_DEG = 30;      // 끄덕끄덕 틸트 폭 (영점 60도에서 아래로 90도까지)
 const SHAKE_DEG = 25;    // 절레절레 팬 폭
 const LOOKUP_PAN = 30;   // 올려다보기: 영점에서 팬 오른쪽으로
-const LOOKUP_TILT = 50;  // 올려다보기: 틸트가 가는 각도(영점 80도에서 50도까지)
+const LOOKUP_TILT = TILT_HOME - TILT_DOWN * 30;  // 올려다보기: 영점에서 위로 30도 (영점 60도에서 30도까지)
 const WING_SLOW = 30;    // 날개 느리게 (WING SPEED)
 const WING_FAST = 80;    // 날개 빠르게
 const MOTION_HZ = 25;
