@@ -95,8 +95,8 @@ const NOD_DEG = 30;      // 끄덕끄덕 틸트 폭 (영점 75도에서 아래�
 const SHAKE_DEG = 25;    // 절레절레 팬 폭
 const LOOKUP_PAN = 30;   // 올려다보기: 영점에서 팬 오른쪽으로
 const LOOKUP_TILT = TILT_HOME - TILT_DOWN * 30;  // 올려다보기: 영점에서 위로 30도 (영점 75도에서 45도까지)
-const WING_SLOW = 30;    // 날개 느리게 (WING SPEED. 0 -> 180 -> 0도 한 번 왕복 5초)
-const WING_FAST = 80;    // 날개 빠르게 (한 번 왕복 약 1.9초)
+const WING_SLOW = 30;    // 날개 느리게 (WING SPEED. 240도를 가는 데 약 2.1초)
+const WING_FAST = 80;    // 날개 빠르게 (240도를 가는 데 약 0.8초)
 const MOTION_HZ = 25;
 let pose = { pan: PAN_HOME, tilt: TILT_HOME };  // 서버가 마지막으로 보낸 팬·틸트 자세
 let motionTimer = null;
@@ -159,10 +159,10 @@ function runMotor(action) {
     case 'wing-fast':
       bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
       return true;
-    case 'wing-stop': // 정지: 날개를 영점으로 돌려놓고 멈춘다
-      bridge.sendCommand('WING HOME');
+    case 'wing-stop': // 정지: 날개를 그 자리에 멈춘다 (다음 날갯짓은 그 자리에서 이어서 시작)
+      bridge.sendCommand('WING STOP');
       return true;
-    case 'wing-home': // 날개 원점: 날갯짓을 멈추고 영점 90도로
+    case 'wing-home': // 날개 원점: 날갯짓을 멈추고 0도(보드를 켤 때 자리)로 돌아간다
       bridge.sendCommand('WING HOME');
       return true;
     default:
@@ -211,12 +211,12 @@ const SCENARIOS = {
   hearts: { kind: 'motor', label: '하트 날리기(눈에서 하트 + 날개를 빠르게 퍼덕)', run: () => { playSfx('heart');
     bridge.sendCommand('EYE HEART');
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
-    setTimeout(() => bridge && bridge.sendCommand('WING HOME'), 3000);
+    setTimeout(() => bridge && bridge.sendCommand('WING STOP'), 3000);
     return true; } },
   ments: { kind: 'gemini', prompt: '상대한테 할 플러팅 멘트 알려줘' },
   flutter: { kind: 'motor', label: '설렐 때 빠른 날갯짓', run: () => {
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
-    setTimeout(() => bridge && bridge.sendCommand('WING HOME'), 2500);
+    setTimeout(() => bridge && bridge.sendCommand('WING STOP'), 2500);
     return true; } },
   shy: { kind: 'motor', label: '부끄러울 때(눈 + 고개 숙이고 절레절레)', run: () => { playSfx('shy');
     bridge.sendCommand('EYE SHY');
@@ -245,10 +245,10 @@ bridge = startBridgeSerial({
   onSpeaking: (on) => {
     if (!bridge) return;
     if (Date.now() < sfxQuietUntil) return;   // 효과음이 나오는 동안은 말하는 모터 동작을 시작하거나 멈추지 않는다
-    console.log(on ? '대답 소리가 안경 스피커로 나가기 시작 -> 모터 시작 (TALK, WING SWING)' : '대답 소리 재생이 끝남 -> 모터 정지 (STOP, WING HOME)');
+    console.log(on ? '대답 소리가 안경 스피커로 나가기 시작 -> 모터 시작 (TALK, WING SWING)' : '대답 소리 재생이 끝남 -> 모터 정지 (STOP, WING STOP)');
     stopMotion();  // 시험 버튼으로 움직이던 동작은 멈춘다
     if (on) { bridge.sendCommand('TALK'); bridge.sendCommand('WING SWING'); }  // 팬·틸트 흔들기 + 날개 오가기
-    else { bridge.sendCommand('STOP'); bridge.sendCommand('WING HOME'); pose = { pan: PAN_HOME, tilt: TILT_HOME }; }      // 팬·틸트 영점 + 날개 영점으로
+    else { bridge.sendCommand('STOP'); bridge.sendCommand('WING STOP'); pose = { pan: PAN_HOME, tilt: TILT_HOME }; }      // 팬·틸트 영점 + 날개는 그 자리에 멈춤
   },
 });
 

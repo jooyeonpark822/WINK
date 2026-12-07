@@ -95,11 +95,11 @@
 | 노트북 -> 서보 | `TALK`, `STOP`, `TEST`, `ANGLE n` | 말하는 동안 움직임, 멈춤, 왕복 시험, 각도 지정(0~180) |
 | 노트북 -> 안경 (서보) | `ANGLE1 n`, `ANGLE2 n` | 틸트(D1) 또는 팬(D0)만 n도(0~180)로. 틸트는 각도가 커질수록 **아래**로 내려가고(영점 75도에서 끄덕끄덕은 105도까지, 올려다보기는 45도까지), 작아질수록 위로 올라간다(서버 `TILT_DOWN`, 안경 `SERVO1_DOWN`이 1). `STOP`, 부팅, `TEST` 끝의 영점은 틸트 **75도**(지금 맞춰 둔 자리), 팬 68도(정면). 절레절레는 팬 영점에서 좌우 25도(43 ↔ 93도). 영점은 `firmware/glasses`의 `SERVO1_HOME`과 `server/server.js`의 `TILT_HOME`이 같아야 한다 |
 | 노트북 -> 안경 (스피커) | `BEEP` | 시험음 (880Hz, 0.4초) |
-| 노트북 -> 안경 (날개, 0~180도 각도형 서보) | `WING SWING`, `WING SPEED n`, `WING HOME`, `WING STOP`, `WING TURN n`, `WING POS` | 영점은 가운데 90도(`WING_HOME_DEG`). `WING SWING`은 영점에서 시작해 0도 -> 180도 -> 0도 ...로 진자처럼 계속 오간다(영점 기준 -90 -> +90 -> -90). 빠르기 `WING SPEED n`(10~100, 한 번 왕복 = 150초/n, 30이면 5초, 80이면 약 1.9초). `WING HOME`/`WING STOP`은 멈추고 영점으로, `WING TURN n`은 영점에서 n도(-90~90) 떨어진 자리로 가서 멈춘다. `WING POS`는 지금 각도 |
+| 노트북 -> 안경 (날개, 360도 연속 회전형 서보) | `WING SWING`, `WING STOP`, `WING HOME`, `WING ZERO`, `WING POS`, `WING SPEED n`, `WING CAL ms`, `WING TRIM n`, `WING n` | 각도 센서가 없어서 돌린 시간으로 각도를 추정한다. 보드를 켤 때 자리를 0도로 하고 0~240도(`WING_RANGE_DEG`) 안에서만 움직인다. `WING SWING`은 멈춰 있던 자리에서 240도 쪽으로 먼저 가고, 끝(240도, 0도)에 닿으면 반대로 계속 오간다. `WING STOP`은 그 자리에 멈추고 위치를 기억한다(다음 `WING SWING`은 그 자리에서 이어서). `WING HOME`은 0도로 돌아가 멈춤, `WING ZERO`는 지금 자리를 0도로, `WING POS`는 추정 각도. `WING SPEED n` 빠르기(10~100), `WING CAL ms` 빠르기 50에서 90도 시간 보정, `WING TRIM n` 정지 펄스 보정, `WING n` 속도로 직접 돌리기(시험용) |
 
 안경은 위 서보 명령(`TALK`, `STOP`, `TEST`, `ANGLE n` 포함)과 `BEEP`을 USB 시리얼과 브릿지(데이터 포트) 양쪽으로 받는다. `ANGLE1`/`ANGLE2`는 서보 보드(`firmware/servo`)에도 있다. 안경에서 `TALK`은 팬은 `cos`, 틸트는 `sin`으로 영점 기준 **동그라미**를 그린다(한 바퀴 3.5초, 팬 ±10도, 틸트 영점에서 아래로 0~12도, 작게 살랑살랑, 시작 0.6초는 서서히). 날개 모터는 정지(`WING STOP`, `WING 0`, 영점 복귀 끝, 부팅)일 때 **PWM 신호를 끊는다**(연속 회전형 서보가 서서히 도는 것과 전원 잡음을 막으려고).
 
-**대답할 때 모터 움직이기:** 서버는 Gemini 대답 소리가 안경 스피커로 나가기 시작하면 안경에 `TALK`과 `WING SWING`을 보내고, 마지막 소리까지 재생이 끝나면(+0.3초) `STOP`과 `WING HOME`을 보낸다. 음성 대화와 글자 질문(`/ask`) 모두 같다. 명령은 `server/bridgeSerial.js`의 `sendCommand`로 보낸다. (줄 명령은 15글자 이하)
+**대답할 때 모터 움직이기:** 서버는 Gemini 대답 소리가 안경 스피커로 나가기 시작하면 안경에 `TALK`과 `WING SWING`을 보내고, 마지막 소리까지 재생이 끝나면(+0.3초) `STOP`과 `WING STOP`을 보낸다. 음성 대화와 글자 질문(`/ask`) 모두 같다. 명령은 `server/bridgeSerial.js`의 `sendCommand`로 보낸다. (줄 명령은 15글자 이하)
 
 ### 4.4 서버 -> 웹 화면 (`GET /events`, SSE)
 
