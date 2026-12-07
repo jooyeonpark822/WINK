@@ -25,7 +25,9 @@ constexpr int MAX_EYE_CLIENTS = 2;
 
 constexpr size_t SERIAL_TX_BUFFER = 16384;
 constexpr size_t SERIAL_RX_BUFFER = 16384;  // 노트북이 보낸 안경 스피커 소리를 받는 곳. 기본 256바이트는 소리 프레임(969바이트)이 한꺼번에 오면 넘친다
-constexpr uint32_t SERIAL_TX_TIMEOUT_MS = 200;  // 노트북이 안 읽으면 기다리지 않고 버린다
+constexpr uint32_t SERIAL_TX_TIMEOUT_MS = 0;  // 노트북이 안 읽으면 기다리지 않고 버린다.
+// (200ms로 두면, 서버가 꺼져 있거나 다시 켜지는 동안 USB가 안 읽힐 때 write 한 번이 최대 20번 x 200ms = 4초까지 멈춘다.
+//  그동안 loop가 돌지 못해 안경의 새 연결을 받지 못하고(connect failed), 서버를 다시 켜도 한참 데이터가 안 오는 일이 생겼다)
 
 WiFiServer dataServer(DATA_PORT);
 WiFiServer controlServer(CONTROL_PORT);
@@ -71,6 +73,23 @@ void acceptInto(WiFiServer& server, WiFiClient (&slots)[N], uint32_t (&since)[N]
   slots[target].setNoDelay(true);
   enableKeepAlive(slots[target]);
   since[target] = millis();
+}
+
+// 안경 데이터 -> USB 시리얼. USB 보내기 버퍼에 빈 자리만큼만 Wi-Fi에서 읽어 와서 보낸다.
+// 자리가 없으면 읽지 않고 다음 loop로 넘긴다. 읽지 않은 데이터는 Wi-Fi(TCP) 쪽에 그대로 남아 있어서 잃지 않는다.
+// (예전처럼 덩어리를 버리면 사진 한 장(조각 20개쯤) 중 하나만 버려져도 사진 전체가 깨졌다.
+//  write가 기다리지도 않으니 loop가 멈추지 않아서, 안경의 새 연결도 계속 받을 수 있다)
+void forwardToSerial(WiFiClient& client) {
+  uint8_t buf[1460];
+  while (true) {
+    int space = Serial.availableForWrite();
+    if (space <= 0) return;
+    int avail = client.available();
+    if (avail <= 0) return;
+    int n = client.read(buf, min(min(avail, space), (int)sizeof(buf)));
+    if (n <= 0) return;
+    Serial.write(buf, n);
+  }
 }
 
 void writeToDataClients(const uint8_t* buf, size_t n) {
@@ -165,14 +184,8 @@ void loop() {
   // 데이터 포트 기기(안경) -> 시리얼
   for (int i = 0; i < MAX_DATA_CLIENTS; i++) {
     if (!dataClients[i]) continue;
-    uint8_t buf[1460];
-    int avail;
-    while ((avail = dataClients[i].available()) > 0) {
-      int n = dataClients[i].read(buf, min(avail, (int)sizeof(buf)));
-      if (n <= 0) break;
-      Serial.write(buf, n);
-    }
-    if (!dataClients[i].connected()) dataClients[i].stop();
+    forwardToSerial(dataClients[i]);
+    if (!dataClients[i].connected() && dataClients[i].available() <= 0) dataClients[i].stop();
   }
 
   // 제어 포트 기기(컨트롤러) -> 데이터 포트 기기(안경)

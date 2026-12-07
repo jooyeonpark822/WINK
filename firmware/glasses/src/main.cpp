@@ -60,17 +60,23 @@ constexpr uint32_t SERVO_TALK_RAMP_MS = 600;     // 말하기 시작할 때 폭�
 constexpr uint32_t SERVO_UPDATE_MS = 15;
 constexpr uint32_t SERVO_TEST_STEP_MS = 700;
 
-// 날개 모터 (D2, 0~180도 각도형 서보). 영점은 가운데 90도(WING_HOME_DEG).
-// 날갯짓(WING SWING)은 영점에서 시작해 0도 -> 180도 -> 0도 -> ... 로 진자처럼 부드럽게 계속 오간다. (영점 기준으로 -90 -> +90 -> -90 ...)
-// 명령: WING SWING (진자 운동 시작), WING SPEED n (빠르기 10~100, 클수록 빠름), WING HOME / WING STOP (멈추고 영점 90도로),
-//       WING TURN n (영점에서 n도 떨어진 자리로 가서 멈춤, -90~90), WING POS (지금 각도 출력)
+// 날개 모터 (D2, 360도 연속 회전형 서보). 각도가 아니라 속도와 방향으로 돌고, 각도 센서가 없어서 돌린 시간으로 각도를 추정한다.
+// 움직이는 범위: 보드를 켤 때 날개가 있던 자리를 0도로 하고, 0도 ~ WING_RANGE_DEG(240도) 안에서만 움직인다.
+// 날갯짓(WING SWING): 멈춰 있던 자리(예: 30도, 90도)에서 바로 240도 쪽으로 가고, 240도에 닿으면 0도 쪽으로, 0도에 닿으면 다시 240도 쪽으로 ... 계속 오간다.
+// 멈춤(WING STOP): 그 자리에 멈추고 위치를 기억한다. 다음 날갯짓은 그 자리에서 이어서 시작한다.
+// 명령: WING SWING, WING STOP, WING HOME (0도로 돌아가 멈춤), WING ZERO (지금 자리를 0도로), WING POS (추정 각도),
+//       WING SPEED n (빠르기 10~100), WING CAL ms (빠르기 50에서 90도 도는 데 걸리는 시간 보정), WING TRIM n (정지 펄스 보정 -200~200us), WING n (속도로 직접 돌리기 -100~100)
+// 오래 돌리면 추정 오차가 쌓이니, 어긋나면 손으로 0도 자리에 두고 WING ZERO를 보낸다.
 constexpr int WING_PIN = D2;
 constexpr ledc_channel_t WING_CHANNEL = LEDC_CHANNEL_4;
-constexpr int WING_HOME_DEG = 90;             // 날개 영점(가운데)
-constexpr int WING_MIN_DEG = 0;               // 진자 운동의 한쪽 끝
-constexpr int WING_MAX_DEG = 180;             // 진자 운동의 반대쪽 끝
-constexpr int WING_DEFAULT_SPEED = 50;        // 기본 빠르기
-constexpr uint32_t WING_PERIOD_AT_SPEED_1 = 150000;  // 한 번 왕복(0 -> 180 -> 0)에 걸리는 시간(ms) = 이 값 / 빠르기. 빠르기 30이면 5초, 80이면 약 1.9초
+constexpr int WING_RANGE_DEG = 240;            // 0도 ~ 240도 안에서만 움직인다
+constexpr int WING_NEUTRAL_US = 1500;          // 정지 펄스 폭 (서서히 도는 모터는 WING TRIM으로 맞춘다)
+constexpr int WING_SPAN_US = 400;              // 빠르기 100일 때 정지 값에서 벗어나는 펄스 폭 (1100 ~ 1900us)
+constexpr int WING_DEFAULT_SPEED = 50;         // 기본 빠르기
+constexpr uint32_t WING_DEFAULT_MS_PER_90 = 480;  // 빠르기 50에서 90도 도는 시간의 처음 추정값 (WING CAL로 맞춘다)
+constexpr uint32_t WING_TURN_PAUSE_MS = 200;   // 끝에서 방향을 바꾸기 전에 잠깐 쉰다 (관성 때문에 더 돌지 않게)
+// 양수 방향(0도 -> 240도) = 펄스가 정지 값보다 클 때 도는 방향. 반대로 돌면 WING_DIR을 -1로 바꾼다
+constexpr int WING_DIR = 1;
 
 // 스피커 앰프 MAX98357A (I2S 출력). 앰프 SD-GAIN 핀은 비워 둔다.
 // 마이크 I2S와 별개로 쓰는 출력이라 마이크 초기화 뒤에 만든다. 앰프는 좌우를 섞어 내보내서 양쪽에 같은 소리를 보낸다.
@@ -161,25 +167,65 @@ void servoWrite(ledc_channel_t channel, int angle) {
   servoWritePulse(channel, SERVO_MIN_US + (uint32_t)angle * (SERVO_MAX_US - SERVO_MIN_US) / 180);
 }
 
-// ---- 날개 모터 (0~180도 각도형) ----
-int wingAngle = WING_HOME_DEG;        // 지금 날개에 보낸 각도
-int wingSpeed = WING_DEFAULT_SPEED;   // 진자 운동 빠르기 (WING SPEED)
-bool wingSwinging = false;            // 진자 운동 중
-uint32_t wingSwingStartMs = 0;
+// ---- 날개 모터 (360도 연속 회전형, 0 ~ 240도 안에서 오가기) ----
+int wingNeutralUs = WING_NEUTRAL_US;
+int wingSpeed = WING_DEFAULT_SPEED;      // 날갯짓 빠르기 (WING SPEED)
+uint32_t wingMsPer90At50 = WING_DEFAULT_MS_PER_90;
+float wingPosDeg = 0;                    // 추정 각도 (0 ~ WING_RANGE_DEG)
+int wingMoveDir = 0;                     // 지금 도는 방향: +1(240도 쪽), -1(0도 쪽), 0(멈춤)
+int wingNextDir = 1;                     // 날갯짓에서 잠깐 쉰 뒤 돌 방향
+bool wingSwinging = false;               // 날갯짓 중
+bool wingHoming = false;                 // 0도로 돌아가는 중
+uint32_t wingLastMs = 0;
+uint32_t wingPauseUntilMs = 0;
 
-void wingMoveTo(int angle) {
-  wingAngle = constrain(angle, WING_MIN_DEG, WING_MAX_DEG);
-  servoWrite(WING_CHANNEL, wingAngle);
+// 펄스 내보내기. speed -100~100, 0이면 신호를 끊는다 (정지 펄스를 줘도 서서히 도는 모터가 있고, 그 전류가 앰프 잡음이 될 수 있어서)
+void wingOutput(int speed) {
+  speed = constrain(speed, -100, 100);
+  if (speed == 0) {
+    ledc_set_duty(LEDC_LOW_SPEED_MODE, WING_CHANNEL, 0);
+    ledc_update_duty(LEDC_LOW_SPEED_MODE, WING_CHANNEL);
+    return;
+  }
+  servoWritePulse(WING_CHANNEL, wingNeutralUs + WING_DIR * speed * WING_SPAN_US / 100);
 }
 
-// 진자 운동: 영점(90도)에서 출발해 먼저 0도 쪽으로, 그다음 180도, 다시 0도 ... 사인 곡선으로 끝에서 부드럽게 방향을 바꾼다.
+float wingDegPerMs() { return 90.0f * wingSpeed / 50.0f / (float)wingMsPer90At50; }
+
+void wingStartMove(int dir) {
+  wingMoveDir = dir;
+  wingLastMs = millis();
+  wingOutput(dir * wingSpeed);
+}
+
+void wingStopHere() {
+  if (wingMoveDir != 0) {  // 마지막으로 돈 만큼 위치에 반영
+    wingPosDeg = constrain(wingPosDeg + wingMoveDir * wingDegPerMs() * (millis() - wingLastMs), 0.0f, (float)WING_RANGE_DEG);
+  }
+  wingSwinging = false;
+  wingHoming = false;
+  wingMoveDir = 0;
+  wingOutput(0);
+}
+
 void updateWing() {
-  if (!wingSwinging) return;
-  uint32_t period = WING_PERIOD_AT_SPEED_1 / (uint32_t)wingSpeed;
-  float phase = ((millis() - wingSwingStartMs) % period) / (float)period;
-  float half = (WING_MAX_DEG - WING_MIN_DEG) / 2.0f;
-  int a = (int)lroundf(WING_HOME_DEG - half * sinf(2.0f * PI * phase));
-  if (a != wingAngle) wingMoveTo(a);
+  uint32_t now = millis();
+  if (wingMoveDir != 0) {  // 돌고 있는 동안 추정 각도를 늘리거나 줄인다
+    wingPosDeg += wingMoveDir * wingDegPerMs() * (now - wingLastMs);
+    wingLastMs = now;
+    bool atEnd = (wingMoveDir > 0 && wingPosDeg >= WING_RANGE_DEG) || (wingMoveDir < 0 && wingPosDeg <= 0);
+    if (atEnd) {
+      wingPosDeg = constrain(wingPosDeg, 0.0f, (float)WING_RANGE_DEG);
+      int was = wingMoveDir;
+      wingMoveDir = 0;
+      wingOutput(0);
+      if (wingHoming) { wingHoming = false; return; }
+      if (wingSwinging) { wingPauseUntilMs = now + WING_TURN_PAUSE_MS; wingNextDir = -was; }  // 끝에 닿으면 잠깐 쉬고 반대로
+    }
+  }
+  if (wingSwinging && wingMoveDir == 0 && (int32_t)(now - wingPauseUntilMs) >= 0) {
+    wingStartMove(wingNextDir);
+  }
 }
 
 void servoMoveBoth(int angle) {
@@ -224,7 +270,7 @@ void initServos() {
   wing.duty = 0;
   wing.hpoint = 0;
   ledc_channel_config(&wing);
-  wingMoveTo(WING_HOME_DEG);  // 날개는 영점(90도)에서 시작
+  wingOutput(0);  // 날개는 멈춘 채로 시작. 지금 자리가 0도
   Serial.println("Servo OK (tilt D1, pan D0, wing D2)");
 }
 
@@ -322,23 +368,39 @@ bool handleServoCommand(const char* line) {
     int angle = constrain(atoi(cmd + 6), 0, 180);
     servoMoveBoth(angle);
     Serial.printf("OK ANGLE %d\n", angle);
-  } else if (strcmp(cmd, "WING STOP") == 0 || strcmp(cmd, "WING HOME") == 0) {
-    wingSwinging = false;
-    wingMoveTo(WING_HOME_DEG);
-    Serial.printf("OK %s (영점 %d도)\n", cmd, WING_HOME_DEG);
+  } else if (strcmp(cmd, "WING STOP") == 0) {
+    wingStopHere();
+    Serial.printf("OK WING STOP (%d도에서 멈춤)\n", (int)lroundf(wingPosDeg));
   } else if (strcmp(cmd, "WING SWING") == 0) {
+    wingStopHere();
     wingSwinging = true;
-    wingSwingStartMs = millis();
-    Serial.printf("OK WING SWING (%d -> %d -> %d도, 왕복 %lums)\n", WING_MIN_DEG, WING_MAX_DEG, WING_MIN_DEG, (unsigned long)(WING_PERIOD_AT_SPEED_1 / wingSpeed));
-  } else if (strncmp(cmd, "WING TURN ", 10) == 0) {
-    wingSwinging = false;
-    wingMoveTo(WING_HOME_DEG + atoi(cmd + 10));
-    Serial.printf("OK WING TURN -> %d도\n", wingAngle);
+    // 멈춰 있던 자리에서 240도 쪽으로 먼저. (이미 240도 끝이면 0도 쪽으로)
+    wingStartMove(wingPosDeg >= WING_RANGE_DEG - 1 ? -1 : 1);
+    Serial.printf("OK WING SWING (%d도에서 시작, 0 <-> %d도)\n", (int)lroundf(wingPosDeg), WING_RANGE_DEG);
+  } else if (strcmp(cmd, "WING HOME") == 0) {
+    wingStopHere();
+    if (wingPosDeg > 0.5f) { wingHoming = true; wingStartMove(-1); }
+    Serial.printf("OK WING HOME (%d도 -> 0도)\n", (int)lroundf(wingPosDeg));
+  } else if (strcmp(cmd, "WING ZERO") == 0) {
+    wingStopHere();
+    wingPosDeg = 0;
+    Serial.println("OK WING ZERO");
+  } else if (strcmp(cmd, "WING POS") == 0) {
+    Serial.printf("OK WING POS %d도\n", (int)lroundf(wingPosDeg));
   } else if (strncmp(cmd, "WING SPEED ", 11) == 0) {
     wingSpeed = constrain(atoi(cmd + 11), 10, 100);
-    Serial.printf("OK WING SPEED %d (왕복 %lums)\n", wingSpeed, (unsigned long)(WING_PERIOD_AT_SPEED_1 / wingSpeed));
-  } else if (strcmp(cmd, "WING POS") == 0) {
-    Serial.printf("OK WING POS %d도\n", wingAngle);
+    if (wingMoveDir != 0) { updateWing(); wingOutput(wingMoveDir * wingSpeed); }
+    Serial.printf("OK WING SPEED %d (90도에 %lums)\n", wingSpeed, (unsigned long)(wingMsPer90At50 * 50 / wingSpeed));
+  } else if (strncmp(cmd, "WING CAL ", 9) == 0) {
+    wingMsPer90At50 = constrain(atoi(cmd + 9), 50, 5000);
+    Serial.printf("OK WING CAL %lums/90도 (빠르기 50)\n", (unsigned long)wingMsPer90At50);
+  } else if (strncmp(cmd, "WING TRIM ", 10) == 0) {
+    wingNeutralUs = constrain(wingNeutralUs + atoi(cmd + 10), WING_NEUTRAL_US - 200, WING_NEUTRAL_US + 200);
+    Serial.printf("OK WING TRIM neutral=%dus\n", wingNeutralUs);
+  } else if (strncmp(cmd, "WING ", 5) == 0) {
+    wingStopHere();
+    wingOutput(atoi(cmd + 5));  // 시험용: 속도로 직접 돌린다 (추정 각도는 바뀌지 않는다)
+    Serial.printf("OK WING %d\n", atoi(cmd + 5));
   } else if (strcmp(cmd, "BEEP") == 0) {
     if (speakerReady) {
       playBeep();
