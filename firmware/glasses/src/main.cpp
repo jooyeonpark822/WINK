@@ -124,6 +124,7 @@ StreamBufferHandle_t audioBuffer;
 StreamBufferHandle_t spkBuffer;  // 스피커로 낼 소리 (모노 16비트)
 volatile uint32_t statSpkBytes = 0;     // 스피커 버퍼에 받은 바이트
 volatile uint32_t statSpkDropped = 0;   // 버퍼가 가득 차서 버린 바이트
+volatile uint32_t statSpkGaps = 0;      // 소리를 내다가 버퍼가 비어 멈춘 횟수 (소리 하나가 끝날 때 1번은 정상, 그보다 많으면 중간에 끊긴 것)
 
 // 진단용 통계 (10초마다 USB 시리얼에 출력. 브릿지로 가는 데이터에는 섞이지 않는다)
 constexpr uint32_t STATS_INTERVAL_MS = 10000;
@@ -277,12 +278,33 @@ void initServos() {
 // ---- 스피커 ----
 // 소리를 스피커로 내는 곳은 이 태스크 하나뿐이다. (BEEP도, 노트북이 보낸 소리 프레임도 spkBuffer에 넣으면 여기서 나온다)
 // 버퍼가 비면 무음을 계속 내보내서 스피커에서 지지직 소리가 나지 않게 한다.
+// Wi-Fi로 오는 소리는 조금씩 늦게 도착할 때가 있어서, 바로 재생하면 중간중간 비어 "지직" 소리가 난다.
+// 그래서 소리가 들어오기 시작하면 SPK_PREBUFFER_BYTES(0.12초)만큼 모일 때까지 기다렸다가 재생한다(완충).
+// 짧은 소리는 그만큼 안 모일 수 있어서, 처음 들어온 뒤 SPK_PREBUFFER_WAIT_MS가 지나면 모인 만큼 재생한다.
+// 재생 중에 버퍼가 비면 다시 완충 상태로 돌아간다.
+constexpr size_t SPK_PREBUFFER_BYTES = SPK_SAMPLE_RATE * 2 * 120 / 1000;
+constexpr uint32_t SPK_PREBUFFER_WAIT_MS = 150;
+
 void speakerTask(void*) {
   static int16_t in[SPK_CHUNK_SAMPLES];
   static int16_t out[SPK_CHUNK_SAMPLES * 2];  // 왼쪽/오른쪽 같은 값
   uint8_t carry = 0;                          // 16비트가 2바이트씩 안 맞게 들어온 경우 남는 1바이트
   bool hasCarry = false;
+  bool playing = false;
+  uint32_t firstDataMs = 0;  // 완충 중에 처음 소리가 들어온 시각 (0 = 아직 없음)
   for (;;) {
+    if (!playing) {
+      size_t avail = xStreamBufferBytesAvailable(spkBuffer);
+      if (avail > 0 && firstDataMs == 0) firstDataMs = millis();
+      if (avail >= SPK_PREBUFFER_BYTES || (avail > 0 && millis() - firstDataMs >= SPK_PREBUFFER_WAIT_MS)) {
+        playing = true;
+        firstDataMs = 0;
+      } else {
+        memset(out, 0, sizeof(out));
+        i2sOut.write((uint8_t*)out, sizeof(out));  // 모이는 동안 20ms 무음
+        continue;
+      }
+    }
     uint8_t* dst = (uint8_t*)in;
     size_t offset = 0;
     if (hasCarry) { dst[0] = carry; offset = 1; hasCarry = false; }
@@ -290,6 +312,8 @@ void speakerTask(void*) {
     if (n & 1) { carry = dst[n - 1]; hasCarry = true; n--; }
     size_t samples = n / 2;
     if (samples == 0) {
+      playing = false;  // 버퍼가 비었다: 다음 소리는 다시 완충한 뒤 재생
+      statSpkGaps++;
       memset(out, 0, sizeof(out));
       i2sOut.write((uint8_t*)out, sizeof(out));  // 20ms 무음
       continue;
@@ -762,13 +786,13 @@ void setup() {
 void printStats() {
   if (millis() - lastStatsMs < STATS_INTERVAL_MS) return;
   lastStatsMs = millis();
-  Serial.printf("[stats 10s] wifi=%s rssi=%d | mic read %lu B (ok~320000) dropped %lu B | audio sent %lu chunks (ok~100) | frames sent %lu failed %lu max %lums | bridge connects %lu | spk recv %lu B dropped %lu B\n",
+  Serial.printf("[stats 10s] wifi=%s rssi=%d | mic read %lu B (ok~320000) dropped %lu B | audio sent %lu chunks (ok~100) | frames sent %lu failed %lu max %lums | bridge connects %lu | spk recv %lu B dropped %lu B gaps %lu\n",
                 WiFi.status() == WL_CONNECTED ? "on" : "off", WiFi.RSSI(),
                 (unsigned long)statMicBytes, (unsigned long)statMicDropped, (unsigned long)statAudioSent,
                 (unsigned long)statFramesSent, (unsigned long)statFramesFailed, (unsigned long)statMaxFrameMs,
                 (unsigned long)statBridgeConnects,
-                (unsigned long)statSpkBytes, (unsigned long)statSpkDropped);
-  statMicBytes = statMicDropped = statSpkBytes = statSpkDropped = 0;
+                (unsigned long)statSpkBytes, (unsigned long)statSpkDropped, (unsigned long)statSpkGaps);
+  statMicBytes = statMicDropped = statSpkBytes = statSpkDropped = statSpkGaps = 0;
   statAudioSent = statFramesSent = statFramesFailed = statMaxFrameMs = statBridgeConnects = 0;
 }
 
