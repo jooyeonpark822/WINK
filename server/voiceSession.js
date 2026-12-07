@@ -28,7 +28,7 @@ function rmsOf(pcm) {
 }
 
 // emit(type, data): 웹 화면으로 보낼 사건. type: state | wake | input | output | audio | frame | problem | history
-function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRms = NOISE_FLOOR_MIN_RMS, onSpeakerAudio = () => {} }) {
+function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRms = NOISE_FLOOR_MIN_RMS, onSpeakerAudio = () => {}, onWake = null }) {
   let state = 'idle';
   let turn = null;
   let preRoll = [];
@@ -76,6 +76,7 @@ function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRm
     if (byButton) preRoll = [];
     holdMode = byButton;
     emit('wake', { via: byButton ? 'button' : 'wake', score: byButton ? null : detail }); // 웹 화면의 호출어 불빛용
+    if (!byButton && onWake) onWake();  // 호출어로 불렀을 때: "듣고 있어" 효과음 (server.js)
     const fresh = lastFrame && Date.now() - lastFrame.at < FRAME_FRESH_MS ? lastFrame.jpeg : null;
     gotReply = false;
     // history: 지금까지의 대화 기록을 함께 보내서 Gemini가 이전 대화를 기억하고 이어가게 한다

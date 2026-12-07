@@ -52,10 +52,10 @@ if (wakeEnabled) {
 
 // ---- 소리 -> 호출어 -> Gemini ----
 let bridge = null; // startBridgeSerial의 결과. 아래에서 채운다. (Gemini 대답 소리를 안경 스피커로 보낼 때 쓴다)
-// 눈 보드 표정(윙크, 하트, 부끄러움)과 머리 동작(끄덕끄덕, 절레절레)용 효과음: server/sfx/*.raw (24kHz, 16비트, 모노). 만들거나 바꾸려면 server/sfx/make_sfx.py
+// 눈 보드 표정(윙크, 하트, 부끄러움), 머리 동작(끄덕끄덕, 절레절레), 호출어에 대답(듣는 중 listen)용 효과음: server/sfx/*.raw (24kHz, 16비트, 모노). 만들거나 바꾸려면 server/sfx/make_sfx.py
 // 효과음은 대답이 아니라서 속도 올리기를 거치지 않고 바로 안경 스피커로 보내고, 효과음 때문에 말할 때 모터(TALK)가 움직이지 않게 한다.
 const SFX = {};
-for (const name of ['wink', 'heart', 'shy', 'nod', 'shake']) {
+for (const name of ['wink', 'heart', 'shy', 'nod', 'shake', 'listen']) {
   try { SFX[name] = fs.readFileSync(path.join(__dirname, 'sfx', `${name}.raw`)); } catch (e) { console.log(`효과음 ${name}을 못 읽었어요: ${e.message}`); }
 }
 let sfxQuietUntil = 0;   // 이 시각까지는 스피커 소리 시작/끝 알림을 무시한다 (효과음이라 모터를 움직이지 않으려고)
@@ -78,6 +78,7 @@ const session = createVoiceSession({
   wake,
   emit,
   onSpeakerAudio: (pcm) => { if (bridge) speechTempo.write(pcm); }, // Gemini 대답 소리 -> 안경 스피커
+  onWake: () => playSfx('listen'), // "윙크야"로 불렀을 때 "응?" 하고 듣고 있다는 효과음 (컨트롤러 버튼으로 부를 때는 안 남)
   minSpeechRms: process.env.VAD_RMS ? Number(process.env.VAD_RMS) : undefined,
 });
 
