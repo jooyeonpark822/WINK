@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WINK · 발표 장표</title>
+  <link rel="stylesheet" href="deck.css">
+</head>
+<body>
+  <!-- 1920x1080 무대. 창 크기에 맞춰 deck.js가 비율 그대로 확대/축소한다 -->
+  <main id="stage" aria-live="polite"></main>
+
+  <!-- 발표자용 작은 표시 (H 키로 숨기기/보이기) -->
+  <div id="hud" hidden>
+    <span id="hud-page"></span>
+    <span id="hud-server"></span>
+  </div>
+
+  <script src="live.js"></script>
+  <script src="deck.js"></script>
+</body>
+</html>
