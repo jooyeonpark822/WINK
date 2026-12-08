@@ -55,7 +55,7 @@
 })();
 
 // ---- [esp카메라] 패널: <div class="esp-cam" data-esp data-fallback="media/xxx.mp4"></div> ----
-// 새 사진을 미리 받아 둔 뒤 겹쳐서 부드럽게 바꾼다. 8초 넘게 새 사진이 없으면 '멈춤' 표시, 대비 영상이 있으면 그걸 튼다.
+// 새 사진을 미리 받아 디코딩까지 끝낸 뒤 번쩍임 없이 한 번에 바꾼다. 8초 넘게 새 사진이 없으면 '멈춤' 표시, 대비 영상이 있으면 그걸 튼다.
 window.WinkEspPanel = function mountEspPanel(el) {
   if (el.__esp) return el.__esp;
   const live = window.WinkLive;
@@ -76,7 +76,9 @@ window.WinkEspPanel = function mountEspPanel(el) {
     if (loading || !el.closest('.slide.is-active')) return;  // 보이는 슬라이드에서만 받는다
     loading = true;
     const url = live.frameUrl();
-    back.onload = () => {
+    back.onload = async () => {
+      // 화면에 그릴 준비(디코딩)까지 끝낸 뒤 한 번에 바꾼다. 둘이 겹쳐 흐려지는 순간이 없어서 번쩍이지 않는다.
+      try { await back.decode(); } catch (e) {}
       loading = false; lastOk = Date.now(); live.lastFrameAt = lastOk;
       back.classList.add('is-shown'); front.classList.remove('is-shown');
       [front, back] = [back, front];

@@ -138,7 +138,7 @@ Figma에서 요소에 어노테이션을 달 때 태그를 맨 앞에 쓴다. �
 
 | 태그 | 구현 | 마크업 |
 |---|---|---|
-| `[esp카메라]` | 그 자리(크기·모서리 그대로)에 안경 실시간 시야. 새 사진이 오면 부드럽게 교체, 왼쪽 위 `LIVE · 윙맨 시야` 표시. 8초 넘게 새 사진이 없으면 표시가 회색으로 바뀌고, 대비 영상을 지정했다면 그 영상으로 바뀐다 | `<div class="esp-cam" data-esp data-fallback="media/대비영상.mp4" style="left:..;top:..;width:..;height:..;"></div>` |
+| `[esp카메라]` | 그 자리(크기·모서리 그대로)에 안경 실시간 시야. 새 사진을 미리 받아 둔 뒤 번쩍임 없이 바로 교체, 왼쪽 위 `LIVE · 윙맨 시야` 표시. 8초 넘게 새 사진이 없으면 표시가 회색으로 바뀌고, 대비 영상을 지정했다면 그 영상으로 바뀐다 | `<div class="esp-cam" data-esp data-fallback="media/대비영상.mp4" style="left:..;top:..;width:..;height:..;"></div>` |
 | `[모션]` | 슬라이드에 들어올 때마다 재생. 기본 프리셋: `fade`, `fade-up`, `scale-in`. 순서는 `animation-delay`로. 프리셋으로 안 되는 모션은 해당 슬라이드 파일 안에 `<style>`/`<script>`로 따로 만든다 (`slide:enter` 이벤트 사용) | `<h1 data-motion="fade-up" style="animation-delay:.2s">` |
 | `[영상]` | 슬라이드에 들어오면 처음부터 자동 재생, 나가면 멈춤. 파일은 `media/`에 | `<video data-video src="media/파일.mp4" muted playsinline></video>` |
 | (태그 없음) | 정적 요소. 슬라이드 전환은 공통으로 0.5초 크로스페이드 | — |
