@@ -21,6 +21,9 @@ const SPEAKER_CHUNK_BYTES = 960;      // 20ms 분량 (24000Hz x 2바이트 x 0.0
 const SPEAKER_CHUNK_MS = 20;
 const SPEAKER_TAIL_MS = 300;          // 마지막 소리를 보낸 뒤 안경에서 다 재생될 때까지 더 기다리는 여유
 const SPEAKER_LEAD_MS = 200;          // 재생 속도보다 이만큼만 앞서서 보낸다 (안경 보드의 버퍼가 넘치지 않게)
+// 대답 소리와 효과음을 어디로 낼지: laptop(기본) = 노트북 스피커, glasses = 안경 스피커. (server/.env의 SPEAKER_OUT=glasses로 되돌린다)
+// 노트북으로 낼 때도 같은 속도로 조금씩 내보내므로, "말하는 동안 모터 움직이기"(onSpeaking) 타이밍은 그대로다.
+const SPEAKER_OUT = String(process.env.SPEAKER_OUT || 'laptop').toLowerCase() === 'glasses' ? 'glasses' : 'laptop';
 const STATS_MS = 10000;               // 이 간격으로 받은 양을 점검한다
 const AUDIO_BYTES_PER_SEC = 32000;    // 16kHz x 16비트 모노
 const AUDIO_WARN_RATIO = 0.8;         // 소리가 기대치의 80% 아래면 경고
@@ -129,7 +132,22 @@ function startBridgeSerial({ portPath, log = console.log, debug = false, ...hand
     try { onSpeaking(on); } catch (e) { log(`onSpeaking 오류: ${e.message}`); }
   }
 
+  // 노트북 스피커: ffmpeg 하나를 켜 두고 소리 조각을 이어서 넣으면 바로 재생한다 (macOS AudioToolbox)
+  let laptopPlayer = null;
+  function playOnLaptop(chunk) {
+    if (!laptopPlayer) {
+      const p = spawn(process.env.FFMPEG_PATH || 'ffmpeg', ['-loglevel', 'error', '-fflags', 'nobuffer', '-f', 's16le', '-ar', '24000', '-ac', '1',
+        '-i', 'pipe:0', '-f', 'audiotoolbox', '-'], { stdio: ['pipe', 'ignore', 'inherit'] });
+      p.stdin.on('error', () => {});
+      p.on('error', (e) => log(`노트북 스피커 오류: ${e.message} (ffmpeg가 필요해요)`));
+      p.on('close', () => { if (laptopPlayer === p) laptopPlayer = null; });
+      laptopPlayer = p;
+    }
+    laptopPlayer.stdin.write(chunk);
+  }
+
   function sendSpeakerChunk(chunk) {
+    if (SPEAKER_OUT === 'laptop') { playOnLaptop(chunk); speakerBytesSent += chunk.length; return; }
     const header = Buffer.alloc(HEADER_SIZE);
     MAGIC.copy(header, 0);
     header[4] = TYPE_SPEAKER;
@@ -176,7 +194,8 @@ function startBridgeSerial({ portPath, log = console.log, debug = false, ...hand
     }
     if (!speakerTimer) speakerTimer = setInterval(pumpSpeaker, SPEAKER_CHUNK_MS / 2);
   }
-  process.on('exit', () => { try { child.kill(); } catch {} });
+  process.on('exit', () => { try { child.kill(); } catch {} try { if (laptopPlayer) laptopPlayer.kill(); } catch {} });
+  log(`스피커 출력: ${SPEAKER_OUT === 'laptop' ? '노트북 스피커' : '안경 스피커'} (SPEAKER_OUT)`);
 
   return { stop() { try { child.kill(); } catch {} }, sendAudio, sendCommand };
 }
