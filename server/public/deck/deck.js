@@ -5,6 +5,8 @@
   const stage = document.getElementById('stage');
   const hud = document.getElementById('hud');
   const W = 1920, H = 1080;
+  // 확인·캡처용: 주소에 ?static 을 붙이면 전환·모션 없이 바로 최종 화면을 보여준다
+  if (new URLSearchParams(location.search).has('static')) document.documentElement.classList.add('static');
 
   function fit() {
     const s = Math.min(innerWidth / W, innerHeight / H);

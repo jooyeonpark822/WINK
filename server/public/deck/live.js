@@ -43,7 +43,7 @@
     es.addEventListener('output', (e) => fire('caption', { source: 'voice', role: 'wink', text: JSON.parse(e.data).text, done: false }));
     es.addEventListener('caption', (e) => fire('caption', JSON.parse(e.data)));
   }
-  connect();
+  if (!params.has('static')) connect();  // ?static(캡처용)일 때는 실시간 연결을 열지 않는다
 
   // ---- frame 이벤트가 안 오는 경우를 위한 예비 확인 ----
   // 이벤트 연결이 안 되면(예: 파일로 연 장표 + CORS 없는 서버) 2초마다 직접 사진을 받아 온다. 연결돼 있어도 5초 넘게 새 사진이 없으면 한 번 확인.
