@@ -132,9 +132,13 @@ function startBridgeSerial({ portPath, log = console.log, debug = false, ...hand
     try { onSpeaking(on); } catch (e) { log(`onSpeaking 오류: ${e.message}`); }
   }
 
-  // 노트북 스피커: ffmpeg 하나를 켜 두고 소리 조각을 이어서 넣으면 바로 재생한다 (macOS AudioToolbox)
+  // 노트북 스피커: 소리가 오기 시작하면 ffmpeg를 켜서 이어서 재생하고(macOS AudioToolbox), 1초 동안 새 소리가 없으면 닫는다.
+  // (하나를 계속 켜 두면 오래 쉰 뒤의 소리가 나오지 않았다)
   let laptopPlayer = null;
+  let laptopIdleTimer = null;
   function playOnLaptop(chunk) {
+    clearTimeout(laptopIdleTimer);
+    laptopIdleTimer = setTimeout(() => { const p = laptopPlayer; laptopPlayer = null; if (p) p.stdin.end(); }, 1000);
     if (!laptopPlayer) {
       const p = spawn(process.env.FFMPEG_PATH || 'ffmpeg', ['-loglevel', 'error', '-fflags', 'nobuffer', '-f', 's16le', '-ar', '24000', '-ac', '1',
         '-i', 'pipe:0', '-f', 'audiotoolbox', '-'], { stdio: ['pipe', 'ignore', 'inherit'] });
