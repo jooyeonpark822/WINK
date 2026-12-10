@@ -15,13 +15,15 @@
  */
 (function () {
   const app = () => window.__wink;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // 영상 멈춤: 멈춰 있는 동안은 대본의 기다림(sleep)이 끝나지 않는다
+  let paused = false;
+  const sleep = async (ms) => { let left = ms; while (left > 0 || paused) { await new Promise((r) => setTimeout(r, 50)); if (!paused) left -= 50; } };
   let token = 0;
 
   // ---- 장면 대본 (각 플로우 슬라이드에 맞는 부분만) ----
   const BASE = { hist: [], wcPick: null, wcDone: false, styles: [], meggi: false, wingFound: false, wingConnected: false, playing: false,
     pstat: {}, interest: 2, heartOn: false, photoIdx: 0, detail: null, picker: false, picked: [], msgs: [], chatWith: null, typing: false, replyN: 0,
-    songQ: '', song: null, reason: '', guessR: 0, guesses: [], guessPick: null, editOpen: false, rtab: 'yeon', dday: 1, day: 4 };
+    songQ: '', song: null, reason: '', guessR: 0, guesses: [], guessPick: null, editOpen: false, rtab: 'yeon', dday: 1, day: 4, ticket: false, mrMeggi: false, reqs: false, reqPick: '강현', pickReq: '강현', meggiDay4: false, noCourse: false };
   const SCENES = {
     // s2-03 프로필 사진: 얼굴 → 전신 → 추가 사진
     profile: { start: { screen: 'photos', photos: { face: false, body: false, extras: [], seq: 0 } }, steps: [
@@ -53,14 +55,24 @@
       { wait: 1200 }, { tap: '.btn' }, { wait: 1300 }, { tap: '.btn' }, { wait: 600 },
       { type: '[aria-label="노래 검색"]', text: '잔나비' }, { wait: 300 }, { tap: '.res' }, { wait: 300 },
       { type: '[aria-label="이유 한 줄"]', text: '퇴근길에 꼭 들어요' }, { tap: '.btn' }, { wait: 2600 }, { tap: '.btn' }, { wait: 900 },
-      { tap: '.who', text: '강현' }, { wait: 1000 }, { tap: '.who', text: '서진' }, { wait: 1000 }, { tap: '.who', text: '민준' }, { wait: 2600 }] },
+      { tap: '.who', text: '서진' }, { wait: 1000 }, { tap: '.who', text: '강현' }, { wait: 1000 }, { tap: '.who', text: '민준' }, { wait: 2600 }] },
     // s3-02 데이트 준비: 코스 도착 알림 → 코스·드레스코드
     course: { start: { screen: 'feed', groupMatched: true, groupEntered: true, courseArrived: true, partner: '강현', dress: 'point' }, steps: [
-      { wait: 1200 }, { tap: '.banner' }, { wait: 1400 }, { scroll: 380 }, { wait: 900 }, { scroll: 820 }, { wait: 700 },
-      { tap: '.rowc', text: '메인 컬러' }, { wait: 1800 }] },
+      { wait: 1200 }, { tap: '.banner' }, { wait: 1400 }, { scroll: 480 }, { wait: 900 }, { scroll: 970 }, { wait: 700 },
+      { tap: '.rowc', text: '메인 컬러' }, { wait: 1000 }, { tap: '.btn.pink', text: '이 코스로 할게요' }, { wait: 2400 }] },
     // s3-11 메기 등장: 메기 제안 → 비밀 역할 카드 → 어두운 피드
-    meggi: { start: { screen: 'meggi', meggi: false, groupMatched: true, groupEntered: true }, steps: [
-      { wait: 1600 }, { tap: '.btn.pink' }, { set: { screen: 'secret', meggi: true } }, { wait: 2400 }, { tap: '.btn.pink' }, { wait: 2400 }] },
+    meggi: { start: { screen: 'meggi', meggi: false, meggiDay4: true, groupMatched: true, groupEntered: true }, steps: [
+      { wait: 900 }, { tap: '.btn.pink' }, { wait: 1300 }, { tap: '.btn.pink', text: '그룹 입장하기' }, { wait: 2600 }] },
+    // s3-16 미션 결과: 일반 결과 → 메기 결과 → 확인 → 피드에 데이트 우선권 도착
+    result: { start: { screen: 'mresult', mrMeggi: false, groupMatched: true, groupEntered: true }, steps: [
+      { wait: 1800 }, { tap: '[data-scr=mresult] .btn' }, { wait: 3200 }] },
+    resultM: { start: { screen: 'mresult', mrMeggi: true, meggiDay4: true, groupMatched: true, groupEntered: true }, steps: [
+      { wait: 1800 }, { tap: '[data-scr=mresult] .btn' }, { wait: 3200 }] },
+    // s3-17 데이트 우선권 사용 (폰 2대 차례로): ① 피드 → 우선권으로 데이트 신청  ② 피드 → 신청 받기
+    reqSend: { start: { screen: 'feed', noCourse: true, ticket: true, reqs: false, reqPick: '서진', groupMatched: true, groupEntered: true }, steps: [
+      { wait: 900 }, { tap: '.tkfab' }, { wait: 800 }, { tap: '.rqc', text: '강현' }, { wait: 500 }, { tap: '[data-scr=dreq] .btn' }, { wait: 1400 }] },
+    reqGet: { start: { screen: 'feed', noCourse: true, ticket: false, reqs: true, pickReq: '민준', groupMatched: true, groupEntered: true }, steps: [
+      { wait: 900 }, { tap: '.banner', text: '데이트 신청' }, { wait: 800 }, { tap: '.rqc', text: '강현' }, { wait: 500 }, { tap: '[data-scr=dpick] .btn' }, { wait: 2600 }] },
     // s3-18 데이팅 리포트: 기록 → 연프 리포트 → 데이트 리포트
     report: { start: { screen: 'records' }, steps: [
       { wait: 1000 }, { tap: '.season' }, { wait: 1300 }, { scroll: 420 }, { wait: 1200 }, { tap: '.rtabs button', text: '데이트 리포트' }, { wait: 1300 },
@@ -82,7 +94,33 @@
   .wd-ripple{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #FF54A9;z-index:9998;pointer-events:none;animation:wdR .5s ease-out forwards}
   @keyframes wdR{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.9)}}
   html.wd-video .app *{cursor:default!important}
-  html.wd-embed,html.wd-embed body{background:#FAFAFB} html.wd-embed .app{max-width:none}`;
+  html.wd-paused *, html.wd-paused *::before, html.wd-paused *::after{animation-play-state:paused!important}
+  html.wd-live, html.wd-live *{cursor:none!important}
+  html.wd-embed{--sat:60px;--sab:34px} html.wd-embed *{scrollbar-width:none} html.wd-embed *::-webkit-scrollbar{display:none} html.wd-embed .link{font-weight:500} html.wd-embed .chip{height:43px} html.wd-embed [data-scr=style] h1{margin-top:0!important} html.wd-embed [data-scr=style] .body>div{margin-top:45px!important} html.wd-embed [data-scr=wc] .body.mid:before{flex:0 0 6px} html.wd-embed [data-scr=wc] h1{margin-top:6px!important} html.wd-embed [data-scr=wc] .wc{margin-top:40px} html.wd-embed [data-scr=wc] .wcard{gap:24px} html.wd-embed [data-scr=meggi] .body{transform:translateY(-59px)} html.wd-embed [data-scr=course] .body>div:first-child{margin-top:27px!important} html.wd-embed [data-scr=course] .wchip{height:31px;padding:6px 12px 6px 10px;gap:4px;border-radius:1000px;background:#FFE0F0;font-size:12px;line-height:19px;font-weight:500;letter-spacing:0} html.wd-embed [data-scr=course] .body>div:first-child .wchip svg{width:14px;height:14px} html.wd-embed [data-scr=course] h1{margin-top:16px!important} html.wd-embed [data-scr=course] .tk{margin-top:40px;padding:22px 24px;border-radius:26px;background:#1A1C22} html.wd-embed [data-scr=course] .tk>div:first-child{gap:10px!important} html.wd-embed [data-scr=course] .tk>div:first-child .av{width:32px!important;height:32px!important;border:1.5px solid #1A1C22} html.wd-embed [data-scr=course] .tk>div:first-child .av+.av{margin-left:-8px!important} html.wd-embed [data-scr=course] .tk>p:nth-of-type(1){margin-top:20px!important;font-size:12px;line-height:17px} html.wd-embed [data-scr=course] .tk>p:nth-of-type(2){margin-top:4px!important;font-size:36px!important;line-height:50px!important} html.wd-embed [data-scr=course] .tk>div:nth-of-type(2){margin-top:20px!important;padding:12px 16px!important;border-radius:16px!important;background:rgba(255,255,255,.08)!important;gap:12px!important} html.wd-embed [data-scr=course] .tk>div:nth-of-type(2) svg{width:20px;height:20px} html.wd-embed [data-scr=course] .tk>div:nth-of-type(2) .t-13{line-height:17px} html.wd-embed [data-scr=course] .tk>div:nth-of-type(2) .t-15m{line-height:20px;margin-top:2px} html.wd-embed [data-scr=course] .tk .perf{margin:20px 0} html.wd-embed [data-scr=course] .tk .perf:before,html.wd-embed [data-scr=course] .tk .perf:after{width:20px;height:20px;top:-11px} html.wd-embed [data-scr=course] .tk .perf:before{left:-34px} html.wd-embed [data-scr=course] .tk .perf:after{right:-34px} html.wd-embed [data-scr=course] .tk>div:last-child>span{gap:2px} html.wd-embed [data-scr=course] .body>div[style*='space-between']{margin:40px 0 12px!important} html.wd-embed [data-scr=course] .body>div[style*='space-between'] .t-13r{color:#484E57} html.wd-embed [data-scr=course] .body>div:not([role])[style*='flex-direction: column; gap: 8px']>.rowc{height:64px;min-height:0;padding:0 16px;border-radius:20px;gap:16px} html.wd-embed [data-scr=course] .rowc .ico{width:40px;height:40px;border-radius:12px} html.wd-embed [data-scr=course] .rowc .ico svg{width:20px;height:20px} html.wd-embed [data-scr=course] .card{padding:24px!important;border-radius:26px} html.wd-embed [data-scr=course] .tl{padding-left:24px} html.wd-embed [data-scr=course] .tl:before{left:3.5px;top:14px;bottom:62px} html.wd-embed [data-scr=course] .tl .pt{padding:0 0 24px;gap:4px} html.wd-embed [data-scr=course] .tl .pt:has(+.mission){padding-bottom:12px} html.wd-embed [data-scr=course] .tl .pt:last-child{padding-bottom:0} html.wd-embed [data-scr=course] .tl .pt:before{left:-24px;top:4px;width:8px;height:8px;background:#818892} html.wd-embed [data-scr=course] .tl .mission{margin:0 0 24px;padding:12px 16px;border-radius:12px;background:#FFF3F9;gap:2px} html.wd-embed [data-scr=course] .body>div:has(>.dchelp){margin:40px 0 16px!important} html.wd-embed [data-scr=course] .dchelp{width:24px;height:24px} html.wd-embed [data-scr=course] .dchelp svg{width:24px;height:24px} html.wd-embed [data-scr=course] .coral{height:120px;padding:20px 24px;border-radius:16px;display:flex;flex-direction:column;justify-content:center} html.wd-embed [data-scr=course] .coral .t-21{font-weight:500;letter-spacing:-0.015em} html.wd-embed [data-scr=course] .coral .t-13r{margin-top:8px!important;font-size:14px;line-height:22px;letter-spacing:-0.01em} html.wd-embed [data-scr=course] [role=radiogroup]{margin-top:12px!important;gap:8px!important} html.wd-embed [data-scr=course] [role=radiogroup] .rowc{height:74px;min-height:0;padding:0 24px;border-radius:20px} html.wd-embed [data-scr=course] .card .t-13,html.wd-embed [data-scr=course] .rowc .t-13{line-height:19px} html.wd-embed [data-scr=course] .card .t-15m,html.wd-embed [data-scr=course] .rowc .t-15m{line-height:22px} html.wd-embed [data-scr=course] [role=radiogroup] .rt{gap:1px} html.wd-embed [data-scr=course] [role=radiogroup] .chk,html.wd-embed [data-scr=course] [role=radiogroup] .radio{width:24px;height:24px} html.wd-embed [data-scr=course] .body>.rowc:has(img.av){margin-top:40px!important;min-height:75px;padding:16px;border-radius:20px;gap:12px} html.wd-embed [data-scr=course] .body>.rowc:has(img.av) img.av{width:40px!important;height:40px!important} html.wd-embed [data-scr=course] .body>.rowc:has(img.av) .wchip{height:29px;padding:5px 10px 5px 8px!important;gap:2px;font-weight:300} html.wd-embed [data-scr=course] .body>.rowc:has(img.av) .wchip svg{width:12px;height:12px} html.wd-embed [data-scr=course] .btn{height:50px} html.wd-embed [data-scr=feed] .body{padding-top:26px!important} html.wd-embed [data-scr=mresult] .top{margin-top:-2px} html.wd-embed .evt{height:36px;padding:0 18px 0 12px;gap:4px;border-radius:18px;font-weight:500;letter-spacing:-0.005em} html.wd-embed .evt svg{width:16px;height:16px} html.wd-embed [data-scr=feed] .days{margin-top:24px;padding:6px;border-radius:20px} html.wd-embed [data-scr=feed] .day{height:52px;border-radius:14px} html.wd-embed [data-scr=feed] .banner{margin-top:24px;padding:16px 20px 16px 16px;gap:16px;min-height:92px} html.wd-embed [data-scr=feed] .grid2{margin-top:24px;gap:16px} .pwrap{position:relative} .pwrap>.post{width:100%;z-index:1} .pback{position:absolute;inset:0;width:90.5%;height:100%;margin:auto;object-fit:cover;border-radius:20px;transform:translate(-9px,-7px) rotate(-4deg);filter:brightness(.55);opacity:.95;pointer-events:none} .dchelp{border:0;background:none;padding:0;width:20px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer} #wd-dcm{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);display:flex;align-items:center;padding:0 24px;animation:fadeIn .25s both} #wd-dcm .card{width:100%;background:#fff;border-radius:28px;padding:32px 24px 24px;display:flex;flex-direction:column;gap:24px;color:#1A1C22;letter-spacing:0} #wd-dcm h2{margin:0;font-size:20px;line-height:28px;font-weight:500} #wd-dcm .ds{margin:8px 0 0;font-size:14px;line-height:21px;font-weight:300;color:#656C76} #wd-dcm ol{list-style:none;margin:0;padding:20px;border-radius:20px;background:#F3F4F6;display:flex;flex-direction:column;gap:16px} #wd-dcm li{display:flex;gap:12px} #wd-dcm li i{flex:none;width:24px;height:24px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;font-weight:500;color:#656C76} #wd-dcm li b{display:block;font-size:14px;line-height:21px;font-weight:500} #wd-dcm li span{display:block;margin-top:2px;font-size:12px;line-height:18px;font-weight:300;color:#656C76} #wd-dcm button{height:54px;border:0;border-radius:27px;background:#1A1C22;color:#fff;font:inherit;font-size:16px;font-weight:500;letter-spacing:-0.01em} html.wd-embed [data-scr=meggi] .body>div.t-15{margin-top:38px!important;gap:16.5px!important;padding:24px 32px!important;border-radius:24px!important;background:#1A1C22!important;font-size:14px;line-height:21px} html.wd-embed [data-scr=meggi] .body>div.t-15>div{gap:8px!important} html.wd-embed [data-scr=meggi] .body>div.t-15 .lime{width:24px;font-weight:700;color:#F3FF82} html.wd-embed [data-scr=meggi] .qbox{width:64px;height:64px;border-radius:20px;background:#1A1C22;color:#F3FF82;font-size:20px;font-weight:700} html.wd-embed [data-scr=meggi] .back{background:#1A1C22} html.wd-embed [data-scr=meggi] h1{margin-top:32px!important} html.wd-embed [data-scr=meggi] .sub{font-size:14px;color:#A5ABB3} html.wd-embed [data-scr=meggi] .link{height:54px} html.wd-embed [data-scr=ready] .foot{gap:5px!important} html.wd-embed [data-scr=ready] .foot .btn{margin-top:16px} html.wd-embed .vopt{font-size:14px} html.wd-embed .vopt.on{font-weight:500} html.wd-embed [data-scr=voice] .body>div:last-child{margin-bottom:30px} html.wd-embed [data-scr=secret] .body{display:block;padding-top:46px} html.wd-embed [data-scr=secret] .secret{width:306px;height:401px;min-height:0;padding:32px 22px 0;border-radius:36px;justify-content:flex-start;background:#1A1C22;box-sizing:border-box} html.wd-embed [data-scr=secret] .secret .t-13{font-size:12px;line-height:19px;color:#F3FF82} html.wd-embed [data-scr=secret] h1{margin-top:60px!important} html.wd-embed [data-scr=secret] .secret .t-15l{margin-top:21px!important;font-size:14px;line-height:21.5px;color:#A5ABB3!important} html.wd-embed [data-scr=secret] .foot{padding-bottom:44px} html.wd-embed [data-scr=report] .rtabs{margin-top:9px} html.wd-embed [data-scr=report] .body:has(.ddays){padding-top:63px!important} html.wd-embed .foot{padding-bottom:52px} html.wd-embed .vs{font-size:12px} html.wd-embed [data-scr=wingSearch] .body{transform:translateY(-33px)} html.wd-embed [data-scr=ready] .body{transform:translateY(-11px)} html.wd-embed [data-scr=voice] .body.mid:before,html.wd-embed [data-scr=voice] .body.mid:after{flex:0 0 0} html.wd-embed [data-scr=voice] h1{margin-top:6px!important} html.wd-embed [data-scr=voice] .body>div:last-child{margin-top:auto!important} html.wd-embed [data-scr=group] .body{transform:translateY(38px)} html.wd-embed [data-scr=group] .foot{padding-bottom:108px!important} html.wd-embed .tabbar{left:21px;right:21px;height:62px;padding:4px} html.wd-embed,html.wd-embed body{background:#FAFAFB} html.wd-embed .app{max-width:none}
+  /* 35 코스 수정 바텀시트: Figma 06a Bottom Sheet(1772:9468) 간격 */
+  html.wd-embed .sheet:has(textarea){padding:12px 24px 58px} html.wd-embed .sheet:has(textarea) .handle{margin:0 auto;width:36px;height:5px;border-radius:3px;background:#D9DBE0}
+  html.wd-embed .sheet:has(textarea) h2{margin-top:24px!important;font-size:20px;line-height:28px;font-weight:600} html.wd-embed .sheet:has(textarea) h2+p{margin-top:8px!important;font-size:13px;line-height:18px}
+  html.wd-embed .sheet:has(textarea) .lab{margin:24px 0 12px!important;font-size:12px;line-height:17px}
+  html.wd-embed .sheet:has(textarea) .chip{height:40px;padding:8px 16px;font-size:14px;line-height:22px;font-weight:600} html.wd-embed .sheet:has(textarea) .chip[style*="20px"]{border-radius:999px!important}
+  html.wd-embed .sheet:has(textarea) textarea{display:block;height:88px!important;border-radius:16px!important;padding:16px!important;font-size:14px!important;line-height:20px!important}
+  html.wd-embed .sheet:has(textarea) .btn{margin-top:32px!important;height:50px;font-size:16px;font-weight:600}
+  /* 53 리포트: Figma 05a·05b·05c 간격 */
+  html.wd-embed [data-scr=report] .rstats{border-radius:26px;padding:24px 0;height:98px;box-sizing:border-box} html.wd-embed [data-scr=report] .rstats .t-21{font-size:20px;line-height:29px} html.wd-embed [data-scr=report] .rstats .t-13r{font-size:12px;line-height:19px}
+  html.wd-embed [data-scr=report] .lab{margin-top:40px!important;margin-bottom:4px!important;font-size:12px;line-height:19px}
+  html.wd-embed [data-scr=report] .lab+.card{border-radius:26px;padding:0 24px!important}
+  html.wd-embed [data-scr=report] .lab+.card>.t-15{font-size:14px;line-height:21px;min-height:56px!important;border-bottom-color:#E6E8EB!important}
+  html.wd-embed [data-scr=report] .lab+.card>div[style*="padding: 14px"]{padding:24px 0!important;gap:8px!important;border-bottom-color:#E6E8EB!important}
+  html.wd-embed [data-scr=report] .lab+.card .t-17l{font-size:16px;line-height:25px} html.wd-embed [data-scr=report] .lab+.card .t-13{font-size:12px;line-height:19px}
+  html.wd-embed [data-scr=report] .ddays{margin-top:-36px;height:64px;padding:6px;border-radius:20px;box-sizing:border-box} html.wd-embed [data-scr=report] .ddays button{height:52px;border-radius:14px;font-size:20px;line-height:29px} html.wd-embed [data-scr=report] .ddays button small{font-size:12px;line-height:19px}
+  html.wd-embed [data-scr=report] .ddays+h1{margin-top:35px!important}
+  html.wd-embed [data-scr=report] .ddays+h1+div{display:none!important}
+  html.wd-embed [data-scr=report] .ddays+h1+div+.card{margin-top:32px;border-radius:26px;padding:24px 24px 30px!important}
+  html.wd-embed [data-scr=report] .tl{padding-left:24px} html.wd-embed [data-scr=report] .tl:before{left:-5px;top:29px;bottom:28px}
+  html.wd-embed [data-scr=report] .tl .pt{padding:0;gap:4px} html.wd-embed [data-scr=report] .tl .pt:before{left:-32px;top:28px;width:7px;height:7px}
+  html.wd-embed [data-scr=report] .tl .pt>.t-13l{font-size:12px!important;line-height:19px} html.wd-embed [data-scr=report] .tl .pt>.t-15m{font-size:14px;line-height:21px;font-weight:600} html.wd-embed [data-scr=report] .tl .pt>.t-13{font-size:12px;line-height:19px;color:#484E57}
+  html.wd-embed [data-scr=report] .tl .pt.pk{margin-top:16px;padding-bottom:24px!important;margin-bottom:24px;border-bottom:1px solid #E6E8EB} html.wd-embed [data-scr=report] .tl .pt.pk:before{top:56px}
+  html.wd-embed [data-scr=report] .tl .alert{margin:0!important;border-radius:20px;padding:12px 16px 16px;background:#FFF2F9} html.wd-embed [data-scr=report] .tl .alert>span{gap:0!important}
+  html.wd-embed [data-scr=report] .tl .alert .t-13l{font-size:12px;line-height:19px} html.wd-embed [data-scr=report] .tl .alert .t-15m{margin-top:8px;font-size:14px;line-height:21px;font-weight:600} html.wd-embed [data-scr=report] .tl .alert .t-13{margin-top:4px;font-size:12px;line-height:19px;color:#484E57}`;
   document.head.appendChild(st);
   if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('wd-embed');
 
@@ -162,7 +200,7 @@
     finger.classList.remove('on', 'press');
     finger.style.left = '50%'; finger.style.top = '110%';
   }
-  async function run(name, t) {
+  async function run(name, t, once) {
     const scene = SCENES[name]; if (!scene) return;
     for (;;) {
       reset(scene); await sleep(50);
@@ -179,18 +217,50 @@
         }
       } catch (e) { if (t !== token) return; console.warn('[WinkDirector]', name, e.message); await sleep(800); }
       finger.classList.remove('on');
+      if (once) return;
       await sleep(900); if (t !== token) return;
     }
   }
+  // 직접하기: 내 마우스 커서를 영상 모드의 분홍 동그라미 손가락으로 보여준다
+  const isLive = () => document.documentElement.classList.contains('wd-live');
+  document.addEventListener('pointermove', (e) => {
+    if (!isLive()) return;
+    finger.classList.add('on', 'drag'); finger.style.left = e.clientX + 'px'; finger.style.top = e.clientY + 'px';
+  }, true);
+  document.addEventListener('pointerdown', (e) => {
+    if (!isLive()) return;
+    finger.classList.add('on', 'drag', 'press'); finger.style.left = e.clientX + 'px'; finger.style.top = e.clientY + 'px';
+    const rp = document.createElement('i'); rp.className = 'wd-ripple'; rp.style.left = e.clientX + 'px'; rp.style.top = e.clientY + 'px';
+    document.body.appendChild(rp); setTimeout(() => rp.remove(), 600);
+  }, true);
+  document.addEventListener('pointerup', () => { if (isLive()) finger.classList.remove('press'); }, true);
+  document.documentElement.addEventListener('pointerleave', () => { if (isLive()) finger.classList.remove('on', 'press'); });
+  // 드레스 코드 ? → 안내 모달 (Figma 06a-5)
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.dchelp')) {
+      if (document.getElementById('wd-dcm')) return;
+      const m = document.createElement('div'); m.id = 'wd-dcm';
+      m.innerHTML = '<div class="card" role="dialog" aria-label="드레스 코드란?"><div><h2>드레스 코드란?</h2><p class="ds">드레스 코드를 맞춰 입고, 서로를 발견해보세요.<br>두 분의 윙크를 맞대면 데이트가 시작돼요.</p></div>'
+        + '<ol><li><i>1</i><div><b>추천 컬러를 확인해요</b><span>코스 분위기에 맞춰 WINK가 골라드려요</span></div></li>'
+        + '<li><i>2</i><div><b>컬러를 골라 입고 만나요</b><span>포인트 하나만, 또는 메인 컬러로</span></div></li>'
+        + '<li><i>3</i><div><b>서로를 찾으면 윙크를 맞대요</b><span>약속 장소에서</span></div></li></ol><button>확인</button></div>';
+      document.body.appendChild(m);
+    } else if (e.target.id === 'wd-dcm' || e.target.closest('#wd-dcm button')) {
+      document.getElementById('wd-dcm').remove();
+    }
+  });
   // 원본 앱의 초기 상태 복원용
   let initial = null;
   window.WinkDirector = {
     scenes: Object.keys(SCENES),
-    play(name) { const t = ++token; document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); run(name, t); },
-    live(name) { ++token; document.documentElement.classList.remove('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); reset(SCENES[name] || { start: {} }); },
-    stop() { ++token; const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press'); }
+    play(name) { paused = false; document.documentElement.classList.remove('wd-paused'); const t = ++token; document.documentElement.classList.remove('wd-live'); document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); run(name, t); },
+    live(name) { ++token; finger.classList.remove('on', 'press', 'drag'); document.documentElement.classList.remove('wd-video'); document.documentElement.classList.add('wd-live'); if (!initial) initial = JSON.stringify(app().state); restore(); reset(SCENES[name] || { start: {} }); },
+    playOnce(name) { paused = false; document.documentElement.classList.remove('wd-paused', 'wd-live'); const t = ++token; document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); return run(name, t, true); },
+    hold(name) { ++token; finger.classList.remove('on', 'press', 'drag'); document.documentElement.classList.remove('wd-live'); document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); reset(SCENES[name] || { start: {} }); },
+    pause(on) { paused = on; document.documentElement.classList.toggle('wd-paused', on); },
+    stop() { const dm = document.getElementById('wd-dcm'); dm && dm.remove(); paused = false; document.documentElement.classList.remove('wd-paused'); ++token; document.documentElement.classList.remove('wd-live'); const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press', 'drag'); }
   };
-  function restore() { const a = app(); if (a && initial) { a.clearAll(); a.setState(JSON.parse(initial)); } }
+  function restore() { const dm = document.getElementById('wd-dcm'); dm && dm.remove(); const a = app(); if (a && initial) { a.clearAll(); a.setState(JSON.parse(initial)); } }
   // 장표에 넣을 때는 시작 스플래시 자동 이동을 막는다
   if (document.documentElement.classList.contains('wd-embed')) {
     const wait = setInterval(() => { if (app()) { clearInterval(wait); app().clearAll(); if (!initial) initial = JSON.stringify(app().state); window.dispatchEvent(new Event('wink-ready')); } }, 30);

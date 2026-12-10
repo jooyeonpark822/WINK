@@ -1,4 +1,17 @@
-<!-- Figma: Slide 16:9 - 239 (node 1898:16565) · 섹션 1 -->
+<!-- Figma: 13 (node 1898:16565) · 섹션 1 -->
+<!-- [배치] 문구 두 덩어리, 사이 간격 64px, 두 덩어리를 합쳐 화면 세로 가운데 -->
+<!-- [모션] 첫 문구가 화면 한가운데에 먼저 나오고 → 잠시 뒤 아래 문구가 올라오면서 첫 문구가 위(제자리)로 살짝 밀려 올라간다 -->
 <section class="slide" data-id="s1-10 연애 프로그램" data-figma="1898:16565">
-  <p class="t-center" style="top:425px; font-size:48px; line-height:1.45;">우리는 <span class="pk">연애 프로그램</span>에서<br>WINK의 가능성을 찾았어요.<br>사람들은 왜 연프에 열광할까요?</p>
+  <style>
+    [data-id^="s1-10"] .q { position:absolute; left:100px; width:1720px; text-align:center; font-size:48px; font-weight:600; line-height:1.45; letter-spacing:-.96px; color:#1a1c22; }
+    /* 첫 문구: 제자리(top 404)보다 66px 아래 = 화면 정가운데에서 등장 → 아래 문구가 나올 때 제자리로 올라감 */
+    .slide.is-active[data-id^="s1-10"] .q1 { animation: s110In .6s cubic-bezier(.2,.7,.2,1) .15s both, s110Up .75s cubic-bezier(.45,0,.2,1) 1.35s both; }
+    .slide.is-active[data-id^="s1-10"] .q2 { animation: s110In2 .75s cubic-bezier(.2,.7,.2,1) 1.4s both; }
+    @keyframes s110In  { from { opacity:0; transform: translateY(24px); } to { opacity:1; transform:none; } }
+    @keyframes s110Up  { from { translate: 0 66px; } to { translate: 0 0; } }
+    @keyframes s110In2 { from { opacity:0; transform: translateY(40px); } to { opacity:1; transform:none; } }
+    [data-id^="s1-10"] [data-motion="own"] { opacity: 1; }
+  </style>
+  <p class="q q1" data-motion="own" style="top:404px;">우리는 <span class="pk">연애 프로그램</span>에서<br>WINK의 가능성을 찾았어요.</p>
+  <p class="q q2" data-motion="own" style="top:607px;">사람들은 왜 연프에 열광할까요?</p>
 </section>

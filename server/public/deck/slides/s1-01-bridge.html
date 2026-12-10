@@ -1,4 +1,11 @@
 <!-- Figma: Slide 16:9 - 236 (node 1898:16443) · 섹션 1 -->
 <section class="slide" data-id="s1-01 인트로 연결" data-figma="1898:16443">
-  <p class="t-center" style="top:497px; font-size:64px;">인트로와의 연결다리 멘트 필요</p>
+  <!-- [모션] 글자가 다 나온 뒤 "만남의 다음 모습"에 옅은 분홍 형광펜이 왼쪽부터 칠해진다 -->
+  <style>
+    [data-id="s1-01 인트로 연결"] .hl { background: linear-gradient(#f8d5e7, #f8d5e7) no-repeat 0 60% / 0% 78%; }
+    .slide.is-active[data-id="s1-01 인트로 연결"] .hl { animation: s101Hl .6s cubic-bezier(.6,0,.2,1) 1.05s forwards; }
+    .static [data-id="s1-01 인트로 연결"] .hl { background-size: 100% 78%; }
+    @keyframes s101Hl { to { background-size: 100% 78%; } }
+  </style>
+  <p class="t-center" data-motion="fade-up" style="top:476px; font-size:44px; line-height:1.45; color:#1a1c22; animation-delay:.12s;">WINK 팀은<br><span class="hl">만남의 다음 모습</span>을 그리기 위해, 그 시작을 돌아봤어요.</p>
 </section>

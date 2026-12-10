@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="458" height="458" viewBox="0 0 458 458" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="basil:heart-solid">
+<path id="Vector" d="M160.3 100.188C107.248 100.188 62.0208 139.881 62.0208 191.406C62.0208 226.958 78.6615 256.881 100.722 281.67C122.725 306.383 151.102 327.126 176.731 344.492L220.985 374.453C223.352 376.053 226.143 376.908 229 376.908C231.857 376.908 234.648 376.053 237.015 374.453L281.269 344.492C306.917 327.126 335.275 306.383 357.259 281.67C379.339 256.881 395.979 226.958 395.979 191.406C395.979 139.881 350.752 100.188 297.7 100.188C270.335 100.188 246.27 113.011 229 129.614C211.73 113.011 187.646 100.188 160.3 100.188Z" fill="url(#paint0_linear_0_4)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_4" x1="229" y1="100.188" x2="229" y2="376.908" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFE6F4"/>
+<stop offset="0.778846" stop-color="#FFD8EC"/>
+</linearGradient>
+</defs>
+</svg>

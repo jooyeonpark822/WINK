@@ -141,25 +141,73 @@
   const protos = [...stage.querySelectorAll('.proto')];
   protos.forEach((el) => {
     el.setAttribute('data-interactive', '');
-    el.innerHTML = `<div class="pdev"><div class="pscr"><div class="psb"><b>9:41</b><i class="pisl"></i><span class="psig"></span></div>
+    el.innerHTML = `<div class="pdev"><div class="pscr"><div class="psb"><b>9:41</b><i class="pisl"></i><span class="plv"><span class="pcell"><i style="height:5.9px"></i><i style="height:8.1px"></i><i style="height:10.3px"></i><i style="height:12.7px"></i></span><i class="pwifi"></i><i class="pbat"></i></span></div>
       <iframe src="proto/index.html?embed" title="WINK 앱 화면" loading="eager"></iframe><i class="phome"></i></div></div>
-      <div class="pctl" role="group" aria-label="보기 방식"><button data-m="video">영상</button><button data-m="live">직접하기</button><button data-m="reset" aria-label="처음부터">↺</button></div>`;
+      <div class="pctl" role="group" aria-label="보기 방식"><button data-m="video">영상</button><button data-m="live">직접하기</button><div class="prow"><button data-m="pause" aria-label="멈춤"><svg class="i-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg><svg class="i-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.6-4.2a.6.6 0 000-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></button><button data-m="reset" aria-label="처음부터">↺</button></div></div>`;
     const fr = el.querySelector('iframe');
     el.__ready = new Promise((res) => {
       const t = setInterval(() => { try { const w = fr.contentWindow; if (w && w.WinkDirector && w.__wink) { clearInterval(t); res(w.WinkDirector); } } catch (e) {} }, 80);
     });
     el.querySelector('.pctl').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.m === 'reset') runProto(el); else setMode(b.dataset.m);
+      if (b.dataset.m === 'reset') { const sl = el.closest('.slide[data-seq]'); runProto(sl ? sl.querySelector('.proto') : el); }
+      else if (b.dataset.m === 'pause') setPause(el, !el.classList.contains('is-paused'));
+      else setMode(b.dataset.m);
     });
   });
+  // 영상 멈춤/재생 (발표 중 설명할 때 잠깐 세워두기)
+  async function setPause(el0, on) {
+    const box = el0.closest('.slide'); for (const el of box ? box.querySelectorAll('.proto') : [el0]) {
+    const d = await el.__ready; d.pause(on);
+    el.classList.toggle('is-paused', on);
+    el.querySelector('[data-m="pause"]').setAttribute('aria-label', on ? '재생' : '멈춤');
+  } }
+  // 폰 여러 대를 차례로(data-seq): 앞 폰 조작이 끝나면 다음 폰. 쉬는 폰은 흐리게(30%)
+  async function runSeq(slide) {
+    const list = [...slide.querySelectorAll('.proto')];
+    const my = slide.__seq = (slide.__seq || 0) + 1;
+    const ds = await Promise.all(list.map((e) => e.__ready));
+    const on = () => slide.__seq === my && slide.classList.contains('is-active') && mode === 'video';
+    while (on()) {
+      list.forEach((e, j) => ds[j].hold(e.dataset.scene));
+      for (let i = 0; i < list.length && on(); i++) {
+        list.forEach((e, j) => e.classList.toggle('seq-idle', j !== i));
+        await ds[i].playOnce(list[i].dataset.scene);
+      }
+      if (on()) await new Promise((r) => setTimeout(r, 900));
+    }
+    if (slide.__seq === my) list.forEach((e) => e.classList.remove('seq-idle'));
+  }
   async function runProto(el) {
+    const sl = el.closest('.slide');
+    if (sl && sl.hasAttribute('data-seq')) {
+      el.classList.remove('is-paused'); el.classList.toggle('is-live', mode === 'live');
+      if (!sl.classList.contains('is-active')) return;
+      if (mode === 'live') { sl.__seq = (sl.__seq || 0) + 1; el.classList.remove('seq-idle'); (await el.__ready).live(el.dataset.scene); return; }
+      if (el === sl.querySelector('.proto')) runSeq(sl);
+      return;
+    }
     const d = await el.__ready;
+    el.classList.remove('is-paused'); el.querySelector('[data-m="pause"]').setAttribute('aria-label', '멈춤');
     if (!el.closest('.slide').classList.contains('is-active')) return;
     el.classList.toggle('is-live', mode === 'live');
     if (mode === 'live') d.live(el.dataset.scene); else d.play(el.dataset.scene);
   }
-  async function stopProto(el) { const d = await el.__ready; d.stop(); }
+  // 상태바 글자색: 앱 화면 맨 위(상태바 자리)의 배경이 어두우면 흰 글자로
+  function tintBar(el) {
+    try {
+      const d = el.querySelector('iframe').contentDocument; if (!d) return;
+      let dark = false;
+      for (const n of d.elementsFromPoint(60, 28)) {
+        const c = getComputedStyle(n).backgroundColor.match(/[\d.]+/g);
+        if (!c || (c[3] !== undefined && +c[3] < .5)) continue;
+        dark = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 128; break;
+      }
+      el.querySelector('.psb').classList.toggle('dark', dark);
+    } catch (e) {}
+  }
+  setInterval(() => { slides[cur] && slides[cur].querySelectorAll('.proto').forEach(tintBar); }, 250);
+  async function stopProto(el) { const sl = el.closest('.slide'); if (sl) sl.__seq = (sl.__seq || 0) + 1; el.classList.remove('seq-idle'); const d = await el.__ready; d.stop(); }
   function syncModeUI() {
     document.documentElement.dataset.mode = mode;
     protos.forEach((el) => el.querySelectorAll('.pctl [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === mode)));
@@ -218,12 +266,32 @@
       return ra !== rb ? ra - rb : a.b.x - b.b.x;
     });
     bg.forEach((p) => { p.el.dataset.motion = 'fade'; p.el.style.animationDelay = '0s'; p.el.dataset.auto = ''; });
-    rest.forEach((p, i) => {
+    const delay = new Map();
+    // 단계가 이어지는 장(data-steps="단계가 시작되는 y")은 제목 다음에 단계 하나씩(그 단계의 글·그림·화살표를 같이) 왼쪽부터 차례로
+    const stepsY = s.dataset.steps ? +s.dataset.steps : null;
+    if (stepsY != null) {
+      const isHead = (p) => p.b.y < stepsY || p.b.w > 1000;  // 화면을 가로지르는 선은 제목과 같이
+      const head = rest.filter(isHead), body = rest.filter((p) => !isHead(p));
+      head.forEach((p, i) => delay.set(p, 0.12 + i * 0.1));
+      const cols = [];
+      body.sort((a, b) => a.b.x - b.b.x).forEach((p) => {
+        const c = cols[cols.length - 1];
+        if (c && p.b.x < c.right - 20) { c.items.push(p); c.right = Math.max(c.right, p.b.x + p.b.w); }
+        else cols.push({ items: [p], right: p.b.x + p.b.w });
+      });
+      let t = 0.12 + head.length * 0.1 + 0.2;
+      cols.forEach((c) => {
+        c.items.sort((a, b) => a.b.y - b.b.y).forEach((p, j) => delay.set(p, t + j * 0.08));
+        t += c.items[0].b.w < 200 && c.items.length === 1 ? 0.2 : 0.45;  // 화살표·선은 짧게, 단계는 길게
+      });
+    } else rest.forEach((p, i) => delay.set(p, Math.min(0.12 + i * 0.1, 1.3)));
+    const last = Math.max(0, ...delay.values());
+    rest.forEach((p) => {
       p.el.dataset.motion = isText(p.el) ? 'fade-up' : 'rise';
       p.el.dataset.auto = '';
-      p.el.style.animationDelay = Math.min(0.12 + i * 0.1, 1.3).toFixed(2) + 's';
+      p.el.style.animationDelay = delay.get(p).toFixed(2) + 's';
     });
-    marks.forEach((p) => { p.el.dataset.motion = 'wipe'; p.el.style.animationDelay = (0.12 + rest.length * 0.1 + 0.15).toFixed(2) + 's'; });
+    marks.forEach((p) => { p.el.dataset.motion = 'wipe'; p.el.style.animationDelay = (last + 0.25).toFixed(2) + 's'; });
   });
 
   // ---- 이동 ----
@@ -235,6 +303,9 @@
     // 같은 탭 안 이동이면 왼쪽 글이 캐러셀처럼 짧게 넘어간다
     const pf = slides[cur] && slides[cur].__flow, nf = slides[i].__flow;
     document.documentElement.classList.toggle('same-tab', !!(pf && nf && pf.tab === nf.tab));
+    // [이어지는 장] data-continue 장은 바로 앞 장에서 앞으로 넘어올 때 겹침 페이드 없이 바로 바꾼다(번쩍임 방지)
+    const cut = i === cur + 1 && slides[i].hasAttribute('data-continue');
+    document.documentElement.classList.toggle('cut', cut);
     const prev = slides[cur];
     if (prev) leave(prev);
     cur = i;
@@ -265,14 +336,19 @@
     s.querySelectorAll('[data-motion]').forEach((el) => { el.style.animationName = 'none'; void el.offsetWidth; el.style.animationName = ''; });
   }
 
+  // 키보드: 클릭과 똑같이 앞뒤 이동. 버튼을 누른 뒤나 영상이 열려 있을 때도 방향키가 먹도록 맨 먼저(capture) 받는다
   addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
-    if (vidFull.isOpen()) { vidFull.key(e); return; }
     const k = e.key;
-    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(cur + 1); }
-    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
-    else if (k === 'ArrowDown') { e.preventDefault(); jumpChapter(1); }
-    else if (k === 'ArrowUp') { e.preventDefault(); jumpChapter(-1); }
+    if (vidFull.isOpen()) {
+      if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'PageDown' || k === 'PageUp') { e.preventDefault(); vidFull.close(); go(cur + (k === 'ArrowRight' || k === 'PageDown' ? 1 : -1)); }
+      else vidFull.key(e);
+      return;
+    }
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); go(cur + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); go(cur - 1); }
+    else if (k === 'ArrowDown') { e.preventDefault(); if (!jumpChapter(1)) go(cur + 1); }
+    else if (k === 'ArrowUp') { e.preventDefault(); if (!jumpChapter(-1)) go(cur - 1); }
     else if (/^[1-4]$/.test(k) && slides[cur].__flow) nav.children[+k - 1].click();
     else if (k === 'Home') go(0);
     else if (k === 'End') go(slides.length - 1);
@@ -281,7 +357,10 @@
     else if (k === 'm' || k === 'M') setMode(mode === 'video' ? 'live' : 'video');
     else if (k === 'g' || k === 'G') secnav.classList.toggle('pin');
     else if (k === 'r' || k === 'R') { const s = slides[cur]; s.classList.remove('is-active'); void s.offsetWidth; enter(s); }
-  });
+  }, true);
+  // 탭·점·버튼을 누른 뒤 포커스가 남아 있으면 스페이스·엔터가 그 버튼을 또 누르므로 바로 풀어 준다
+  addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) setTimeout(() => b.blur(), 0); }, true);
+  window.focus();
   stage.addEventListener('click', (e) => {
     const v = e.target.closest('.vid');
     if (v) { vidFull.open(v); return; }
