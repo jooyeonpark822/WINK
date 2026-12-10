@@ -1,11 +1,25 @@
-<!-- Figma: 03 · 질문 (node 1898:16540) · 섹션 1 -->
+<!-- Figma: 11 (node 1898:16540) · 섹션 1 -->
+<!-- [모션] 10번 장(s1-07)에서 이어짐: 카드와 뒤 원들이 10번 자리에서 시작해 아래로 살짝 내려가고, 그다음 제목이 위에 나타난다 -->
 <section class="slide" data-id="s1-08 멀티모달 질문" data-figma="1898:16540">
-  <img class="abs" src="assets/s1-08/a02ba9e8d2387e24.svg" style="left:-14px; top:45px; width:1236px; height:1236px;" alt="">
-  <img class="abs" src="assets/s1-08/7529343c7c946236.svg" style="left:695px; top:58px; width:1236px; height:1236px;" alt="">
-  <img class="abs" src="assets/s1-08/1ec3d88e88f84e11.svg" style="left:-26px; top:45px; width:1933px; height:1236px;" alt="">
-  <div class="mcards" style="left:296px; top:338px;">
-    <div class="mcard"><p>사람들이 처음 만나서<br>대화하고 알아가는 순간</p><img class="ic-people" src="assets/s1-07/d394c2f1f00d79d8.svg" alt=""></div>
-    <div class="mcard"><img class="ic-spark" src="assets/s1-07/3ab7008c6764908e.svg" alt=""><p>감정적인 긴밀한 대화,<br>상호작용이 일어나는 순간</p></div>
+  <style>
+    [data-id^="s1-08"] [data-motion="move"] { opacity: 1; }
+    .slide.is-active[data-id^="s1-08"] .mv { animation: .9s cubic-bezier(.45, 0, .2, 1) .15s both; }
+    .slide.is-active[data-id^="s1-08"] .mv.e1 { animation-name: s108e1; }
+    .slide.is-active[data-id^="s1-08"] .mv.e2 { animation-name: s108e2; }
+    .slide.is-active[data-id^="s1-08"] .mv.e3 { animation-name: s108e3; }
+    .slide.is-active[data-id^="s1-08"] .mv.cards { animation-name: s108cards; }
+    /* from = 10번 장(s1-07)의 위치·크기 그대로 */
+    @keyframes s108e1 { from { left:-133px; top:-120px; width:1328px; height:1328px; } }
+    @keyframes s108e2 { from { left:725px;  top:-105px; width:1328px; height:1328px; } }
+    @keyframes s108e3 { from { left:-148px; top:-120px; width:2172px; height:1328px; } }
+    @keyframes s108cards { from { top:220px; } }
+  </style>
+  <img class="abs mv e1" data-motion="move" src="assets/s1-08/a02ba9e8d2387e24.svg" style="left:-14px; top:45px; width:1236px; height:1236px;" alt="">
+  <img class="abs mv e2" data-motion="move" src="assets/s1-08/7529343c7c946236.svg" style="left:695px; top:58px; width:1236px; height:1236px;" alt="">
+  <img class="abs mv e3" data-motion="move" src="assets/s1-08/1ec3d88e88f84e11.svg" style="left:-26px; top:45px; width:1933px; height:1236px;" alt="">
+  <div class="mcards mv cards" data-motion="move" style="left:296px; top:338px;">
+    <div class="mcard" data-motion="move"><p data-motion="move">사람들이 처음 만나서<br>대화하고 알아가는 순간</p><img class="ic-people" data-motion="move" src="assets/s1-07/d394c2f1f00d79d8.svg" alt=""></div>
+    <div class="mcard" data-motion="move"><img class="ic-spark" data-motion="move" src="assets/s1-07/3ab7008c6764908e.svg" alt=""><p data-motion="move">감정적인 긴밀한 대화,<br>상호작용이 일어나는 순간</p></div>
   </div>
-  <p class="t-center" style="top:120px; font-size:44px;">AI 멀티모달 디바이스가<br>인간관계에 <span class="grad-pk">더 가깝게, 실시간으로</span> 개입한다면, 어떤 경험이 가능할까요?</p>
+  <p class="t-center" data-motion="fade-up" style="top:120px; font-size:44px; animation-delay:.85s;">AI 멀티모달 디바이스가<br>인간관계에 <span class="grad-pk">더 가깝게, 실시간으로</span> 개입한다면, 어떤 경험이 가능할까요?</p>
 </section>
