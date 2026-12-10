@@ -297,7 +297,6 @@ const DEMO_REACTIONS_RUN = {
     bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
     setTimeout(() => bridge && bridge.sendCommand('WING STOP'), 2500);
   },
-  away: (item) => demoVoice({ id: `react-${item.id}`, lines: [{ text: item.say }] }, 0).then((v) => speakDemo(item.say, v.pcm)),  // 윙맨 목소리로 알려 준다
   wink: () => SCENARIOS.wink.run(),      // 윙크 눈 + 효과음 + 고개 살짝 갸웃 (시나리오별 버튼 "윙크"와 같음)
 };
 const TEMPO_RATIO = Number(process.env.SPEECH_TEMPO || 1.2);
@@ -307,13 +306,26 @@ function demoVoice(sc, i) {
   const key = `${sc.id}:${i}:${p.id}`;
   if (!demoVoiceCache.has(key)) {
     const job = (async () => {
-      const chunks = []; let said = '';
-      await askGemini(GEMINI_API_KEY, { text: `다음 문장을 한 글자도 바꾸지 말고 그대로 한 번만 말해줘: ${sc.lines[i].text}`, persona: p },
-        { onOutputAudio: (pcm) => chunks.push(pcm), onOutputText: (t) => { said += t; } });
-      const pcm = Buffer.concat(chunks);
-      if (!pcm.length) throw new Error('Gemini가 목소리를 만들지 않았어요.');
-      console.log(`시연 대사 목소리 준비 (${sc.id} ${i + 1}번째 줄, ${(pcm.length / 48000).toFixed(1)}초): ${said.trim()}`);
-      return { pcm, said: said.trim() };
+      // Gemini가 짧은 대사를 제 말로 바꿔 말할 때가 있다(예: "오케이~ 확인했어!" -> "응! 알겠어~").
+      // 받아쓴 글을 대본과 비교해서(띄어쓰기·문장부호는 무시) 다르면 최대 3번까지 다시 만든다.
+      const norm = (t) => String(t).replace(/[\s~!?.,'"“”‘’…·]/g, '');
+      const want = sc.lines[i].text;
+      let best = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        const chunks = []; let said = '';
+        try {
+          await askGemini(GEMINI_API_KEY, { text: `다음 문장을 한 글자도 바꾸지 말고 그대로 한 번만 말해줘: ${want}`, persona: p },
+            { onOutputAudio: (pcm) => chunks.push(pcm), onOutputText: (t) => { said += t; } });
+        } catch (e) { if (attempt === 3 && !best) throw e; continue; }
+        const pcm = Buffer.concat(chunks);
+        if (!pcm.length) continue;
+        const same = norm(said) === norm(want);
+        console.log(`시연 대사 목소리 준비 (${sc.id} ${i + 1}번째 줄, ${(pcm.length / 48000).toFixed(1)}초${same ? '' : `, 대본과 달라서 다시 만듦 ${attempt}/3`}): ${said.trim()}`);
+        best = { pcm, said: said.trim() };
+        if (same) return best;
+      }
+      if (!best) throw new Error('Gemini가 목소리를 만들지 않았어요.');
+      return best;   // 3번 모두 달랐으면 마지막 것을 쓴다 (서버 기록에 남는다)
     })();
     job.catch(() => demoVoiceCache.delete(key));  // 실패하면 다음에 다시 만든다
     demoVoiceCache.set(key, job);

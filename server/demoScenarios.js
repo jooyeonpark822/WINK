@@ -81,7 +81,6 @@ const REACTIONS = {
   items: [
     { id: 'heart', emoji: '💗', when: '설레서 심박이 올라가면', react: '하트 눈 + 날갯짓', eye: 'heart' },
     { id: 'shy', emoji: '☺️', when: '강현이 행동에 설레서 부끄러울 때', react: '부끄러운 눈 + 날갯짓', eye: 'shy' },
-    { id: 'away', emoji: '👀', when: '강현이가 자리를 비우면', react: '살짝 알려 줘요', say: '아영아, 강현이 지금 자리 비웠어. 궁금한 거 있으면 지금 편하게 물어봐.' },
     { id: 'wink', emoji: '😉', when: '플러팅하고 싶은 마음을 알아채면', react: '대신 윙크', eye: 'wink' },
   ],
 };
