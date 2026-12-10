@@ -150,18 +150,43 @@
     });
     el.querySelector('.pctl').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.m === 'reset') runProto(el);
+      if (b.dataset.m === 'reset') { const sl = el.closest('.slide[data-seq]'); runProto(sl ? sl.querySelector('.proto') : el); }
       else if (b.dataset.m === 'pause') setPause(el, !el.classList.contains('is-paused'));
       else setMode(b.dataset.m);
     });
   });
   // 영상 멈춤/재생 (발표 중 설명할 때 잠깐 세워두기)
-  async function setPause(el, on) {
+  async function setPause(el0, on) {
+    const box = el0.closest('.slide'); for (const el of box ? box.querySelectorAll('.proto') : [el0]) {
     const d = await el.__ready; d.pause(on);
     el.classList.toggle('is-paused', on);
     el.querySelector('[data-m="pause"]').setAttribute('aria-label', on ? '재생' : '멈춤');
+  } }
+  // 폰 여러 대를 차례로(data-seq): 앞 폰 조작이 끝나면 다음 폰. 쉬는 폰은 흐리게(30%)
+  async function runSeq(slide) {
+    const list = [...slide.querySelectorAll('.proto')];
+    const my = slide.__seq = (slide.__seq || 0) + 1;
+    const ds = await Promise.all(list.map((e) => e.__ready));
+    const on = () => slide.__seq === my && slide.classList.contains('is-active') && mode === 'video';
+    while (on()) {
+      list.forEach((e, j) => ds[j].hold(e.dataset.scene));
+      for (let i = 0; i < list.length && on(); i++) {
+        list.forEach((e, j) => e.classList.toggle('seq-idle', j !== i));
+        await ds[i].playOnce(list[i].dataset.scene);
+      }
+      if (on()) await new Promise((r) => setTimeout(r, 900));
+    }
+    if (slide.__seq === my) list.forEach((e) => e.classList.remove('seq-idle'));
   }
   async function runProto(el) {
+    const sl = el.closest('.slide');
+    if (sl && sl.hasAttribute('data-seq')) {
+      el.classList.remove('is-paused'); el.classList.toggle('is-live', mode === 'live');
+      if (!sl.classList.contains('is-active')) return;
+      if (mode === 'live') { sl.__seq = (sl.__seq || 0) + 1; el.classList.remove('seq-idle'); (await el.__ready).live(el.dataset.scene); return; }
+      if (el === sl.querySelector('.proto')) runSeq(sl);
+      return;
+    }
     const d = await el.__ready;
     el.classList.remove('is-paused'); el.querySelector('[data-m="pause"]').setAttribute('aria-label', '멈춤');
     if (!el.closest('.slide').classList.contains('is-active')) return;
@@ -182,7 +207,7 @@
     } catch (e) {}
   }
   setInterval(() => { slides[cur] && slides[cur].querySelectorAll('.proto').forEach(tintBar); }, 250);
-  async function stopProto(el) { const d = await el.__ready; d.stop(); }
+  async function stopProto(el) { const sl = el.closest('.slide'); if (sl) sl.__seq = (sl.__seq || 0) + 1; el.classList.remove('seq-idle'); const d = await el.__ready; d.stop(); }
   function syncModeUI() {
     document.documentElement.dataset.mode = mode;
     protos.forEach((el) => el.querySelectorAll('.pctl [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === mode)));

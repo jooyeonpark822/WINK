@@ -348,3 +348,15 @@ html[data-mode="live"] .proto .pctl button[data-m="pause"] { display: none; }
   100% { opacity: 1;  scale: 1 1;     -webkit-mask-position: 0 0;    mask-position: 0 0; }
 }
 .static [data-motion="beam-in"] { -webkit-mask-image: none; mask-image: none; }
+
+/* 56 메시지: 문장마다 분홍 단어가 살짝 통 튀어요 */
+.hop { display: inline-block; color: var(--pink); }
+.slide.is-active .hop { animation: mHop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes mHop { 0% { translate: 0 0; } 35% { translate: 0 -14px; } 65% { translate: 0 2px; } 100% { translate: 0 0; } }
+.static .hop { animation: none !important; }
+
+/* 폰 2대 나란히(duo): 0.85배 · 차례 재생 중 쉬는 폰은 30% · 컨트롤은 마지막 폰에만 */
+.proto.duo { transform: scale(.85); transform-origin: 0 0; }
+.proto .pdev { transition: opacity .45s ease; }
+.proto.seq-idle .pdev { opacity: .3; }
+.proto[data-nopctl] .pctl { display: none; }

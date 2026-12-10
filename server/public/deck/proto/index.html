@@ -1204,7 +1204,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <sc-if value="{{ ticketOn }}">
 <div class="tkov"><button class="dim" onClick="{{ closeTicket }}" aria-label="닫기"></button>
 <div class="tktip"><b>데이트 <span style="display: inline; margin: 0; font-size: inherit; line-height: inherit; font-weight: inherit; color: #FF54A9">우선권</span>이 도착했어요</b><span>여기서 원하는 사람에게<br>먼저 데이트를 신청할 수 있어요</span></div>
-<button class="tkfab" onClick="{{ closeTicket }}" aria-label="데이트 우선권"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF54A9" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6h15A1.5 1.5 0 0 1 21 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5V14a2 2 0 0 0 0-4V7.5A1.5 1.5 0 0 1 4.5 6z"></path><path d="M15 6.5v11" stroke-dasharray="1.6 2.2" stroke-linecap="round"></path></svg></button>
+<button class="tkfab" onClick="{{ useTicket }}" aria-label="데이트 우선권"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF54A9" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6h15A1.5 1.5 0 0 1 21 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5V14a2 2 0 0 0 0-4V7.5A1.5 1.5 0 0 1 4.5 6z"></path><path d="M15 6.5v11" stroke-dasharray="1.6 2.2" stroke-linecap="round"></path></svg></button>
 </div>
 </sc-if>
 
@@ -1731,15 +1731,15 @@ class Component extends DCLogic {
       flipCls: st.mode === 'body' ? 'flipped' : '', setFace: () => self.setState({ mode: 'face' }), setBody: () => self.setState({ mode: 'body' }), pd: pd,
       grp: grp, enterGroup: () => { self.setState({ groupEntered: true }); self.go(st.meggi ? 'secret' : 'feed'); },
       days: days, posts: posts, det: det, closeDetail: () => self.setState({ detail: null }),
-      courseArrived: st.courseArrived, showCourse: st.day === 4 && !st.ticket && !st.reqs, showReqs: st.day === 4 && st.reqs, IMGkh: IMG.f4khav, IMGsj: IMG.f4sjav, tkMe: IMG.f4heav,
+      courseArrived: st.courseArrived, showCourse: st.day === 4 && !st.ticket && !st.reqs && !st.meggiDay4, showReqs: st.day === 4 && st.reqs, IMGkh: IMG.f4khav, IMGsj: IMG.f4sjav, tkMe: IMG.f4heav,
       reqList: [['서진', 'f4sjav', '아직 10분 대화 전이에요'], ['강현', 'f4khav', '호감 투표에서 서로를 골랐어요'], ['민준', 'f5mjav', '메기 · 1:1 대화를 나눴어요']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.reqPick === n ? 'on' : '', pick: () => self.setState({ reqPick: n }) })),
       pickList2: [['강현', 'f4khav', '한강 노을 산책 코스'], ['민준', 'f5mjav', 'LP 바와 파스타 간술 코스']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.pickReq === n ? 'on' : '', pick: () => self.setState({ pickReq: n }) })),
       reqBtn: st.reqPick + '님에게 데이트 신청하기', pickBtn: st.pickReq + '님의 신청 받기',
-      sendReq: () => { self.setState({ reqs: true, ticket: false, meggi: false, day: 4, detail: null }); self.go('feed'); },
+      sendReq: () => { self.setState({ reqs: false, ticket: false, meggi: false, day: 4, detail: null }); self.go('feed'); },
       acceptReq: () => { self.setState({ reqs: false }); self.go('feed'); },
       mr: st.mrMeggi ? { cls: 'dark', av: IMG.f4khav, mission: '아영님을 설레게 하기', reward: '메기 리워드', sub: '다음 그룹에서 원하는 사람과 데이트해요' } : { cls: '', av: IMG.f4khav, mission: '아영님을 3번 웃게 만들기', reward: '우선권 획득', sub: '원하는 사람에게 사용해보세요!' },
-      mrOk: () => { self.setState({ ticket: true, meggi: false, day: 4, detail: null }); self.go('feed'); },
-      ticketOn: st.screen === 'feed' && st.ticket, closeTicket: () => self.setState({ ticket: false }),
+      mrOk: () => { if (st.mrMeggi) self.setState({ ticket: false, meggi: true, day: 4, detail: null }); else self.setState({ ticket: true, meggi: false, day: 4, detail: null }); self.go('feed'); },
+      ticketOn: st.screen === 'feed' && st.ticket, closeTicket: () => self.setState({ ticket: false }), useTicket: () => { self.setState({ ticket: false }); self.go('dreq'); },
       talkText: st.talkText, onTalk: (e) => self.setState({ talkText: e.target.value }), talkCls: st.talkText.trim() ? 'on' : '',
       talkKey: (e) => { if (e.key === 'Enter' && !(e.isComposing || (e.nativeEvent && e.nativeEvent.isComposing))) self.sendTalk(); }, sendTalk: () => self.sendTalk(),
       chat: chat, chatText: st.chatText, onChatText: (e) => self.setState({ chatText: e.target.value }), chatSendCls: st.chatText.trim() ? 'on' : '',
