@@ -168,3 +168,10 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .h48 { white-space: nowrap; letter-spacing: -.035em; z-index: 1; }
 .lbl, .b24 { z-index: 1; }
 .chip { white-space: nowrap; }
+/* 섹션 3: 시연·UI 자리표시자 (Figma '미디어 자리표시자') */
+.demo-box { position: absolute; left: 804px; top: 221px; width: 996px; height: 710px; border-radius: 24px; background: #fff; text-align: center; }
+.demo-box b { position: absolute; left: 0; right: 0; font-size: 28px; font-weight: 600; color: #647080; }
+.demo-box span { position: absolute; left: 88px; width: 820px; font-size: 24px; line-height: 1.4; color: #89929d; }
+.vid.vid-empty .vid-play { background: rgba(26,28,34,.18); }
+.t-msg { position: absolute; font-size: 44px; font-weight: 600; line-height: 1.35; text-align: center; color: var(--ink); }
+.t-msg { left: 0 !important; width: 1920px !important; white-space: nowrap; }
