@@ -944,7 +944,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <div style="text-align: center; margin-top: 8px"><span class="wchip"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"></path></svg>WINK의 데이트 코스</span></div>
 <h1 class="t-title" style="margin-top: calc(14px * var(--vs))">{{ pn.name }}님과의<br>데이트 코스가 도착했어요</h1>
 <div class="tk">
-<div style="display: flex; align-items: center; gap: 8px"><span style="display: flex"><img class="av" src="img/u_ayf.webp" alt="" style="width: 24px; height: 24px"><img class="av" src="{{ pn.img }}" alt="" style="width: 24px; height: 24px; margin-left: -6px"></span><span class="t-15m">나 × {{ pn.name }}</span><span class="t-13" style="margin-left: auto; color: #A2A8B0">장소 3곳</span></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: flex"><img class="av" src="img/tk_me.jpg" alt="" style="width: 24px; height: 24px"><img class="av" src="{{ pn.tk }}" alt="" style="width: 24px; height: 24px; margin-left: -6px"></span><span class="t-15m">나 × {{ pn.name }}</span><span class="t-13" style="margin-left: auto; color: #A2A8B0">장소 3곳</span></div>
 <p class="t-13" style="margin-top: calc(16px * var(--vs)); color: #A2A8B0">11월 21일 토요일</p>
 <p style="margin-top: 2px; font-size: clamp(34px, 10.3vw, 41.5px); line-height: 1.2; font-weight: 300">16:00 – 20:00</p>
 <div style="display: flex; align-items: center; gap: 12px; background: #2C2C2E; border-radius: 14px; padding: 10px 14px; margin-top: calc(14px * var(--vs))"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #A2A8B0">만나는 곳</span><span class="t-15m">망원역 2번 출구</span></span></div>
@@ -1542,7 +1542,7 @@ class Component extends DCLogic {
 
     const voteList = GUY_NAMES.map((nm) => ({ name: nm, img: IMG[GUYS[nm]], on: st.vote === nm, cls: st.vote === nm ? 'on' : '', pick: () => self.setState({ vote: nm }) }));
     const pSong = SONGS.find((x) => x.id === SONG_OF[st.partner]);
-    const pn = { name: st.partner, img: IMG[GUYS[st.partner]], song: pSong.title, artist: pSong.artist };
+    const pn = { name: st.partner, img: IMG[GUYS[st.partner]], tk: st.partner === '강현' ? 'img/tk_kh.jpg' : IMG[GUYS[st.partner]], song: pSong.title, artist: pSong.artist };
     const DRESS = [{ k: 'point', title: '포인트 하나만', sub: '머플러나 가방처럼 작게' }, { k: 'main', title: '메인 컬러로', sub: '니트나 셔츠로 과감하게' }, { k: 'custom', title: '직접 입력하기', sub: '원하는 스타일을 직접 적어요' }];
     const dress = DRESS.map((d) => ({ title: d.title, sub: d.sub, on: st.dress === d.k, radio: st.dress !== d.k && d.k !== 'custom', pen: st.dress !== d.k && d.k === 'custom', pick: () => self.setState({ dress: d.k }) }));
     const ce = { open: st.editOpen,
