@@ -279,3 +279,6 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 #secnav button { border: 0; background: none; padding: 9px 18px; border-radius: 999px; font: 600 17px/1.2 'Pretendard', sans-serif; color: #6b7280; cursor: pointer; transition: background .25s, color .25s; }
 #secnav button:hover { color: #1a1c22; }
 #secnav button.on { background: var(--pink); color: #fff; }
+
+/* 본문 안 형광펜 (글자 아래쪽 분홍) */
+.hlt { background: linear-gradient(transparent 12%, #f8d5e7 12%, #f8d5e7 92%, transparent 92%); }
