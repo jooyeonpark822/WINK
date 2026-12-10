@@ -112,8 +112,9 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .img-box > img { position: absolute; max-width: none; object-fit: cover; pointer-events: none; }
 /* 화면 왼쪽 세로선 + 위쪽 단계 탭 (섹션 2·3) */
 .rail { position: absolute; left: 120px; top: 0; width: 4px; height: 1080px; background: linear-gradient(180deg, rgba(237,241,248,0) 0%, #edf1f8 20%, #edf1f8 80%, rgba(237,241,248,0) 100%); }
-.rail-dot { position: absolute; left: 114px; width: 16px; height: 16px; border-radius: 50%; background: #e6ebf2; }
-.rail-now { position: absolute; left: 112px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,84,169,.12), 0 0 16px 4px rgba(255,84,169,.35); }
+.rail-dot { position: absolute; left: 114px; width: 16px; height: 16px; }
+.rail-now { position: absolute; left: 88px; width: 68px; height: 68px; } /* 20px 점 + 그림자 여백 24px */
+.phone { position: absolute; width: 332px; height: 684.5px; } /* Figma 폰 프레임 300px + 바깥 흰 테두리 16px (2배 PNG) */
 .steps { position: absolute; left: 168px; top: 24px; display: flex; gap: 24px; align-items: flex-end; }
 .steps span { padding: 16px 8px; font-size: 20px; font-weight: 600; line-height: 1.4; color: #a5abb3; white-space: pre; }
 .steps span b { font-weight: 500; }
@@ -150,3 +151,20 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .quote { position: absolute; width: 676px; padding: 40px 48px; display: flex; flex-direction: column; gap: 16px; background: rgba(255,255,255,.85); border-radius: 40px 40px 40px 4px; }
 .quote p { font-size: 32px; font-weight: 500; line-height: 1.4; color: #30343c; }
 .quote small { font-size: 20px; line-height: 1.4; color: #656c76; }
+#vid-full .vid-missing { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font: 16px/1.4 'Pretendard', sans-serif; }
+/* 섹션 2·3 왼쪽 글 묶음 (Figma 좌표 그대로) */
+.lbl { position: absolute; left: 176px; font-size: 28px; font-weight: 600; line-height: 1.4; color: var(--pink); white-space: nowrap; }
+.h48 { position: absolute; left: 172px; width: 680px; font-size: 48px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.b24 { position: absolute; left: 172px; width: 680px; font-size: 24px; line-height: 35px; color: var(--ink); white-space: nowrap; }
+.mark { position: absolute; height: 27px; background: #f8d5e7; }
+.phones { position: absolute; width: 1092px; height: 748.5px; } /* 폰 3대 묶음 2배 PNG (테두리·그림자 여백 포함) */
+/* 7일 타임라인 */
+.chip { position: absolute; top: 424.5px; width: 132px; height: 47px; border-radius: 999px; background: #fff; border: 1px solid #e4e8ee; font-size: 20px; font-weight: 600; line-height: 45px; text-align: center; color: var(--ink); }
+.tl { position: absolute; }
+.tl h4 { font-size: 28px; font-weight: 600; line-height: 39px; color: #333d4b; margin: 0 0 8px; white-space: pre; }
+.tl p { font-size: 20px; line-height: 30px; color: #4e5968; margin: 0; white-space: nowrap; }
+.tl.hl { background: linear-gradient(90deg, #fde8f2, rgba(253,232,242,.35)); }
+.tl-line { position: absolute; top: 424px; height: 375px; border-left: 1.5px dashed #d5dae1; }
+.h48 { white-space: nowrap; letter-spacing: -.035em; z-index: 1; }
+.lbl, .b24 { z-index: 1; }
+.chip { white-space: nowrap; }

@@ -69,6 +69,7 @@
 
   addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
+    if (vidFull.isOpen()) { vidFull.key(e); return; }
     const k = e.key;
     if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(cur + 1); }
     else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
@@ -78,7 +79,48 @@
     else if (k === 'h' || k === 'H') hud.hidden = !hud.hidden;
     else if (k === 'r' || k === 'R') { const s = slides[cur]; s.classList.remove('is-active'); void s.offsetWidth; enter(s); }
   });
-  stage.addEventListener('click', (e) => { if (!e.target.closest('a, button, video, [data-interactive]')) go(cur + 1); });
+  stage.addEventListener('click', (e) => {
+    const v = e.target.closest('.vid');
+    if (v) { vidFull.open(v); return; }
+    if (!e.target.closest('a, button, video, [data-interactive]')) go(cur + 1);
+  });
+
+  // ---- [영상] 전체화면 재생 (Figma [일괄] 어노테이션) ----
+  // <div class="vid" data-src="media/파일.mp4"><img src="포스터"></div>
+  // 클릭하면 전체화면으로 커지면서 재생, 스페이스바·클릭으로 멈춤/재생, ESC로 닫기.
+  // 영상 파일이 아직 없으면 포스터 이미지와 '영상 파일 없음' 안내를 보여준다.
+  const vidFull = (() => {
+    let box = null, video = null;
+    const close = () => {
+      if (!box) return;
+      const b = box; box = null; if (video) video.pause(); video = null;
+      b.classList.remove('on'); setTimeout(() => b.remove(), 350);
+    };
+    const toggle = () => { if (video) (video.paused ? video.play() : video.pause()); };
+    function open(el) {
+      close();
+      box = document.createElement('div'); box.id = 'vid-full';
+      const src = el.dataset.src, poster = el.querySelector('img')?.src || '';
+      video = document.createElement('video');
+      video.src = src || ''; video.poster = poster; video.playsInline = true; video.controls = false;
+      video.addEventListener('error', () => {
+        if (!box) return;
+        const note = document.createElement('p'); note.className = 'vid-missing';
+        note.textContent = `영상 파일이 아직 없어요: ${src || '(경로 없음)'} · ESC로 닫기`;
+        box.appendChild(note);
+      });
+      box.appendChild(video);
+      box.addEventListener('click', toggle);
+      document.body.appendChild(box);
+      requestAnimationFrame(() => box && box.classList.add('on'));
+      if (src) video.play().catch(() => {}); else video.dispatchEvent(new Event('error'));
+    }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === ' ') { e.preventDefault(); toggle(); }
+    }
+    return { open, close, key, isOpen: () => !!box };
+  })();
 
   // ---- 서버 연결 표시 (HUD) ----
   const hs = hud.querySelector('#hud-server');
