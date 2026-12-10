@@ -695,10 +695,10 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 </sc-if>
 <div class="grid2">
 <sc-for list="{{ posts }}" as="p" hint-placeholder-count="6">
-<button class="post {{ p.pcls }}" onClick="{{ p.open }}" aria-label="{{ p.name }}의 사진 보기"><sc-if value="{{ p.hasImg }}"><img class="ph" src="{{ p.img }}" alt=""></sc-if><sc-if value="{{ p.blank }}"><span class="ph empty-ph" aria-hidden="true"></span></sc-if>
+<div class="pwrap"><sc-if value="{{ p.multi }}"><img class="pback" src="{{ p.back }}" alt="" aria-hidden="true"></sc-if><button class="post {{ p.pcls }}" onClick="{{ p.open }}" aria-label="{{ p.name }}의 사진 보기"><sc-if value="{{ p.hasImg }}"><img class="ph" src="{{ p.img }}" alt=""></sc-if><sc-if value="{{ p.blank }}"><span class="ph empty-ph" aria-hidden="true"></span></sc-if>
 <sc-if value="{{ p.isNew }}"><span class="new">NEW</span></sc-if>
 <span class="meta"><img class="av" src="{{ p.av }}" alt=""><span>{{ p.name }}</span><sc-if value="{{ p.multi }}"><span class="cnt">{{ p.cnt }}장</span></sc-if></span>
-</button>
+</button></div>
 </sc-for>
 </div>
 </div>
@@ -1234,6 +1234,7 @@ const IMG = {
   p18: B('0faae43e2162a34420a92c2faf95c70d'), p24: B('dc9b9359cde75122c33c9430dad829be'), p25: B('2997defdd98a6ab3eabc8341ad5d8e9b'),
   p26: B('25813aa3b4f651ab429aaab053e57f60'), p27: B('4c77916cadeb4764a316aabe6af53373'), p28: B('a00934f7471b30d5542edef757ce0e4c'),
   p29: B('11ca792398fea021267c721d1dd8f690'),
+  f4khcard: 'img/f4_kh_card.jpg', f4khback: 'img/f4_kh_back.jpg', f4khav: 'img/f4_kh_av.jpg', f4hecard: 'img/f4_he_card.jpg', f4heav: 'img/f4_he_av.jpg', f4sacard: 'img/f4_sa_card.jpg', f4saback: 'img/f4_sa_back.jpg', f4saav: 'img/f4_sa_av.jpg', f4sjcard: 'img/f4_sj_card.jpg', f4sjav: 'img/f4_sj_av.jpg', f4mjcard: 'img/f4_mj_card.jpg', f4mjav: 'img/f4_mj_av.jpg', f4mecard: 'img/f4_me_card.jpg', f4meav: 'img/f4_me_av.jpg',
   ayf: 'img/u_ayf.webp', ayb: 'img/u_ayb.webp', ayb2: 'img/u_ayb2.webp', khf: 'img/u_khf.webp', khb: 'img/u_khb.webp',
   mjf: 'img/u_mjf.webp', mjb: 'img/u_mjb.webp', sjf: 'img/u_sjf.webp', sjb: 'img/u_sjb.webp', p19: 'img/p19.webp',
   calm: B('bf1e57dc38a35abcdc0c9d52c52ae5a3'), soft: B('b88fe2a1c870779402601005d8264a00'), witty: B('25b44aaf8d2c42bda88633b416d5b440')
@@ -1286,36 +1287,36 @@ const DREPORT = {
 /* 그룹 피드: DAY별로 그날 올린 사진 (리소스 없으면 빈 프레임) */
 const DAY_POSTS = {
   4: [
-    { id: 'kh4', name: '강현', av: 'khf', m: true, imgs: ['khf'], isNew: true },
-    { id: 'he4', name: '하은', av: 'p3', imgs: ['p3'], isNew: true, cap: '한강 노을 보고 왔어요', likes: 6 },
-    { id: 'sa4', name: '수아', av: 'p5', imgs: ['p5'] },
-    { id: 'mj4', name: '민준', av: 'mjf', m: true, imgs: ['mjf'] },
-    { id: 'sj4', name: '서진', av: 'sjf', m: true, imgs: ['sjf'] },
-    { id: 'ay4', name: '아영', av: 'ayf', imgs: ['ayf'], mine: true }
+    { id: 'kh4', name: '강현', av: 'f4khav', m: true, imgs: ['f4khcard', 'f4khback'], isNew: true },
+    { id: 'he4', name: '하은', av: 'f4heav', imgs: ['f4hecard'], isNew: true, cap: '한강 노을 보고 왔어요', likes: 6 },
+    { id: 'sa4', name: '수아', av: 'f4saav', imgs: ['f4sacard', 'f4saback'] },
+    { id: 'sj4', name: '서진', av: 'f4sjav', m: true, imgs: ['f4sjcard'] },
+    { id: 'mj4', name: '민준', av: 'f4mjav', m: true, imgs: ['f4mjcard'] },
+    { id: 'ay4', name: '아영', av: 'f4meav', imgs: ['f4mecard'], mine: true }
   ],
   3: [
-    { id: 'kh3', name: '강현', av: 'khf', m: true, imgs: ['khb'] },
-    { id: 'sa3', name: '수아', av: 'p5', imgs: ['p11'] },
-    { id: 'mj3', name: '민준', av: 'mjf', m: true, imgs: ['mjb'] },
-    { id: 'sj3', name: '서진', av: 'sjf', m: true, imgs: ['sjb'] },
-    { id: 'ay3', name: '아영', av: 'ayf', imgs: ['ayb', 'ayb2'], mine: true },
-    { id: 'he3', name: '하은', av: 'p3', imgs: [null] }
+    { id: 'kh3', name: '강현', av: 'f4khav', m: true, imgs: ['khb'] },
+    { id: 'sa3', name: '수아', av: 'f4saav', imgs: ['p11'] },
+    { id: 'mj3', name: '민준', av: 'f4mjav', m: true, imgs: ['mjb'] },
+    { id: 'sj3', name: '서진', av: 'f4sjav', m: true, imgs: ['sjb'] },
+    { id: 'ay3', name: '아영', av: 'f4meav', imgs: ['ayb', 'ayb2'], mine: true },
+    { id: 'he3', name: '하은', av: 'f4heav', imgs: [null] }
   ],
   2: [
-    { id: 'he2', name: '하은', av: 'p3', imgs: ['p13'] },
-    { id: 'sj2', name: '서진', av: 'sjf', m: true, imgs: ['p23'] },
-    { id: 'kh2', name: '강현', av: 'khf', m: true, imgs: [null] },
-    { id: 'sa2', name: '수아', av: 'p5', imgs: [null] },
-    { id: 'mj2', name: '민준', av: 'mjf', m: true, imgs: [null] },
-    { id: 'ay2', name: '아영', av: 'ayf', imgs: [null], mine: true }
+    { id: 'he2', name: '하은', av: 'f4heav', imgs: ['p13'] },
+    { id: 'sj2', name: '서진', av: 'f4sjav', m: true, imgs: ['p23'] },
+    { id: 'kh2', name: '강현', av: 'f4khav', m: true, imgs: [null] },
+    { id: 'sa2', name: '수아', av: 'f4saav', imgs: [null] },
+    { id: 'mj2', name: '민준', av: 'f4mjav', m: true, imgs: [null] },
+    { id: 'ay2', name: '아영', av: 'f4meav', imgs: [null], mine: true }
   ],
   1: [
-    { id: 'kh1', name: '강현', av: 'khf', m: true, imgs: [null] },
-    { id: 'he1', name: '하은', av: 'p3', imgs: [null] },
-    { id: 'sa1', name: '수아', av: 'p5', imgs: [null] },
-    { id: 'mj1', name: '민준', av: 'mjf', m: true, imgs: [null] },
-    { id: 'sj1', name: '서진', av: 'sjf', m: true, imgs: [null] },
-    { id: 'ay1', name: '아영', av: 'ayf', imgs: [null], mine: true }
+    { id: 'kh1', name: '강현', av: 'f4khav', m: true, imgs: [null] },
+    { id: 'he1', name: '하은', av: 'f4heav', imgs: [null] },
+    { id: 'sa1', name: '수아', av: 'f4saav', imgs: [null] },
+    { id: 'mj1', name: '민준', av: 'f4mjav', m: true, imgs: [null] },
+    { id: 'sj1', name: '서진', av: 'f4sjav', m: true, imgs: [null] },
+    { id: 'ay1', name: '아영', av: 'f4meav', imgs: [null], mine: true }
   ]
 };
 const cloneDays = () => { const o = {}; Object.keys(DAY_POSTS).forEach((d) => { o[d] = DAY_POSTS[d].map((p) => Object.assign({}, p)); }); return o; };
@@ -1488,7 +1489,7 @@ class Component extends DCLogic {
     const grp = { none: !st.groupMatched, matched: st.groupMatched };
     const days = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ n: d, dis: d > 4, on: d === st.day, cls: d === st.day ? 'on' : '', pick: () => self.setState({ day: d }) }));
     const curPosts = st.dayPosts[st.day] || [];
-    const posts = curPosts.map((p) => ({ name: p.name, img: p.imgs[0] ? IMG[p.imgs[0]] : '', hasImg: !!p.imgs[0], blank: !p.imgs[0], pcls: p.imgs[0] ? '' : 'blankpost', av: IMG[p.av], isNew: !!p.isNew, multi: p.imgs.length > 1, cnt: p.imgs.length,
+    const posts = curPosts.map((p) => ({ name: p.name, img: p.imgs[0] ? IMG[p.imgs[0]] : '', hasImg: !!p.imgs[0], blank: !p.imgs[0], pcls: p.imgs[0] ? '' : 'blankpost', av: IMG[p.av], isNew: !!p.isNew, multi: p.imgs.length > 1, cnt: p.imgs.length, back: p.imgs[1] ? IMG[p.imgs[1]] : '',
       open: () => { if (p.imgs[0]) self.setState({ detail: p.id, detailIdx: 0, talkText: '' }); } }));
     const dp = curPosts.find((p) => p.id === st.detail);
     const det = { open: !!dp };
