@@ -191,9 +191,31 @@ function scalePcm(pcm, gain) {
 }
 
 // 글로 물어보기: 같은 대화 기록을 쓰고, 대답 소리는 안경 스피커로 보내고, 주고받은 내용을 기록에 남긴다
+// 장표(/deck)용 신호: 시나리오 버튼·글로 물어보기도 음성 대화처럼 '생각 중 -> 답하는 중 -> 대기' 상태와 자막을 실시간으로 보낸다.
+//   상태는 기존 'state' 이벤트를 그대로 쓴다(컨트롤보드 상태 표시도 같이 바뀐다).
+//   자막은 컨트롤보드의 '들은 말/대답' 칸에 섞이지 않게 'caption' 이라는 별도 이벤트로 보낸다.
+//   caption: { source: 'scenario', role: 'user' | 'wink', text, done }
 async function askAndSpeak(text, hint, gain = 1, image = null) {
   let answer = '';
-  await askGemini(GEMINI_API_KEY, { text, hint, image, search: true, history: history.recent() }, { onOutputText: (t) => { answer += t; }, onOutputAudio: (pcm) => { if (bridge) speechTempo.write(gain === 1 ? pcm : scalePcm(pcm, gain)); } });
+  let answering = false;
+  emit('state', { state: 'thinking', source: 'scenario' });
+  emit('caption', { source: 'scenario', role: 'user', text, done: true });
+  try {
+    await askGemini(GEMINI_API_KEY, { text, hint, image, search: true, history: history.recent() }, {
+      onOutputText: (t) => {
+        answer += t;
+        if (!answering) { answering = true; emit('state', { state: 'answering', source: 'scenario' }); }
+        emit('caption', { source: 'scenario', role: 'wink', text: t, done: false });
+      },
+      onOutputAudio: (pcm) => {
+        if (!answering) { answering = true; emit('state', { state: 'answering', source: 'scenario' }); }
+        if (bridge) speechTempo.write(gain === 1 ? pcm : scalePcm(pcm, gain));
+      },
+    });
+  } finally {
+    emit('caption', { source: 'scenario', role: 'wink', text: '', done: true });
+    emit('state', { state: 'idle', source: 'scenario' });
+  }
   const item = history.add(text, answer);
   if (item) emit('history', item);
   return answer;
@@ -268,6 +290,31 @@ const server = http.createServer((req, res) => {
   if (url === '/' || url === '/index.html') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);
+  }
+
+  // 발표 장표: server/public/deck/ 안의 파일을 /deck/... 로 보여준다 (컨트롤보드 '/'와는 별개 페이지)
+  if (url === '/deck' || url.startsWith('/deck/')) {
+    if (url === '/deck') { res.writeHead(301, { Location: '/deck/' }); return res.end(); }
+    const deckRoot = path.join(__dirname, 'public', 'deck');
+    let rel = decodeURIComponent(url.slice('/deck/'.length)) || 'index.html';
+    const file = path.normalize(path.join(deckRoot, rel));
+    if (!file.startsWith(deckRoot + path.sep)) { res.writeHead(403); return res.end(); }
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
+    return fs.stat(file, (err, st) => {
+      if (err || !st.isFile()) { res.writeHead(404); return res.end(); }
+      const type = types[path.extname(file).toLowerCase()] || 'application/octet-stream';
+      const range = req.headers.range;  // 영상은 구간 요청(Range)을 지원해야 브라우저에서 넘겨보기/재생이 매끄럽다
+      if (range && /^bytes=\d*-\d*$/.test(range)) {
+        let [a, b] = range.slice(6).split('-');
+        let start = a === '' ? Math.max(0, st.size - Number(b)) : Number(a);
+        let end = a !== '' && b !== '' ? Math.min(Number(b), st.size - 1) : st.size - 1;
+        if (start > end || start >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+        res.writeHead(206, { 'Content-Type': type, 'Content-Length': end - start + 1, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes' });
+        return fs.createReadStream(file, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes' });
+      fs.createReadStream(file).pipe(res);
+    });
   }
 
   // 다른 노트북에서 연 발표 장표(deck)가 이 서버의 카메라 사진과 알림을 받을 수 있게 허락한다 (CORS).

@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WINK 프로토타입</title>
+<meta name="description" content="WINK 데이트 앱의 인터랙티브 모바일 프로토타입. 온보딩, 지도 탐색, 3:3 그룹 피드, GUESS WHO 음악 게임, 호감 투표, 데이트 코스, 기록 리포트를 휴대폰 화면에서 직접 눌러보며 체험한다. 분홍색 브랜드와 윙맨 캐릭터가 있는 앱 목업.">
+<style>@font-face{font-family:'Pretendard Variable';src:url('../fonts/PretendardVariable.woff2') format('woff2-variations');font-weight:45 920;font-display:block}</style>
+<style>
+
+html,body{margin:0;background:#E9E9EE;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+a{color:#FF54A9}a:hover{color:#E03D8F}
+.app{position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;margin:0 auto;overflow:hidden;background:#FAFAFB;color:#1B1D23;font-family:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',system-ui,sans-serif;font-weight:400;letter-spacing:0;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;text-rendering:optimizeLegibility}
+button,input,textarea{font-family:inherit;color:inherit;letter-spacing:inherit;margin:0}
+button{cursor:pointer;-webkit-appearance:none;appearance:none;font-size:inherit;font-weight:inherit}
+img{display:block}
+p,h1,h2{margin:0}
+
+/* ── 타이포 (원본 SVG 측정값: Pretendard) ── */
+.t-title{font-size:30px;line-height:42px;font-weight:350;letter-spacing:-0.015em;text-align:center}
+.t-tab{font-size:34px;line-height:44px;font-weight:500}
+.t-xl{font-size:30px;line-height:38px;font-weight:500}
+.t-num{font-size:56px;line-height:64px;font-weight:250;letter-spacing:0}
+.t-21{font-size:21px;line-height:30px;font-weight:500}
+.t-19{font-size:19px;line-height:26px;font-weight:450}
+.t-17{font-size:17px;line-height:24px;font-weight:400}
+.t-17m{font-size:17px;line-height:24px;font-weight:500}
+.t-17l{font-size:17px;line-height:26px;font-weight:350}
+.t-15{font-size:15px;line-height:22px;font-weight:400}
+.t-15m{font-size:15px;line-height:22px;font-weight:500}
+.t-15l{font-size:15px;line-height:22px;font-weight:300}
+.t-13{font-size:13px;line-height:19px;font-weight:350}
+.t-13r{font-size:13px;line-height:19px;font-weight:400}
+.t-13l{font-size:13px;line-height:19px;font-weight:300}
+.t-11{font-size:11px;line-height:14px;font-weight:350}
+.c-gray{color:#676E78}.c-gray2{color:#4A5059}.c-ph{color:#A2A8B0}.c-pink{color:#FF54A9}.c-ink{color:#1B1D23}
+
+/* ── 레이아웃 ── */
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:max(12px,env(safe-area-inset-top));animation:fadeIn .3s ease both;background:#FAFAFB}
+.scr.dark{background:#000;color:#fff}
+.top{flex:none;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:relative}
+.top .ttl{position:absolute;left:76px;right:76px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;flex:none;color:#1B1D23;padding:0}
+.dark .back{background:#1C1C1E;color:#fff;box-shadow:none}
+.skip{border:0;background:none;padding:10px 0;min-height:44px;margin-left:auto;color:#676E78}
+.body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 24px calc(6px + 18px * var(--vs));-webkit-overflow-scrolling:touch}
+.body.tabbed{padding-bottom:120px}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.foot{flex:none;padding:12px 24px max(20px,calc(env(safe-area-inset-bottom) + 8px));display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.sub{margin-top:8px;text-align:center;color:#676E78}
+.dark .sub{color:#A2A8B0}
+.lab{display:block;margin:0 0 8px;color:#676E78}
+.btn{height:54px;border-radius:27px;border:0;background:#1B1D23;color:#fff;width:100%;transition:transform .12s;font-size:17px;font-weight:500}
+.btn:active{transform:scale(.98)}
+.btn.pink{background:#FF54A9;box-shadow:0 8px 24px rgba(255,84,169,.32)}
+.btn.gray{background:#EBECEF;color:#1B1D23}
+.btn:disabled{background:#F3F4F6;color:#A2A8B0;box-shadow:none}
+.link{border:0;background:none;min-height:44px;color:#676E78}
+.dark .link{color:#A2A8B0}
+.field{width:100%;height:56px;border-radius:16px;border:1px solid #E6E8EB;background:#fff;padding:0 16px;outline:none;font-size:17px;font-weight:400;color:#1B1D23}
+.field:focus{border-color:#1B1D23}
+.field::placeholder{color:#A2A8B0}
+.hint{margin:8px 2px 0;color:#676E78}
+.chip{border:1px solid #E6E8EB;background:#fff;border-radius:12px;padding:0 14px;height:40px;white-space:nowrap;transition:all .15s;font-size:15px;font-weight:500;color:#1B1D23}
+.chip.on{background:#1B1D23;color:#fff;border-color:#1B1D23}
+.chip.out{background:#F3F4F6;border-color:#1B1D23}
+.tag{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:18px;background:#fff;border:1px solid #E6E8EB}
+.rowc{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:12px 16px;min-height:56px;width:100%;border:0;text-align:left;color:#1B1D23}
+.ico{width:34px;height:34px;border-radius:50%;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1D23}
+.rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chk{width:22px;height:22px;border-radius:50%;background:#FF54A9;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.radio{width:22px;height:22px;border-radius:50%;border:1.5px solid #C7CBD1;flex:none}
+.card{background:#fff;border-radius:20px}
+.av{border-radius:50%;object-fit:cover;flex:none;background:#ddd}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:12px}
+.dot{width:5px;height:5px;border-radius:50%;background:#D1D4D9}
+.dot.on{background:#1B1D23}
+.tabbar{position:absolute;left:16px;right:16px;bottom:max(12px,env(safe-area-inset-bottom));height:64px;border-radius:32px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 8px 30px rgba(0,0,0,.1);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;z-index:20}
+.tabbar.dark{background:rgba(44,44,46,.82);color:#fff}
+.tab{border:0;background:none;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#4A5059;transition:background .2s;font-size:11px;font-weight:350}
+.tabbar.dark .tab{color:#A2A8B0}
+.tab.on{background:rgba(120,120,128,.16);color:#1B1D23}
+.tabbar.dark .tab.on{background:rgba(255,255,255,.14);color:#fff}
+.ov{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column}
+.dim{position:absolute;inset:0;border:0;background:rgba(0,0,0,.45);animation:fadeIn .25s both;width:100%;padding:0}
+.sheet{position:relative;margin-top:auto;background:#fff;border-radius:28px 28px 0 0;padding:10px 24px max(24px,env(safe-area-inset-bottom));animation:sheetUp .34s cubic-bezier(.2,.8,.2,1) both;max-height:88%;overflow-y:auto}
+.handle{width:36px;height:5px;border-radius:3px;background:#D1D4D9;margin:0 auto 10px}
+.circ{width:44px;height:44px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;padding:0}
+.splash{background:#FF54A9;align-items:center;justify-content:center;border:0;padding:0;width:100%}
+.slot{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:3/4;border:0;padding:0;background:#fff;width:100%}
+.slot.empty{border:1.5px dashed #D1D4D9;background:#F3F4F6;display:flex;align-items:center;justify-content:center;color:#A2A8B0}
+.slot img{width:100%;height:100%;object-fit:cover}
+.mini{width:62px;height:62px;border-radius:14px;overflow:hidden;border:0;padding:0;background:#EFF0F2;display:flex;align-items:center;justify-content:center;color:#A2A8B0}
+.mini img{width:100%;height:100%;object-fit:cover}
+.best{border:0;background:#fff;border-radius:18px;height:clamp(68px,10vh,80px);padding:14px 16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;text-align:left;transition:all .15s;color:#1B1D23;font-size:17px;font-weight:500}
+.best.on{background:#1B1D23;color:#fff}
+.wc{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.wcard{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:12px;transition:opacity .25s,transform .25s;color:#4A5059}
+.wcard .ph{width:100%;aspect-ratio:3/4.2;border-radius:20px;overflow:hidden;border:2px solid transparent;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.wcard .ph img{width:100%;height:100%;object-fit:cover}
+.wcard.on{color:#1B1D23}
+.wcard.on .ph{border-color:#FF54A9;box-shadow:0 8px 26px rgba(255,84,169,.35)}
+.wcard.off{opacity:.35}
+.wcard span{white-space:pre-line;text-align:center}
+.vs{position:absolute;left:50%;top:calc(50% - 30px);transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;background:#1B1D23;color:#fff;display:flex;align-items:center;justify-content:center;z-index:2;font-size:11px;font-weight:350}
+.qbox{width:52px;height:52px;border-radius:14px;background:#1C1C1E;color:#E6F56A;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:21px;font-weight:400}
+.lime{color:#E6F56A}
+.radar{position:relative;width:min(62vw,230px);aspect-ratio:1;margin:0 auto}
+.radar i{position:absolute;inset:0;border-radius:50%;border:1px solid #E0E2E6}
+.radar i:nth-child(2){inset:12%}
+.radar .core{position:absolute;inset:27%;border-radius:50%;border:1.5px solid #FF54A9;display:flex;align-items:center;justify-content:center;background:#FFF5FA}
+.radar .pulse{position:absolute;inset:27%;border-radius:50%;border:2px solid #FF54A9;animation:pulse 1.8s ease-out infinite}
+.radar .pulse.b{animation-delay:.9s}
+.skel{height:52px;border-radius:16px;background:#fff;box-shadow:0 0 40px rgba(255,84,169,.18),0 0 60px rgba(230,245,106,.3)}
+.bubble{position:relative;background:#fff;border-radius:20px;padding:16px 18px;display:flex;align-items:center;gap:12px;margin-top:calc(16px * var(--vs))}
+.bubble:before{content:'';position:absolute;top:-8px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.bubble p{flex:1;white-space:pre-line}
+.vopt{border:1.5px solid transparent;background:#fff;border-radius:18px;padding:10px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:all .15s;color:#1B1D23;font-size:13px;font-weight:400}
+.vopt img{height:58px;width:auto}
+.vopt.on{border-color:#FF54A9;background:#FFE3F0;color:#FF54A9}
+.waves{display:flex;align-items:center;gap:3px;height:22px}
+.waves b{width:3px;border-radius:2px;background:currentColor;height:30%}
+.waves.go b{animation:wave .9s ease-in-out infinite}
+.waves b:nth-child(2){animation-delay:.15s;height:70%}.waves b:nth-child(3){animation-delay:.3s;height:100%}.waves b:nth-child(4){animation-delay:.45s;height:60%}.waves b:nth-child(5){animation-delay:.6s;height:35%}
+.map{position:absolute;inset:0;overflow:hidden;background:#F2F2F2}
+.map img.bgm{width:100%;height:100%;object-fit:cover;opacity:.55;filter:grayscale(1)}
+.ring{position:absolute;left:50%;top:47%;width:96%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1.5px dashed rgba(0,0,0,.12)}
+.bub{position:absolute;width:clamp(52px,15.5vw,64px);height:clamp(52px,15.5vw,64px);transform:translate(-50%,-50%) rotate(var(--r));border-radius:20px;border:0;padding:0;overflow:visible;background:none;transition:transform .25s,opacity .5s}
+.bub img{width:100%;height:100%;object-fit:cover;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+button.bub:active{transform:translate(-50%,-50%) scale(.94)}
+.bub.liked img{box-shadow:0 0 0 2.5px #FF54A9,0 8px 22px rgba(255,84,169,.5)}
+.bub.passed img{box-shadow:0 0 28px rgba(255,59,92,.55)}
+.bub .lbl{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);background:#F2475A;color:#fff;padding:3px 9px;border-radius:10px;white-space:nowrap;font-size:11px;font-weight:350}
+.heart{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:22px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#FF54A9;transition:all .3s;z-index:3;font-size:15px;font-weight:500}
+.heart.on{background:#FF54A9;color:#fff;transform:translate(-50%,-50%) scale(1.12);box-shadow:0 10px 30px rgba(255,84,169,.45)}
+.seg{display:inline-flex;background:#fff;border-radius:18px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.seg button{border:0;background:none;height:32px;padding:0 16px;border-radius:15px;min-width:52px;color:#1B1D23;font-size:13px;font-weight:400}
+.seg button.on{background:#1B1D23;color:#fff}
+.pill{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:16px;height:32px;padding:0 14px;box-shadow:0 2px 10px rgba(0,0,0,.06);font-size:13px;font-weight:400}
+.pill i{width:1px;height:10px;background:#D1D4D9}
+.pcard{position:relative;width:100%;aspect-ratio:4/5;max-height:46vh;margin:0 auto;border-radius:28px;overflow:hidden;border:0;padding:0;display:block;background:#ddd}
+.pcard img{width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.45);color:#fff;padding:5px 9px;border-radius:12px;font-size:11px;font-weight:350}
+.qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(78%,290px);margin:0 auto}
+.qgrid div{aspect-ratio:3/4;border-radius:18px;background:#EFF0F2;display:flex;align-items:center;justify-content:center;color:#A2A8B0;font-size:17px;font-weight:350}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(80%,300px);margin:0 auto}
+.mgrid img{width:100%;aspect-ratio:3/3.6;object-fit:cover;border-radius:18px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.secret{border:1.5px solid #D7EF4C;border-radius:28px;background:#1C1C1E;padding:30px 22px;text-align:center;width:min(100%,300px);margin:0 auto;min-height:min(46vh,330px);display:flex;flex-direction:column;justify-content:center}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fff;border-radius:18px;padding:5px;margin-top:14px}
+.dark .days{background:#1C1C1E}
+.day{border:0;background:none;border-radius:13px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4A5059;font-size:18.5px;line-height:22px;font-weight:400;padding:0}
+.day small{font-size:11px;line-height:13px;font-weight:300;color:#676E78}
+.day:disabled{color:#C7CBD1}
+.day:disabled small{color:#C7CBD1}
+.dark .day{color:#A2A8B0}.dark .day small{color:#A2A8B0}
+.dark .day:disabled,.dark .day:disabled small{color:#4A5059}
+.day.on{background:#F3F4F6;color:#1B1D23}
+.dark .day.on{background:#000;color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.post{position:relative;border:0;padding:0;border-radius:20px;overflow:hidden;aspect-ratio:3/3.7;background:#ddd;text-align:left}
+.post img.ph{width:100%;height:100%;object-fit:cover}
+.post .new{position:absolute;left:10px;top:10px;background:#FF54A9;color:#fff;padding:2px 7px;border-radius:8px;font-size:11px;line-height:14px;font-weight:500}
+.post .meta{position:absolute;left:0;right:0;bottom:0;padding:24px 10px 10px;display:flex;align-items:center;gap:6px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.45));font-size:15px;font-weight:500}
+.post .meta img{width:24px;height:24px;border:1.5px solid #fff}
+.post .cnt{margin-left:auto;background:rgba(0,0,0,.35);padding:2px 7px;border-radius:8px;font-size:11px;font-weight:350}
+.fab{position:absolute;right:20px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 78px);width:52px;height:52px;border-radius:50%;border:0;background:#FF54A9;color:#fff;box-shadow:0 8px 20px rgba(255,84,169,.45);display:flex;align-items:center;justify-content:center;z-index:15;padding:0}
+.evt{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:16px;border:0;background:#FFE3F0;color:#FF54A9;font-size:13px;font-weight:400}
+.dark .evt{background:#1C1C1E;color:#E6F56A}
+.banner{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:10px 14px;margin-top:12px;border:0;width:100%;text-align:left;box-shadow:0 6px 24px rgba(255,84,169,.14);color:#1B1D23}
+.dark .banner{background:#1C1C1E;color:#fff}
+.banner img{width:44px;height:52px;object-fit:contain;background:#FFE3F0;border-radius:12px;padding:4px}
+.dcard{position:relative;margin:auto 14px;background:#fff;border-radius:30px;padding:8px;animation:pop .3s cubic-bezier(.2,.8,.2,1) both;max-height:92%;display:flex;flex-direction:column}
+.dark-ov .dcard{background:#1C1C1E;color:#fff}
+.dphoto{position:relative;border-radius:24px;overflow:hidden;border:0;padding:0;width:100%;aspect-ratio:4/4.9;max-height:56vh;background:#ddd;flex:none}
+.dphoto img{width:100%;height:100%;object-fit:cover}
+.time{position:absolute;left:12px;top:12px;color:#fff;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:10px;font-size:13px;line-height:17px;font-weight:350}
+.xbtn{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;border:0;background:#1B1D23;color:#fff;display:flex;align-items:center;justify-content:center;z-index:2;padding:0}
+.compose{display:flex;gap:8px;align-items:center;margin-top:4px}
+.compose input{flex:1;height:44px;border-radius:22px;border:0;background:#F3F4F6;padding:0 16px;outline:none;min-width:0;font-size:15px;font-weight:400;color:#1B1D23}
+.compose input::placeholder{color:#A2A8B0;font-weight:300}
+.dark-ov .compose input,.dark .compose input{background:#2C2C2E;color:#fff}
+.send{width:40px;height:40px;border-radius:50%;border:0;background:#E5E7EB;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.send.on{background:#FF54A9}
+.dark .send,.dark-ov .send{background:#2C2C2E}
+.dark .send.on,.dark-ov .send.on{background:#FF54A9}
+.msgs{display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.m{max-width:78%;padding:10px 14px;border-radius:18px;animation:fadeIn .25s both;font-size:15px;line-height:21px;font-weight:400}
+.m.me{align-self:flex-end;background:#FF54A9;color:#fff}
+.m.them{align-self:flex-start;background:#fff}
+.dark .m.them{background:#1C1C1E;color:#fff}
+.m.photo{padding:0;overflow:hidden;width:min(42%,170px);aspect-ratio:4/5;background:none}
+.m.photo img{width:100%;height:100%;object-fit:cover;border-radius:18px}
+.typing{align-self:flex-start;display:flex;gap:4px;padding:12px 14px;border-radius:18px;background:#fff}
+.dark .typing{background:#1C1C1E}
+.typing b{width:6px;height:6px;border-radius:50%;background:#A2A8B0;animation:blink 1s infinite}
+.typing b:nth-child(2){animation-delay:.2s}.typing b:nth-child(3){animation-delay:.4s}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0 -24px}
+.pitem{position:relative;border:0;padding:0;aspect-ratio:1;background:#ddd}
+.pitem img{width:100%;height:100%;object-fit:cover}
+.pitem .sel{position:absolute;right:7px;bottom:7px;width:22px;height:22px;border-radius:50%;border:1.5px solid #fff;background:rgba(0,0,0,.18);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500}
+.pitem.on .sel{background:#FF54A9}
+.vinyl{width:min(52vw,200px);aspect-ratio:1;border-radius:50%;margin:0 auto;background:repeating-radial-gradient(circle,#fff 0 6px,#FFF6FA 6px 7px);box-shadow:0 0 0 3px #F4F98A,0 0 40px rgba(255,170,210,.6),inset 0 0 30px rgba(255,170,210,.5);display:flex;align-items:center;justify-content:center;animation:spin 8s linear infinite}
+.vinyl div{width:32%;aspect-ratio:1;border-radius:50%;background:#4A4A4E;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px #FFD9EA}
+.tilt{width:min(34vw,130px);aspect-ratio:3/3.6;object-fit:cover;border-radius:20px;box-shadow:0 8px 20px rgba(0,0,0,.14)}
+.cover{border-radius:22px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.9);flex:none;overflow:hidden}
+.c1{background:radial-gradient(circle at 45% 45%,#2F5FD0 0 30%,transparent 31%),linear-gradient(135deg,#F7C531,#F0A81C)}
+.c2{background:linear-gradient(135deg,#1F6E43,#C33A2C)}
+.c3{background:linear-gradient(180deg,#F2F3F5,#D9DDE3);color:#2F64B5}
+.c4{background:radial-gradient(circle at 50% 40%,#9A9A9A,#1A1A1A 70%)}
+.res{display:flex;align-items:center;gap:12px;padding:10px 14px;border:0;background:#fff;width:100%;text-align:left;color:#1B1D23}
+.res+.res{border-top:1px solid #F3F4F6}
+.avs{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.avs .e{width:clamp(30px,9vw,38px);height:clamp(30px,9vw,38px);border-radius:50%;background:#E6E8EB}
+.avs img{width:clamp(30px,9vw,38px);height:clamp(30px,9vw,38px);animation:pop .3s both}
+.who{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px;color:#1B1D23;font-size:15px;font-weight:500}
+.who img{width:clamp(50px,14vw,58px);height:clamp(50px,14vw,58px);transition:all .2s}
+.who.on img{box-shadow:0 0 0 3px #FF54A9;transform:scale(1.08)}
+.okb{padding:3px 8px;border-radius:9px;background:#FF54A9;color:#fff;flex:none;font-size:13px;line-height:17px;font-weight:350}
+.okb.no{background:#E6E8EB;color:#676E78}
+.ticket{position:relative;background:#fff;border-radius:22px;padding:18px 20px;display:flex;align-items:center;box-shadow:0 10px 40px rgba(230,245,106,.35),0 4px 30px rgba(255,84,169,.1)}
+.selrow{border:1.5px solid transparent}
+.selrow.on{border-color:#FF54A9}
+.callring{width:clamp(110px,32vw,132px);height:clamp(110px,32vw,132px);border-radius:50%;padding:6px;box-shadow:0 0 0 1px #FFC2DF;margin:0 auto}
+.endcall{width:60px;height:60px;border-radius:50%;border:0;background:#F2475A;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto;padding:0}
+.pulsewrap{position:relative;width:min(48vw,180px);aspect-ratio:1;margin:0 auto;display:flex;align-items:center;justify-content:center}
+.pulsewrap i{position:absolute;inset:0;border-radius:50%;border:1px solid #F2D2E2}
+.pulsewrap i.b{inset:12%;border:1.5px solid #FF9CCB;animation:pulse 2s ease-out infinite}
+.vrow{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin-top:calc(26px * var(--vs))}
+.vc{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:10px;color:#676E78;transition:all .2s;width:30%;font-size:15px;font-weight:400}
+.vc .ph{position:relative;width:100%;aspect-ratio:3/4.2;border-radius:20px;border:2.5px solid transparent;box-shadow:0 6px 18px rgba(0,0,0,.1);transition:all .2s}
+.vc .ph img{width:100%;height:100%;object-fit:cover;border-radius:17px}
+.vc.on{width:34%;color:#1B1D23;font-weight:500}
+.vc.on .ph{border-color:#FF54A9}
+.vc .ck{position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:#FF54A9;color:#fff;display:flex;align-items:center;justify-content:center}
+.tgl{width:52px;height:30px;border-radius:15px;border:0;background:#E6E8EB;position:relative;flex:none;transition:background .2s;padding:0}
+.tgl:after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:left .2s}
+.tgl.on{background:#FF54A9}
+.tgl.on:after{left:25px}
+.heartbadge{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);width:38px;height:38px;border-radius:50%;background:#FF54A9;border:3px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center}
+.wchip{display:inline-flex;align-items:center;gap:5px;color:#FF54A9;background:#FFE3F0;padding:5px 10px;border-radius:12px;font-size:13px;line-height:17px;font-weight:400}
+.tk{background:#1C1C1E;color:#fff;border-radius:24px;padding:18px 18px 16px;position:relative;margin-top:22px}
+.tk .perf{position:relative;border-top:1.5px dashed #48484A;margin:16px -18px 14px}
+.tk .perf:before,.tk .perf:after{content:'';position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:#FAFAFB}
+.tk .perf:before{left:-8px}.tk .perf:after{right:-8px}
+.tl{position:relative;padding-left:18px}
+.tl:before{content:'';position:absolute;left:3px;top:8px;bottom:8px;width:1px;background:#E6E8EB}
+.tl .pt{position:relative;padding:6px 0 12px;display:flex;flex-direction:column;gap:2px}
+.tl .pt:before{content:'';position:absolute;left:-18px;top:12px;width:7px;height:7px;border-radius:50%;background:#8E949C}
+.tl .pt.pk:before{background:#FF54A9}
+.mission{background:#FFF0F7;border-radius:14px;padding:12px 14px;margin:2px 0 12px;display:flex;flex-direction:column;gap:3px}
+.coral{border-radius:20px;padding:18px 20px;background:linear-gradient(120deg,#F26B4B,#FF8E5E);color:#fff}
+.season{position:relative;background:#fff;border-radius:24px;padding:18px 20px;border:0;width:100%;text-align:left;color:#1B1D23;box-shadow:0 12px 40px rgba(255,84,169,.14),0 20px 60px rgba(230,245,106,.25)}
+.segs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:16px}
+.segs div{height:3px;border-radius:2px;background:#E6E8EB}
+.segs div.done{background:#FFB8DA}.segs div.cur{background:#FF54A9}
+.segl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:7px;text-align:center;color:#8E949C;font-size:11px;line-height:14px;font-weight:400}
+.segl .done{color:#1B1D23}
+.mos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#fff;border-radius:16px;padding:6px}
+.mos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+.rtabs{display:flex;gap:20px;border-bottom:1px solid #E6E8EB;padding:0 24px;flex:none}
+.rtabs button{border:0;background:none;height:44px;color:#8E949C;position:relative;padding:0;font-size:17px;font-weight:500}
+.rtabs button.on{color:#1B1D23}
+.rtabs button.on:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#1B1D23}
+.newdot{position:absolute;right:-7px;top:10px;width:5px;height:5px;border-radius:50%;background:#FF54A9}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border-radius:20px;padding:18px 0;margin-top:24px}
+.stats div{text-align:center;display:flex;flex-direction:column;gap:4px}
+.stats div+div{border-left:1px solid #E6E8EB}
+.ddays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border-radius:18px;padding:5px;margin-top:14px}
+.ddays button{border:0;background:none;border-radius:13px;height:50px;color:#A2A8B0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18.5px;line-height:22px;font-weight:400;padding:0}
+.ddays button small{font-size:11px;line-height:13px;font-weight:300}
+.ddays button.on{background:#F3F4F6;color:#1B1D23}
+.alert{background:#FFF0F7;border-radius:16px;padding:14px 16px;display:flex;gap:10px;margin:4px 0 14px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+@keyframes wave{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.25)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.float{animation:float 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* ── 세로 반응형: 의도된 스크롤 화면 외에는 한 화면에 맞춤 ── */
+.app{--vs:1}
+@media (max-height:760px){.app{--vs:.8}}
+@media (max-height:690px){.app{--vs:.62}}
+@media (max-height:600px){.app{--vs:.42}.top{height:50px}.slot{max-height:17dvh}.rowc{min-height:46px;padding-top:7px;padding-bottom:7px}.bubble{padding:12px 16px}.ticket{padding:12px 18px}.foot{padding-top:8px}}
+.slot{max-height:30dvh}
+.vc .ph{max-height:30dvh}
+.float{max-height:15dvh}
+
+/* 추가 사진 (최대 5장) */
+.xgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.xgrid .mini{width:auto;height:auto;aspect-ratio:1;max-width:62px;position:relative}
+.mini.x{animation:pop .28s both}
+.mini.blank{background:#E9EBEE;color:#B0B5BC}
+.mini .xdel{position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:50%;background:rgba(27,29,35,.62);color:#fff;display:flex;align-items:center;justify-content:center}
+
+/* 윙맨 찾기 카드: 원본 Ellipse 3개(#F1FFCC · #FFDEE4 · #FFE2FA, blur 30) */
+.glowcard{position:relative;height:64px}
+.glowcard .gc{position:absolute;inset:0;background:#fff;border-radius:20px}
+.glowcard i{position:absolute;top:50%;height:78px;margin-top:-39px;border-radius:50%;filter:blur(30px);will-change:transform}
+.glowcard .g1{left:54.1%;width:50.3%;background:#F1FFCC;animation:orbA 7s ease-in-out infinite}
+.glowcard .g2{left:-2.5%;width:32.2%;background:#FFDEE4;animation:orbB 8s ease-in-out infinite}
+.glowcard .g3{left:10.7%;width:62.7%;background:#FFE2FA;animation:orbC 9s ease-in-out infinite}
+@keyframes orbA{0%,100%{transform:translate(0,0) rotate(0deg) scale(1)}33%{transform:translate(-22px,8px) rotate(120deg) scale(1.08)}66%{transform:translate(10px,-8px) rotate(240deg) scale(.94)}}
+@keyframes orbB{0%,100%{transform:translate(0,0) rotate(0deg) scale(1)}33%{transform:translate(26px,-7px) rotate(-120deg) scale(1.12)}66%{transform:translate(8px,9px) rotate(-240deg) scale(.95)}}
+@keyframes orbC{0%,100%{transform:translate(0,0) rotate(0deg) scale(1)}50%{transform:translate(-14px,6px) rotate(180deg) scale(1.06)}}
+
+/* 일러스트·안내형 화면: 높이가 남으면 콘텐츠를 살짝 위쪽 중앙에 */
+.body.mid{display:flex;flex-direction:column}
+.body.mid:before,.body.mid:after{content:'';flex:1 1 0;min-height:0}
+.body.mid:after{flex-grow:1.35}
+.body.mid > *{flex-shrink:0}
+
+/* 탐색: 카드 뒤집기 + 드래그 */
+.bub{perspective:420px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bub .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.34,1.3,.5,1);transition-delay:var(--fd,0ms)}
+.bub .flip.flipped{transform:rotateY(180deg)}
+.bub .flip img{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;-webkit-user-drag:none;pointer-events:none}
+.bub .flip .fb{transform:rotateY(180deg)}
+.bub .lbl{z-index:2}
+.bub.drag{transition:none;z-index:6;cursor:grabbing}
+.bub.drag img{box-shadow:0 14px 30px rgba(0,0,0,.28)}
+.bub.out img{box-shadow:0 0 28px rgba(255,59,92,.7)}
+.bub.out:after{content:'내보내기';position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);background:#F2475A;color:#fff;padding:3px 9px;border-radius:10px;white-space:nowrap;font-size:11px;line-height:14px;font-weight:350}
+.bub.snap{transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
+.bub.fly{transition:transform .38s ease-in,opacity .38s ease-in;opacity:0}
+.map.dragging .heart{transform:translate(-50%,-50%) scale(1.06)}
+.heart.drop{background:#FF54A9;color:#fff;transform:translate(-50%,-50%) scale(1.18)!important;box-shadow:0 0 0 8px rgba(255,84,169,.16),0 10px 30px rgba(255,84,169,.45)}
+.map.dragging .ring{border-color:rgba(242,71,90,.35)}
+
+/* 기록 · 이번 시즌 카드: 원본 Ellipse 3개(#FFDEE4 · #FFE2FA · #F1FFCC, blur 30) */
+.sglow{position:relative}
+.sglow i{position:absolute;border-radius:50%;filter:blur(30px);will-change:transform;pointer-events:none}
+.sglow .s1{left:5.4%;top:20px;width:43.2%;height:120px;background:#FFDEE4;animation:orbB 8s ease-in-out infinite}
+.sglow .s2{left:48.6%;top:0;width:51.4%;height:130px;background:#FFE2FA;animation:orbC 9s ease-in-out infinite}
+.sglow .s3{left:29.7%;top:80px;width:48.6%;height:120px;background:#F1FFCC;animation:orbA 7s ease-in-out infinite}
+.season{border-radius:32px;box-shadow:0 16px 40px rgba(255,84,169,.08)}
+/* 연프 리포트 수치 카드 (원본: 높이 100, 상하 25) */
+.rstats{padding:25px 0;margin-top:calc(40px * var(--vs))}
+.rstats div{gap:2px}
+/* 그룹 피드 상세 모달 (원본: 카드 354, 이미지 338×420 r32, 닫기 44 · 상단 8 · 우측 16) */
+.dcard{margin:auto 24px;border-radius:40px;padding:8px 8px 16px;max-height:calc(100% - 24px)}
+.dphoto{border-radius:32px;aspect-ratio:338/420;width:100%;height:auto;max-height:min(420px,54dvh)}
+.dphoto .time{left:16px;top:16px;height:28px;line-height:28px;padding:0 10px;border-radius:14px;font-size:13px}
+.dcard .xbtn{top:16px;right:24px;width:44px;height:44px;background:#1A1C22}
+.ddots{position:relative;margin-top:-28px;height:28px;z-index:1;pointer-events:none}
+.dinfo{display:flex;align-items:center;gap:10px;padding:16px 16px 0}
+.dcompose{margin:20px 8px 0}
+.dcompose input{height:48px;border-radius:24px}
+.dcompose .send{width:48px;height:48px}
+/* 빈 사진 프레임 */
+.post.blankpost{cursor:default}
+.empty-ph{display:block;width:100%;height:100%;background:#E9EBEE}
+.dark .empty-ph{background:#232428}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<template id="tpl">
+<div class="app" style="font-family: 'Pretendard Variable','Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif; color: #1B1D23">
+
+<!-- 00 스플래시 -->
+<sc-if value="{{ s.splash }}" hint-placeholder-val="{{ true }}">
+<button class="scr splash" onClick="{{ go.nick }}" aria-label="시작하기" style="padding-top: 0"><img src="img/wink-logo.webp" alt="wink" style="width: 40%; max-width: 160px; height: auto"></button>
+</sc-if>
+
+<!-- 01 온보딩 · 닉네임 (첫 화면: 뒤로가기 없음) -->
+<sc-if value="{{ s.nick }}">
+<section class="scr">
+<div class="top"></div>
+<div class="body">
+<h1 class="t-title" style="margin-top: 10px">어떻게<br>불러드릴까요?</h1>
+<div style="margin-top: calc(42px * var(--vs))">
+<input class="field" maxlength="10" placeholder="닉네임 (2~10자)" value="{{ nick }}" onChange="{{ onNick }}" aria-label="닉네임">
+<sc-if value="{{ nickOk }}"><p class="hint t-13">사용할 수 있는 닉네임이에요</p></sc-if>
+</div>
+</div>
+<div class="foot"><button class="btn" disabled="{{ nickNo }}" onClick="{{ go.photos }}">다음</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 사진 -->
+<sc-if value="{{ s.photos }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body">
+<h1 class="t-title" style="margin-top: 10px">나를 보여줄<br>사진을 올려주세요</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: calc(34px * var(--vs))">
+<div>
+<sc-if value="{{ ph.face }}"><button class="slot" onClick="{{ togFace }}" aria-label="얼굴 사진 지우기"><img src="img/u_ayf.webp" alt="얼굴 사진"></button></sc-if>
+<sc-if value="{{ ph.noFace }}"><button class="slot empty" onClick="{{ togFace }}" aria-label="얼굴 사진 올리기"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
+<p class="t-15m" style="margin-top: 10px">얼굴 <span class="c-gray" style="font-weight: 350">필수</span></p>
+</div>
+<div>
+<sc-if value="{{ ph.body }}"><button class="slot" onClick="{{ togBody }}" aria-label="전신 사진 지우기"><img src="img/u_ayb.webp" alt="전신 사진"></button></sc-if>
+<sc-if value="{{ ph.noBody }}"><button class="slot empty" onClick="{{ togBody }}" aria-label="전신 사진 올리기"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
+<p class="t-15m" style="margin-top: 10px">전신 <span class="c-gray" style="font-weight: 350">필수</span></p>
+</div>
+</div>
+<p class="t-13 c-gray" style="margin: calc(28px * var(--vs)) 0 10px">추가로 등록해보세요 (최대 5장)</p>
+<div class="xgrid">
+<sc-for list="{{ ph.extras }}" as="x" hint-placeholder-count="1"><button class="mini x {{ x.cls }}" onClick="{{ x.del }}" aria-label="추가 사진 {{ x.n }} 지우기"><sc-if value="{{ x.hasImg }}"><img src="{{ x.img }}" alt="추가 사진 {{ x.n }}"></sc-if><sc-if value="{{ x.blank }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="M20.5 16l-5-5-8.5 8.5"></path></svg></sc-if><span class="xdel" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span></button></sc-for>
+<sc-if value="{{ ph.canAdd }}"><button class="mini" onClick="{{ addExtra }}" aria-label="추가 사진 올리기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
+</div>
+</div>
+<div class="foot"><button class="btn" disabled="{{ ph.no }}" onClick="{{ go.best }}">다음</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 가장 자신 있는 한 가지 -->
+<sc-if value="{{ s.best }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body">
+<h1 class="t-title" style="margin-top: 10px">가장 자신 있는<br>한 가지는?</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: calc(34px * var(--vs))">
+<sc-for list="{{ bests }}" as="b" hint-placeholder-count="6">
+<button class="best {{ b.cls }}" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}">
+<sc-if value="{{ b.i1 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 13h18"></path></svg></sc-if>
+<sc-if value="{{ b.i2 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l4 14 4-12 4 12 4-14M2 10h20M2 14h20"></path></svg></sc-if>
+<sc-if value="{{ b.i3 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5a4 4 0 007 0M9 9.5h.01M15 9.5h.01"></path></svg></sc-if>
+<sc-if value="{{ b.i4 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"></path></svg></sc-if>
+<sc-if value="{{ b.i5 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"></path><path d="M6 11v5c2 2 10 2 12 0v-5"></path></svg></sc-if>
+<sc-if value="{{ b.i6 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"></path></svg></sc-if>
+<span>{{ b.label }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div class="foot"><button class="btn" disabled="{{ bestNo }}" onClick="{{ bestNext }}">다음</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 직업 -->
+<sc-if value="{{ s.bestDetail }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span class="ttl t-17 c-gray">직업</span></div>
+<div class="body">
+<h1 class="t-title" style="margin-top: 10px">어떤 일을<br>하고 있나요?</h1>
+<label class="lab t-15m" style="margin-top: calc(38px * var(--vs)); color: #32353D" for="job">직무</label>
+<input id="job" class="field" value="{{ job }}" onChange="{{ onJob }}">
+<label class="lab t-15m" style="margin-top: calc(22px * var(--vs)); color: #32353D" for="company">회사 <span class="c-gray" style="font-weight: 350">선택</span></label>
+<input id="company" class="field" value="{{ company }}" onChange="{{ onCompany }}">
+<p class="hint t-13">회사명은 매칭된 사람에게만 보여요</p>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.wc }}">다음</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 이상형 월드컵 -->
+<sc-if value="{{ s.wc }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><button class="skip t-15m" onClick="{{ wcSkip }}">건너뛰기</button></div>
+<div class="body mid">
+<p class="t-17 c-gray" style="text-align: center; font-weight: 300">8강 1/4</p>
+<h1 class="t-title" style="margin-top: 6px">둘 중 한 명만<br>고른다면?</h1>
+<div class="wc">
+<button class="wcard {{ wc.a.cls }}" onClick="{{ wc.a.pick }}"><div class="ph"><img src="img/p24.webp" alt="이상형 후보"></div><span class="t-15m">억대연봉 CEO&#10;연락은 하루 2~3번</span></button>
+<button class="wcard {{ wc.b.cls }}" onClick="{{ wc.b.pick }}"><div class="ph"><img src="img/p17.webp" alt="이상형 후보"></div><span class="t-15m">10분 안에 답장&#10;5년차 홈프로텍터</span></button>
+<div class="vs" aria-hidden="true">VS</div>
+</div>
+</div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 이상형 결과 -->
+<sc-if value="{{ s.wcResult }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body mid center" style="justify-content: flex-start">
+<h1 class="t-title" style="margin-top: 10px">#다정함</h1>
+<p class="sub t-15l">나만 바라보는 다정한 사람</p>
+<img src="{{ wcImg }}" alt="고른 이상형" style="width: min(64%, 240px); aspect-ratio: 3 / 3.5; max-height: 36dvh; object-fit: cover; border-radius: 26px; margin-top: calc(28px * var(--vs)); transform: rotate(-4deg); box-shadow: 0 14px 34px rgba(0,0,0,.16)">
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.style }}">다음</button><button class="link t-15" onClick="{{ wcRestart }}">다시 하기</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 만남 성향 -->
+<sc-if value="{{ s.style }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body">
+<h1 class="t-title" style="margin-top: 10px">어떤 만남이<br>좋으세요?</h1>
+<p class="sub t-15l">해당하는 걸 모두 골라주세요</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 36px auto 0; max-width: 300px">
+<sc-for list="{{ styles }}" as="t" hint-placeholder-count="6"><button class="chip {{ t.cls }}" onClick="{{ t.tog }}" aria-pressed="{{ t.on }}">{{ t.label }}</button></sc-for>
+</div>
+</div>
+<div class="foot"><button class="btn" disabled="{{ styleNo }}" onClick="{{ go.meggi }}">다음</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 메기 -->
+<sc-if value="{{ s.meggi }}">
+<section class="scr dark">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body mid">
+<div class="qbox" style="margin-top: calc(12px * var(--vs))">?</div>
+<h1 class="t-title" style="margin-top: calc(18px * var(--vs))">그룹의 메기가<br>되어볼래요?</h1>
+<p class="sub t-15l">3:3 관계에 변수를 만드는 비밀 플레이어</p>
+<div style="background: #1C1C1E; border-radius: 20px; padding: 18px 22px; margin-top: calc(34px * var(--vs)); display: flex; flex-direction: column; gap: 14px" class="t-15">
+<div style="display: flex; gap: 14px"><span class="lime">01</span>비밀 미션 카드가 나에게만 와요</div>
+<div style="display: flex; gap: 14px"><span class="lime">02</span>정체는 끝까지 공개되지 않아요</div>
+<div style="display: flex; gap: 14px"><span class="lime">03</span>활동이 끝나면 결과 공개 · 보상</div>
+</div>
+</div>
+<div class="foot"><button class="btn pink" onClick="{{ beMeggi }}">메기 후보로 등록하기</button><button class="link t-15" onClick="{{ notMeggi }}">일반 참가자로 할게요</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 윙맨 소개 -->
+<sc-if value="{{ s.wingIntro }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><button class="skip t-15m" onClick="{{ go.ready }}">건너뛰기</button></div>
+<div class="body mid">
+<img class="float" src="img/wink-char.webp" alt="윙맨 캐릭터" style="height: min(16vh, 120px); width: auto; margin: 6px auto 0">
+<h1 class="t-title" style="margin-top: calc(22px * var(--vs))">데이트를 도와줄<br>윙맨을 만나보세요</h1>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: calc(32px * var(--vs))">
+<div class="rowc"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.6A8 8 0 1121 12z"></path></svg></span><span class="rt t-15">대화가 끊기면 화제를 건네요</span></div>
+<div class="rowc"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8M3 3v5h5M12 7v5l3 2"></path></svg></span><span class="rt t-15">만남 후 대화를 함께 돌아봐요</span></div>
+<div class="rowc"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"></path></svg></span><span class="rt t-15">목소리와 성격을 고를 수 있어요</span></div>
+</div>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.wingSearch }}">윙맨 연결하기</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 윙맨 찾기 -->
+<sc-if value="{{ s.wingSearch }}">
+<section class="scr">
+<div class="top"><button class="skip t-15m" onClick="{{ go.ready }}">건너뛰기</button></div>
+<div class="body mid">
+<div class="radar" style="margin-top: 6px">
+<i></i><i></i>
+<sc-if value="{{ wingSearching }}"><b class="pulse"></b><b class="pulse b"></b><div class="core"></div></sc-if>
+<sc-if value="{{ wingFound }}"><div class="core" style="animation: pop .35s both"><img src="img/wink-char.webp" alt="윙맨" style="height: 72%; width: auto"></div></sc-if>
+</div>
+<sc-if value="{{ wingSearching }}">
+<h1 class="t-title" style="margin-top: calc(30px * var(--vs))">윙맨을<br>찾고 있어요</h1>
+<p class="sub t-15l">전원을 켜고 휴대폰 가까이 두세요</p>
+<div class="glowcard" style="margin-top: calc(26px * var(--vs))"><i class="g1"></i><i class="g2"></i><i class="g3"></i><div class="gc"></div></div>
+</sc-if>
+<sc-if value="{{ wingFound }}">
+<h1 class="t-title" style="margin-top: calc(30px * var(--vs))">윙맨을<br>찾았어요!</h1>
+<p class="sub t-15l">기기 번호를 확인하고 연결해주세요</p>
+<button class="rowc" onClick="{{ go.wingDone }}" style="margin-top: calc(26px * var(--vs)); animation: fadeIn .3s both"><span class="rt"><span class="t-15">WINGMAN · W-0412</span><span class="t-13 c-gray">가까이 있어요 · 신호 강함</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</sc-if>
+</div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 연결 완료 -->
+<sc-if value="{{ s.wingDone }}">
+<section class="scr">
+<div class="top"></div>
+<div class="body mid center" style="justify-content: flex-start">
+<div style="position: relative; margin-top: calc(18px * var(--vs)); animation: pop .4s both"><img src="img/wink-char.webp" alt="윙맨" style="height: min(18vh, 130px); width: auto"><span class="chk" style="position: absolute; right: -6px; bottom: 10px; width: 30px; height: 30px; border: 3px solid #fff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></div>
+<h1 class="t-title" style="margin-top: calc(22px * var(--vs))">연결이<br>완료됐어요</h1>
+<span class="tag t-13 c-gray" style="margin-top: calc(14px * var(--vs)); height: 30px">WINGMAN · W-0412</span>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.voice }}">다음</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 윙맨 목소리 -->
+<sc-if value="{{ s.voice }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><button class="skip t-15m" onClick="{{ go.ready }}">건너뛰기</button></div>
+<div class="body mid">
+<h1 class="t-title" style="margin-top: 10px">윙맨의 목소리를<br>골라주세요</h1>
+<img class="float" src="{{ vc.img }}" alt="{{ vc.label }} 윙맨" style="height: min(15vh, 116px); width: auto; margin: 24px auto 0">
+<div class="bubble"><p class="t-15">“천천히 해도 괜찮아.&#10;상대 이야기를 잘 들어줘.”</p><button class="circ" onClick="{{ playVoice }}" style="background: #1B1D23; color: #fff; width: 40px; height: 40px" aria-label="목소리 들어보기"><span class="waves {{ vc.wcls }}" style="height: 16px"><b></b><b></b><b></b><b></b><b></b></span></button></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: calc(18px * var(--vs))">
+<sc-for list="{{ voices }}" as="v" hint-placeholder-count="3"><button class="vopt {{ v.cls }}" onClick="{{ v.pick }}" aria-pressed="{{ v.on }}"><img src="{{ v.img }}" alt="" aria-hidden="true"><span>{{ v.label }}</span></button></sc-for>
+</div>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.ready }}">이 목소리로 할게요</button></div>
+</section>
+</sc-if>
+
+<!-- 01 온보딩 · 프로필 준비 -->
+<sc-if value="{{ s.ready }}">
+<section class="scr">
+<div class="top"></div>
+<div class="body mid center" style="justify-content: flex-start">
+<img src="img/u_ayf.webp" alt="내 프로필 사진" style="width: min(26vw, 104px, 13dvh); aspect-ratio: 3 / 3.8; object-fit: cover; border-radius: 22px; margin-top: calc(30px * var(--vs)); box-shadow: 0 10px 26px rgba(0,0,0,.12); animation: pop .4s both">
+<h1 class="t-title" style="margin-top: calc(26px * var(--vs))">프로필 준비가<br>끝났어요</h1>
+</div>
+<div class="foot" style="gap: 8px">
+<sc-if value="{{ wingOn }}"><div class="rowc"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4zM14 6l3 3"></path></svg></span><span class="rt"><span class="t-15m">윙맨 연결 완료</span><span class="t-13 c-gray">W-0412 · {{ vc.desc }}</span></span><span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></div></sc-if>
+<sc-if value="{{ kwDone }}"><div class="rowc"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"></path></svg></span><span class="rt"><span class="t-15m">이상형 키워드</span><span class="t-13 c-gray">#다정함</span></span><span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></div></sc-if>
+<div style="height: 14px"></div>
+<button class="btn" onClick="{{ tab.explore }}">주변 사람 둘러보기</button>
+</div>
+</section>
+</sc-if>
+
+<!-- 02 탐색 -->
+<sc-if value="{{ s.explore }}">
+<section class="scr" style="padding-top: 0">
+<div class="map">
+<img class="bgm" src="img/p23.webp" alt="" aria-hidden="true">
+<div class="ring"></div>
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="7"><button class="bub {{ p.cls }}" data-pid="{{ p.id }}" style="left: {{ p.x }}%; top: {{ p.y }}%; --r: {{ p.r }}deg; --fd: {{ p.fd }}ms" onClick="{{ p.open }}" aria-label="{{ p.label }}"><span class="flip {{ flipCls }}"><img class="ff" src="{{ p.face }}" alt=""><img class="fb" src="{{ p.body }}" alt=""></span><sc-if value="{{ p.passed }}"><span class="lbl">내보내기</span></sc-if></button></sc-for>
+<div class="heart {{ heartCls }}" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0112 7a4.6 4.6 0 018 2.8C20 15.8 12 21 12 21z"></path></svg><span>관심 {{ interest }}</span></div>
+</div>
+<div style="position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; padding: max(14px, env(safe-area-inset-top)) 24px 0; height: calc(max(14px, env(safe-area-inset-top)) + 40px)">
+<span class="pill">마포구<i></i>반경 3km</span>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 80px); display: flex; justify-content: center; z-index: 4">
+<div class="seg" role="group" aria-label="사진 보기 방식"><button class="{{ modeFace }}" onClick="{{ setFace }}">얼굴</button><button class="{{ modeBody }}" onClick="{{ setBody }}">몸</button></div>
+</div>
+</section>
+</sc-if>
+
+<!-- 02 프로필 상세 -->
+<sc-if value="{{ s.profileDetail }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body">
+<button class="pcard" onClick="{{ pd.next }}" aria-label="다음 사진"><img src="{{ pd.img }}" alt="{{ pd.name }} 사진">
+<sc-if value="{{ pd.rec }}"><span class="badge"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"></path></svg>윙맨의 추천</span></sc-if>
+</button>
+<div class="dots"><sc-for list="{{ pd.dots }}" as="d" hint-placeholder-count="3"><span class="dot {{ d.cls }}"></span></sc-for></div>
+<div style="text-align: center; margin-top: calc(14px * var(--vs))">
+<h1 class="t-xl">{{ pd.name }}, {{ pd.age }}</h1>
+<p class="t-15l c-gray" style="margin-top: 4px">{{ pd.dist }}</p>
+<div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: calc(16px * var(--vs))"><sc-for list="{{ pd.tags }}" as="t" hint-placeholder-count="3"><span class="tag t-15">{{ t.v }}</span></sc-for></div>
+</div>
+</div>
+<div class="foot" style="flex-direction: row; gap: 12px">
+<button class="btn gray" onClick="{{ pd.pass }}">내보내기</button>
+<button class="btn pink" onClick="{{ pd.like }}">관심 보내기</button>
+</div>
+</section>
+</sc-if>
+
+<!-- 03 3:3 그룹 -->
+<sc-if value="{{ s.group }}">
+<section class="scr">
+<div class="top" style="height: 72px"><h1 class="t-tab">3:3 그룹</h1></div>
+<sc-if value="{{ grp.none }}">
+<div class="body tabbed center">
+<div class="qgrid"><div>?</div><div>?</div><div>?</div><div>?</div><div>?</div><div>?</div></div>
+<h2 class="t-title" style="margin-top: calc(34px * var(--vs))">아직 매칭된<br>그룹이 없어요</h2>
+<p class="sub t-15l">서로 관심을 보낸 사람이 모이면 열려요</p>
+</div>
+</sc-if>
+<sc-if value="{{ grp.matched }}">
+<div class="body tabbed center" style="padding-bottom: 0">
+<div class="mgrid">
+<img src="img/u_khf.webp" alt="" style="transform: rotate(-4deg)"><img src="img/u_mjf.webp" alt="" style="transform: rotate(2deg)"><img src="img/u_sjf.webp" alt="" style="transform: rotate(4deg)">
+<img src="img/p3.webp" alt="" style="transform: rotate(-3deg)"><img src="img/u_ayf.webp" alt="" style="transform: rotate(1deg)"><img src="img/p5.webp" alt="" style="transform: rotate(-2deg)">
+</div>
+<h2 class="t-title" style="margin-top: calc(36px * var(--vs))">3:3 그룹이<br>매칭됐어요</h2>
+</div>
+<div class="foot" style="padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px)"><button class="btn" onClick="{{ enterGroup }}">그룹 입장하기</button></div>
+</sc-if>
+</section>
+</sc-if>
+
+<!-- 03 메기 비밀 카드 -->
+<sc-if value="{{ s.secret }}">
+<section class="scr dark">
+<div class="top"></div>
+<div class="body center">
+<div class="secret" style="animation: pop .5s both">
+<p class="t-13 lime">SECRET · 나에게만 보여요</p>
+<h1 class="t-title" style="margin-top: calc(40px * var(--vs))">당신은<br>메기입니다</h1>
+<p class="t-15l" style="margin-top: calc(18px * var(--vs)); color: #A2A8B0">마지막 날 호감투표까지<br>세 명의 마음을 모두<br>가로채 보세요</p>
+</div>
+</div>
+<div class="foot"><button class="btn pink" onClick="{{ go.feed }}">그룹 입장하기</button></div>
+</section>
+</sc-if>
+
+<!-- 03 그룹 피드 -->
+<sc-if value="{{ s.feed }}">
+<section class="scr {{ themeCls }}">
+<div class="body tabbed" style="padding-top: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 class="t-tab">그룹 피드</h1>
+<button class="evt" onClick="{{ go.gw1 }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"></path></svg>오늘의 이벤트</button>
+</div>
+<div class="days" role="tablist" aria-label="그룹 일차">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><button class="day {{ d.cls }}" disabled="{{ d.dis }}" onClick="{{ d.pick }}" role="tab" aria-selected="{{ d.on }}"><small>DAY</small>{{ d.n }}</button></sc-for>
+</div>
+<sc-if value="{{ showCourse }}">
+<button class="banner" onClick="{{ go.course }}"><img src="img/wink-char.webp" alt="" aria-hidden="true"><span class="t-15m" style="flex: 1"><span class="c-pink">{{ pn.name }}</span>님과의<br>데이트 코스가 도착했어요</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</sc-if>
+<div class="grid2">
+<sc-for list="{{ posts }}" as="p" hint-placeholder-count="6">
+<button class="post {{ p.pcls }}" onClick="{{ p.open }}" aria-label="{{ p.name }}의 사진 보기"><sc-if value="{{ p.hasImg }}"><img class="ph" src="{{ p.img }}" alt=""></sc-if><sc-if value="{{ p.blank }}"><span class="ph empty-ph" aria-hidden="true"></span></sc-if>
+<sc-if value="{{ p.isNew }}"><span class="new">NEW</span></sc-if>
+<span class="meta"><img class="av" src="{{ p.av }}" alt=""><span>{{ p.name }}</span><sc-if value="{{ p.multi }}"><span class="cnt">{{ p.cnt }}장</span></sc-if></span>
+</button>
+</sc-for>
+</div>
+</div>
+<button class="fab" onClick="{{ openPicker }}" aria-label="사진 올리기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</section>
+</sc-if>
+
+<!-- 03 1:1 채팅 -->
+<sc-if value="{{ s.chat }}">
+<section class="scr {{ themeCls }}">
+<div class="top" style="justify-content: flex-start; gap: 10px"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><img class="av" src="{{ chat.av }}" alt="" style="width: 32px; height: 32px"><span style="display: flex; flex-direction: column"><span class="t-17m">{{ chat.name }}</span><span class="t-13 c-gray">사진으로 시작된 대화</span></span></div>
+<div class="body">
+<div class="msgs">
+<sc-for list="{{ chat.msgs }}" as="m" hint-placeholder-count="3">
+<sc-if value="{{ m.isPhoto }}"><div class="m me photo"><img src="{{ m.img }}" alt="보낸 사진"></div></sc-if>
+<sc-if value="{{ m.isText }}"><div class="m {{ m.cls }}">{{ m.text }}</div></sc-if>
+</sc-for>
+<sc-if value="{{ chat.typing }}"><div class="typing" aria-label="입력 중"><b></b><b></b><b></b></div></sc-if>
+</div>
+</div>
+<div class="foot" style="padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px))"><div class="compose"><input placeholder="메시지 보내기" value="{{ chatText }}" onChange="{{ onChatText }}" onKeyDown="{{ chatKey }}" aria-label="메시지"><button class="send {{ chatSendCls }}" onClick="{{ sendChat }}" aria-label="보내기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 소개 1 -->
+<sc-if value="{{ s.gw1 }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body center">
+<div class="vinyl"><div><span class="waves go" style="height: 20px"><b></b><b></b><b></b><b></b><b></b></span></div></div>
+<h1 class="t-title" style="margin-top: calc(40px * var(--vs))">음악을 듣고<br>누구 취향인지 맞혀요</h1>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.gw2 }}">다음</button><button class="link t-15" onClick="{{ go.gwQ }}">바로 시작하기</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 소개 2 -->
+<sc-if value="{{ s.gw2 }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body center">
+<div style="position: relative; display: flex; gap: 10px; align-items: center">
+<img class="tilt" src="img/u_ayf.webp" alt="" style="transform: rotate(-5deg)">
+<img class="tilt" src="img/p19.webp" alt="" style="transform: rotate(5deg)">
+<div class="t-11" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 16px; background: #1B1D23; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>10분</div>
+</div>
+<h1 class="t-title" style="margin-top: calc(40px * var(--vs))">맞히면 원하는 사람과<br>10분 대화해요</h1>
+<div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot on"></span></div>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.gwQ }}">질문 받으러 가기</button><button class="link t-15" onClick="{{ go.gwQ }}">바로 시작하기</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 질문 -->
+<sc-if value="{{ s.gwQ }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span class="ttl t-17 c-gray">WINK의 질문</span></div>
+<div class="body">
+<h1 class="t-title" style="margin-top: 10px">요즘 가장 많이<br>듣는 노래는?</h1>
+<p class="sub t-15l">이유도 한 줄 알려주세요</p>
+<p class="lab t-13" style="margin-top: calc(30px * var(--vs))">노래</p>
+<sc-if value="{{ gq.hasSong }}">
+<div class="rowc" style="animation: pop .25s both"><span class="cover {{ gq.song.cover }}" style="width: 40px; height: 40px; border-radius: 10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span><span class="rt"><span class="t-15">{{ gq.song.title }}</span><span class="t-13 c-gray">{{ gq.song.artist }}</span></span><button class="link t-15m" onClick="{{ clearSong }}" style="color: #FF54A9">변경</button></div>
+</sc-if>
+<sc-if value="{{ gq.noSong }}">
+<div style="position: relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 16px; top: 20px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input class="field" style="padding-left: 42px" placeholder="제목 또는 가수" value="{{ songQ }}" onChange="{{ onSongQ }}" aria-label="노래 검색"></div>
+<sc-if value="{{ gq.hasResults }}">
+<div class="card" style="margin-top: 8px; overflow: hidden">
+<sc-for list="{{ gq.results }}" as="r" hint-placeholder-count="2"><button class="res" onClick="{{ r.pick }}"><span class="cover {{ r.cover }}" style="width: 38px; height: 38px; border-radius: 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span><span class="rt"><span class="t-15">{{ r.title }}</span><span class="t-13 c-gray">{{ r.artist }}</span></span></button></sc-for>
+</div>
+</sc-if>
+</sc-if>
+<p class="lab t-13" style="margin-top: calc(22px * var(--vs))">이유 한 줄</p>
+<input class="field" placeholder="예) 퇴근길에 들으면 하루가 정리돼요" value="{{ reason }}" onChange="{{ onReason }}" aria-label="이유 한 줄">
+</div>
+<div class="foot"><button class="btn" disabled="{{ gq.no }}" onClick="{{ go.gwWait }}">WINK에게 보내기</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 대기 -->
+<sc-if value="{{ s.gwWait }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body center">
+<div class="t-num">{{ waitN }} <span style="color: #C7CBD1">/ 6</span></div>
+<div class="avs"><sc-for list="{{ waitAvs }}" as="a" hint-placeholder-count="6"><sc-if value="{{ a.on }}"><img class="av" src="{{ a.img }}" alt=""></sc-if><sc-if value="{{ a.off }}"><span class="e"></span></sc-if></sc-for></div>
+<sc-if value="{{ waitDone }}"><h1 class="t-title" style="margin-top: calc(36px * var(--vs))">모두<br>제출했어요</h1></sc-if>
+<sc-if value="{{ waiting }}"><h1 class="t-title" style="margin-top: calc(36px * var(--vs))">다른 참가자를<br>기다리는 중</h1></sc-if>
+</div>
+<div class="foot"><button class="btn" disabled="{{ waiting }}" onClick="{{ go.gwGuess }}">추리 시작하기</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 추리 -->
+<sc-if value="{{ s.gwGuess }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ guessBack }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body mid center" style="justify-content: flex-start">
+<p class="t-15l c-gray">{{ gg.n }} / 3</p>
+<h1 class="t-title" style="margin-top: 4px">이 노래의<br>주인은?</h1>
+<div class="cover {{ gg.song.cover }}" style="width: min(40vw, 160px, 22dvh); height: min(40vw, 160px, 22dvh); margin-top: calc(24px * var(--vs)); box-shadow: 0 10px 28px rgba(0,0,0,.14); animation: pop .35s both"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>
+<p class="t-19" style="margin-top: calc(22px * var(--vs))">{{ gg.song.title }}</p>
+<p class="t-13l c-gray" style="margin-top: 2px; font-size: 14px">{{ gg.song.artist }}</p>
+<p class="t-17l c-gray2" style="margin-top: 10px">“{{ gg.quote }}”</p>
+<div style="display: flex; gap: clamp(16px, 7vw, 32px); justify-content: center; margin-top: calc(30px * var(--vs))">
+<sc-for list="{{ gg.opts }}" as="o" hint-placeholder-count="3"><button class="who {{ o.cls }}" onClick="{{ o.pick }}"><img class="av" src="{{ o.img }}" alt=""><span>{{ o.name }}</span></button></sc-for>
+</div>
+</div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 정답 -->
+<sc-if value="{{ s.gwAnswer }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body mid">
+<h1 class="t-title" style="margin-top: 10px">정답을<br>확인해 보세요</h1>
+<div style="display: flex; flex-direction: column; gap: calc(2px + 6px * var(--vs)); margin-top: calc(26px * var(--vs))">
+<sc-for list="{{ answers }}" as="a" hint-placeholder-count="3"><div class="rowc" style="padding: calc(10px * var(--vs)) 14px; min-height: calc(42px + 14px * var(--vs))"><img class="av" src="{{ a.img }}" alt="" style="width: 32px; height: 32px"><span class="rt"><span class="t-15">{{ a.title }}</span><span class="t-13 c-gray">{{ a.owner }}의 노래</span></span><span class="okb {{ a.cls }}">{{ a.label }}</span></div></sc-for>
+</div>
+<p class="lab t-13" style="margin-top: calc(26px * var(--vs))">최종 순위</p>
+<div class="card" style="padding: calc(6px * var(--vs)) 18px">
+<sc-for list="{{ ranks }}" as="r" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 16px; height: calc(28px + 16px * var(--vs)); color: {{ r.color }}"><span class="t-15" style="width: 10px">{{ r.n }}</span><span class="t-15m" style="flex: 1">{{ r.name }}</span><span class="t-15 c-gray">{{ r.score }}점</span></div></sc-for>
+</div>
+</div>
+<div class="foot"><button class="btn pink" onClick="{{ go.gwPick }}">초대권 1장 사용하기</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 초대 대상 -->
+<sc-if value="{{ s.gwPick }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body mid">
+<div class="ticket"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 31px; line-height: 38px; font-weight: 300">10분</span><span class="t-13l c-gray">1:1 대화권 · 최종 우승 보상</span></span><span style="width: 1px; align-self: stretch; border-left: 1.5px dashed #E6E8EB; margin: 0 18px"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF54A9" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div>
+<h1 class="t-title" style="margin-top: calc(34px * var(--vs))">누구에게<br>보낼까요?</h1>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: calc(22px * var(--vs))" role="radiogroup" aria-label="초대할 사람">
+<sc-for list="{{ pickList }}" as="p" hint-placeholder-count="3"><button class="rowc selrow {{ p.cls }}" onClick="{{ p.pick }}" role="radio" aria-checked="{{ p.on }}"><img class="av" src="{{ p.img }}" alt="" style="width: 32px; height: 32px"><span class="rt"><span class="t-15m">{{ p.name }}</span><span class="t-13 c-gray">{{ p.song }}</span></span><sc-if value="{{ p.on }}"><span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></sc-if><sc-if value="{{ p.off }}"><span class="radio"></span></sc-if></button></sc-for>
+</div>
+</div>
+<div class="foot"><button class="btn pink" disabled="{{ pickNo }}" onClick="{{ go.gwAccept }}">초대권 보내기</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 수락 대기 -->
+<sc-if value="{{ s.gwAccept }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+<div class="body center">
+<div class="pulsewrap"><i></i><i class="b"></i><img class="av" src="{{ tg.img }}" alt="" style="width: 54%; height: 54%; box-shadow: 0 0 0 3px #FFC2DF"></div>
+<h1 class="t-title" style="margin-top: calc(34px * var(--vs))">{{ tg.name }}님의 수락을<br>기다리는 중</h1>
+</div>
+<div class="foot"><button class="btn" disabled="{{ true }}">수락 대기 중</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 연결 중 -->
+<sc-if value="{{ s.gwConnect }}">
+<section class="scr">
+<div class="top"></div>
+<div class="body center">
+<div style="display: flex"><img class="av" src="img/u_ayf.webp" alt="" style="width: 76px; height: 76px; border: 3px solid #fff"><img class="av" src="{{ tg.img }}" alt="" style="width: 76px; height: 76px; border: 3px solid #fff; margin-left: -14px"></div>
+<h1 class="t-title" style="margin-top: calc(30px * var(--vs))">{{ tg.name }}님과<br>연결 중이에요</h1>
+<p class="sub t-15l">윙맨 디바이스로 10분간 대화해요</p>
+</div>
+<div class="foot"><button class="link t-15" onClick="{{ cancelConnect }}">취소</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 통화 -->
+<sc-if value="{{ s.gwCall }}">
+<section class="scr">
+<div class="top"></div>
+<div class="body center">
+<div class="callring"><img class="av" src="{{ tg.img }}" alt="" style="width: 100%; height: 100%"></div>
+<p class="t-xl" style="margin-top: calc(18px * var(--vs))">{{ tg.name }}</p>
+<p class="t-num" style="margin-top: 2px; color: #A2A8B0; font-variant-numeric: tabular-nums" role="timer">{{ callTime }}</p>
+<span class="waves go" style="height: 30px; color: #FF54A9; margin-top: calc(16px * var(--vs)); gap: 5px"><b></b><b></b><b></b><b></b><b></b></span>
+</div>
+<div class="foot" style="padding-bottom: max(50px, env(safe-area-inset-bottom))"><button class="endcall" onClick="{{ endCall }}" aria-label="통화 종료"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-3.3 0-6.4 1-8.9 2.8-.5.4-.6 1-.3 1.5l1.6 2.3c.3.5 1 .6 1.5.3l2.2-1.4c.4-.3.6-.7.5-1.2l-.3-1.7c1.1-.3 2.4-.5 3.700-.5s2.6.2 3.7.5l-.3 1.7c-.1.5.1.9.5 1.2l2.2 1.4c.5.3 1.2.2 1.5-.3l1.6-2.3c.3-.5.2-1.1-.3-1.5C18.4 10 15.3 9 12 9z"></path></svg></button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 통화 종료 -->
+<sc-if value="{{ s.gwEnd }}">
+<section class="scr">
+<div class="top"></div>
+<div class="body center" style="justify-content: flex-start">
+<img class="av" src="{{ tg.img }}" alt="" style="width: 64px; height: 64px; margin-top: calc(40px * var(--vs))">
+<h1 class="t-title" style="margin-top: calc(22px * var(--vs))">통화가<br>종료됐어요</h1>
+<p class="sub t-15l">{{ tg.name }}님과 {{ callSpent }} 동안 이야기했어요</p>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.gwDone }}">다음</button></div>
+</section>
+</sc-if>
+
+<!-- 03 GUESS WHO · 10분 끝 -->
+<sc-if value="{{ s.gwDone }}">
+<section class="scr">
+<div class="top"></div>
+<div class="body mid center">
+<div style="display: flex; gap: 8px"><img class="tilt" src="img/u_ayf.webp" alt="" style="transform: rotate(-6deg)"><img class="tilt" src="{{ tg.img }}" alt="" style="transform: rotate(6deg)"></div>
+<h1 class="t-title" style="margin-top: calc(36px * var(--vs))">{{ tg.name }}님과의<br>10분이 끝났어요</h1>
+<p class="sub t-15l">나머지 이야기는 다음 만남에서 이어가요</p>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.vote }}">3:3 그룹 일정 보기</button><button class="link t-15" onClick="{{ resetAll }}">처음부터 다시 하기</button></div>
+</section>
+</sc-if>
+
+<!-- 04 호감 투표 -->
+<sc-if value="{{ s.vote }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span class="ttl t-17 c-gray">호감 투표</span></div>
+<div class="body mid">
+<h1 class="t-title" style="margin-top: 10px">가장 마음이 갔던<br>한 사람은?</h1>
+<div class="vrow" role="radiogroup" aria-label="호감 투표">
+<sc-for list="{{ voteList }}" as="v" hint-placeholder-count="3"><button class="vc {{ v.cls }}" onClick="{{ v.pick }}" role="radio" aria-checked="{{ v.on }}"><span class="ph"><img src="{{ v.img }}" alt=""><sc-if value="{{ v.on }}"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></sc-if></span><span>{{ v.name }}</span></button></sc-for>
+</div>
+<div class="rowc" style="margin-top: calc(30px * var(--vs))"><span class="rt"><span class="t-15m">익명으로 투표</span><span class="t-13 c-gray">선택은 상대에게 공개되지 않아요</span></span><button class="tgl {{ anonCls }}" onClick="{{ togAnon }}" role="switch" aria-checked="{{ anon }}" aria-label="익명으로 투표"></button></div>
+</div>
+<div class="foot"><button class="btn" onClick="{{ go.voteMatch }}">투표하기</button></div>
+</section>
+</sc-if>
+
+<!-- 04 매칭 -->
+<sc-if value="{{ s.voteMatch }}">
+<section class="scr">
+<div class="top"></div>
+<div class="body center">
+<div style="position: relative; display: flex; gap: 6px; animation: pop .45s both"><img class="tilt" src="img/u_ayf.webp" alt="" style="transform: rotate(-5deg)"><img class="tilt" src="{{ vimg }}" alt="" style="transform: rotate(5deg)"><span class="heartbadge"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0112 7a4.6 4.6 0 018 2.8C20 15.8 12 21 12 21z"></path></svg></span></div>
+<h1 class="t-title" style="margin-top: calc(40px * var(--vs))">{{ vname }}님과<br>매칭됐어요</h1>
+<p class="sub t-15l">서로에게 호감을 투표했어요</p>
+</div>
+<div class="foot"><button class="btn pink" onClick="{{ connectNow }}">지금 연결하기</button><button class="link t-15m" onClick="{{ openReport }}">리포트 확인하기</button></div>
+</section>
+</sc-if>
+
+<!-- 06 데이트 코스 -->
+<sc-if value="{{ s.course }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span class="ttl" style="display: flex; flex-direction: column"><span class="t-17m c-ink">{{ pn.name }}님과의 첫 데이트</span><span class="t-13 c-gray">11월 21일 토요일 · D-1</span></span></div>
+<div class="body">
+<div style="text-align: center; margin-top: 8px"><span class="wchip"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"></path></svg>WINK의 데이트 코스</span></div>
+<h1 class="t-title" style="margin-top: calc(14px * var(--vs))">{{ pn.name }}님과의<br>데이트 코스가 도착했어요</h1>
+<div class="tk">
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: flex"><img class="av" src="img/u_ayf.webp" alt="" style="width: 24px; height: 24px"><img class="av" src="{{ pn.img }}" alt="" style="width: 24px; height: 24px; margin-left: -6px"></span><span class="t-15m">나 × {{ pn.name }}</span><span class="t-13" style="margin-left: auto; color: #A2A8B0">장소 3곳</span></div>
+<p class="t-13" style="margin-top: calc(16px * var(--vs)); color: #A2A8B0">11월 21일 토요일</p>
+<p style="margin-top: 2px; font-size: clamp(34px, 10.3vw, 41.5px); line-height: 1.2; font-weight: 300">16:00 – 20:00</p>
+<div style="display: flex; align-items: center; gap: 12px; background: #2C2C2E; border-radius: 14px; padding: 10px 14px; margin-top: calc(14px * var(--vs))"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #A2A8B0">만나는 곳</span><span class="t-15m">망원역 2번 출구</span></span></div>
+<div class="perf"></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))"><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #A2A8B0">16:00</span><span class="t-15m">레코드숍</span></span><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #E6F56A">17:00</span><span class="t-15m">한강 노을</span></span><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #A2A8B0">18:30</span><span class="t-15m">비스트로</span></span></div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; margin: 26px 0 10px"><span class="t-17m">이 코스의 재료</span><span class="t-13r c-gray2">겹친 취향 3개</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div class="rowc"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span><span class="rt"><span class="t-15m">{{ pn.artist }} · {{ pn.song }}</span><span class="t-13 c-gray">GUESS WHO에서 {{ pn.name }}님이 고른 노래</span></span></div>
+<div class="rowc"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.6A8 8 0 1121 12z"></path></svg></span><span class="rt"><span class="t-15m">“해 질 때 걷는 걸 좋아해요”</span><span class="t-13 c-gray">10분 통화 · {{ pn.name }}님 03:12</span></span></div>
+<div class="rowc"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.5"></circle><path d="M21 16l-5-5-8 8"></path></svg></span><span class="rt"><span class="t-15m">필름 카메라</span><span class="t-13 c-gray">내 어필 · {{ pn.name }}님이 관심 보낸 사진</span></span></div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; margin: 26px 0 10px"><span class="t-17m">추천 코스</span><span class="t-13r c-gray2">도보 18분</span></div>
+<div class="card" style="padding: 14px 18px">
+<div class="tl">
+<div class="pt"><span class="t-13 c-gray">16:00</span><span class="t-15m">망원동 레코드숍 ‘오후의 판’</span><span class="t-13 c-gray">서로의 노래를 LP로 같이 찾아봐요</span></div>
+<div class="pt"><span class="t-13 c-gray">17:00</span><span class="t-15m">망원한강공원</span><span class="t-13 c-gray">해 지는 강변을 따라 함께 걸어요</span></div>
+<div class="mission"><span class="t-13 c-pink">윙맨 미션 · 17:15</span><span class="t-15m">해 지는 순간, 서로를 한 장씩 찍어주기</span></div>
+<div class="pt"><span class="t-13 c-gray">18:30</span><span class="t-15m">합정 골목 비스트로</span><span class="t-13 c-gray">파스타와 와인으로 하루를 마무리해요</span></div>
+</div>
+</div>
+<p class="t-17m" style="margin: 28px 0 6px">드레스 코드</p>
+<p class="t-15" style="margin: 0 0 12px; color: #32353D">드레스 코드를 맞춰 입고, 서로를 발견해보세요.<br>두 분의 윙크를 맞대면 데이트가 시작돼요.</p>
+<div class="coral"><p class="t-21" style="font-weight: 500">망원 노을 코랄</p><p class="t-13r" style="margin-top: 8px">코스 중에서 노을 산책 중의 하늘에서 가져왔어요.<br>오늘 방문할 레코드숍의 분위기와도 잘 어울려요.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px" role="radiogroup" aria-label="드레스 코드">
+<sc-for list="{{ dress }}" as="d" hint-placeholder-count="3"><button class="rowc" onClick="{{ d.pick }}" role="radio" aria-checked="{{ d.on }}"><span class="rt"><span class="t-15m">{{ d.title }}</span><span class="t-13 c-gray">{{ d.sub }}</span></span><sc-if value="{{ d.on }}"><span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></sc-if><sc-if value="{{ d.radio }}"><span class="radio"></span></sc-if><sc-if value="{{ d.pen }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4z"></path></svg></sc-if></button></sc-for>
+</div>
+<div class="rowc" style="margin-top: calc(24px * var(--vs))"><img class="av" src="{{ pn.img }}" alt="" style="width: 34px; height: 34px"><span class="rt"><span class="t-15m">{{ pn.name }}님도 같은 코스를 받았어요</span><span class="t-13 c-gray">둘 다 좋다고 하면 코스가 확정돼요</span></span><span class="wchip" style="padding: 4px 8px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>확인함</span></div>
+<div style="margin-top: calc(22px * var(--vs)); display: flex; flex-direction: column; gap: 4px">
+<button class="btn pink" onClick="{{ confirmCourse }}">이 코스로 할게요</button>
+<button class="link t-15m" onClick="{{ openEdit }}">코스 수정 요청하기</button>
+</div>
+</div>
+</section>
+</sc-if>
+
+<!-- 05 기록 -->
+<sc-if value="{{ s.records }}">
+<section class="scr">
+<div class="top" style="height: 72px"><h1 class="t-tab">기록</h1><button class="back" aria-label="기록 검색"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button></div>
+<div class="body tabbed">
+<div class="sglow"><i class="s1"></i><i class="s2"></i><i class="s3"></i><button class="season" onClick="{{ openReport }}"><span class="t-13" style="display: block; color: #8E949C">이번 시즌</span><span style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px"><span class="t-21">11월 18일 – 11월 24일</span><span class="wchip t-15m" style="padding: 6px 12px; border-radius: 16px; font-size: 15px; font-weight: 500">진행 중</span></span>
+<span class="segs"><div class="done"></div><div class="done"></div><div class="done"></div><div class="cur"></div><div></div><div></div><div></div></span>
+<span class="segl"><span class="done">1일차</span><span class="done">2일차</span><span class="done">3일차</span><span class="done">4일차</span><span>5일차</span><span>6일차</span><span>7일차</span></span>
+</button></div>
+<p class="t-17" style="margin: 30px 0 12px; font-weight: 450">지난 시즌 <span style="color: #8E949C">2</span></p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><div class="mos"><img src="img/p3.webp" alt=""><img src="img/p5.webp" alt=""><img src="img/p4.webp" alt=""><img src="img/p10.webp" alt=""><img src="img/p15.webp" alt=""><img src="img/p9.webp" alt=""></div><p class="t-15m" style="margin-top: 10px">10월 21일 – 10월 27일</p><p class="t-13" style="margin-top: 2px; color: #8E949C">종료 · 매칭 1</p></div>
+<div><div class="mos"><img src="img/p11.webp" alt=""><img src="img/p4.webp" alt=""><img src="img/p3.webp" alt=""><img src="img/p16.webp" alt=""><img src="img/p17.webp" alt=""><img src="img/p6.webp" alt=""></div><p class="t-15m" style="margin-top: 10px">9월 9일 – 9월 15일</p><p class="t-13" style="margin-top: 2px; color: #8E949C">종료</p></div>
+</div>
+</div>
+</section>
+</sc-if>
+
+<!-- 05 리포트 -->
+<sc-if value="{{ s.report }}">
+<section class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span class="ttl" style="display: flex; flex-direction: column"><span class="t-17m c-ink">11월 18일 – 11월 21일</span><span class="t-13 c-gray">4일차 진행 중</span></span></div>
+<div class="rtabs" role="tablist"><button class="{{ rt.yeon }}" onClick="{{ rtYeon }}" role="tab">연프 리포트</button><button class="{{ rt.date }}" onClick="{{ rtDate }}" role="tab" style="position: relative">데이트 리포트<span class="newdot"></span></button></div>
+<sc-if value="{{ rt.isYeon }}">
+<div class="body" style="padding-top: calc(40px * var(--vs))">
+<p class="t-13 c-gray" style="text-align: center">3일 동안 쌓인 나의 연프 기록</p>
+<h1 class="t-title" style="margin-top: 0">대화를 여는<br>분위기 메이커</h1>
+<div class="stats rstats"><div><span class="t-21">7회</span><span class="t-13r c-gray">설렘 반응</span></div><div><span class="t-21">12개</span><span class="t-13r c-gray">먼저 건넨 질문</span></div><div><span class="t-21">5회</span><span class="t-13r c-gray">윙맨 개입</span></div></div>
+<p class="lab t-13" style="margin-top: calc(41px * var(--vs)); margin-bottom: 4px">내가 잘했던 점</p>
+<div class="card" style="padding: 4px 18px">
+<div class="t-15" style="display: flex; gap: 10px; align-items: center; min-height: 52px; border-bottom: 1px solid #F3F4F6"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF54A9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>처음 만난 자리에서 먼저 질문을 던졌어요</div>
+<div class="t-15" style="display: flex; gap: 10px; align-items: center; min-height: 52px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF54A9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>상대의 이야기에 공감하며 리액션했어요</div>
+</div>
+<p class="lab t-13" style="margin-top: calc(41px * var(--vs)); margin-bottom: 4px">상대를 설레게 한 나의 말</p>
+<div class="card" style="padding: 4px 18px">
+<div style="padding: 14px 0; border-bottom: 1px solid #F3F4F6; display: flex; flex-direction: column; gap: 4px"><p class="t-17l">“그 사진 찍을 때 무슨 노래 듣고 있었어요?”</p><span class="t-13 c-pink">강현님 · 2일차 와인바 르블랑</span></div>
+<div style="padding: 14px 0; display: flex; flex-direction: column; gap: 4px"><p class="t-17l">“내일도 그 이야기 이어서 해줘요”</p><span class="t-13 c-pink">강현님 · 3일차 성수역 앞</span></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ rt.isDate }}">
+<div class="body">
+<div class="ddays" role="tablist" aria-label="데이트 일차"><sc-for list="{{ ddays }}" as="d" hint-placeholder-count="3"><button class="{{ d.cls }}" onClick="{{ d.pick }}" disabled="{{ d.dis }}" role="tab" aria-selected="{{ d.on }}"><small>DAY</small>{{ d.n }}</button></sc-for></div>
+<h1 class="t-title" style="margin-top: calc(30px * var(--vs)); white-space: pre-line">{{ dr.title }}</h1>
+<div style="display: flex; justify-content: space-between; margin: 28px 0 10px"><span class="t-13 c-gray">데이팅 코스</span><span class="t-13r c-gray2">{{ dr.route }}</span></div>
+<div class="card" style="padding: 14px 18px">
+<div class="tl">
+<div class="pt"><span class="t-13l c-gray" style="font-size: 14.5px">{{ dr.t1 }}</span><span class="t-15m">{{ dr.p1 }}</span><span class="t-13 c-gray2">{{ dr.d1 }}</span></div>
+<div class="pt pk" style="padding-bottom: 0"><div class="alert" style="margin: 0 0 12px"><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span class="t-13l c-pink">{{ dr.al }}</span><span class="t-15m">{{ dr.ah }}</span><span class="t-13 c-gray2" style="white-space: pre-line">{{ dr.ad }}</span></span><img src="img/wink-char.webp" alt="" aria-hidden="true" style="width: 26px; height: auto; align-self: flex-start"></div></div>
+<div class="pt"><span class="t-13l c-gray" style="font-size: 14.5px">{{ dr.t2 }}</span><span class="t-15m">{{ dr.p2 }}</span><span class="t-13 c-gray2">{{ dr.d2 }}</span></div>
+</div>
+</div>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<!-- 02 프로필 (내 정보) -->
+<sc-if value="{{ s.me }}">
+<section class="scr">
+<div class="top" style="height: 72px"><h1 class="t-tab">프로필</h1><button class="back" onClick="{{ editProfile }}" aria-label="프로필 편집"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4z"></path></svg></button></div>
+<div class="body tabbed">
+<div style="display: flex; align-items: center; gap: 14px; margin-top: 6px"><img src="img/u_ayf.webp" alt="내 사진" style="width: 64px; height: 64px; border-radius: 18px; object-fit: cover"><span style="display: flex; flex-direction: column; gap: 2px"><span class="t-21">{{ nickShow }}, 29</span><span class="t-15 c-gray">{{ jobShow }}</span></span></div>
+<p class="lab t-13l" style="margin-top: calc(26px * var(--vs))">만남 성향</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ myStyles }}" as="t" hint-placeholder-count="3"><span class="tag t-15m" style="border-radius: 12px; height: 40px">{{ t.label }}</span></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: calc(22px * var(--vs))">
+<button class="rowc" onClick="{{ go.voice }}"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4zM14 6l3 3"></path></svg></span><span class="rt"><span class="t-15m">윙맨 · {{ vc.desc }}</span><span class="t-13 c-gray">{{ wingSub }}</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+<button class="rowc" onClick="{{ wcRestart }}"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"></path></svg></span><span class="rt"><span class="t-15m">이상형 키워드 #다정함</span><span class="t-13 c-gray">{{ kwSub }}</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+</div>
+</section>
+</sc-if>
+
+<!-- 하단 탭바 -->
+<sc-if value="{{ showTabs }}">
+<nav class="tabbar {{ tabDark }}" aria-label="메인 메뉴">
+<button class="tab {{ tabs.explore }}" onClick="{{ tab.explore }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>탐색</button>
+<button class="tab {{ tabs.group }}" onClick="{{ tab.group }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18.5 14.8c1.7.9 2.8 2.7 3 5.2"></path></svg>3:3 그룹</button>
+<button class="tab {{ tabs.records }}" onClick="{{ tab.records }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="3"></rect><path d="M4 16V6a3 3 0 013-3h10M11 15l2-2 2 2 2-3"></path></svg>기록</button>
+<button class="tab {{ tabs.me }}" onClick="{{ tab.me }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"></path></svg>프로필</button>
+</nav>
+</sc-if>
+
+<!-- 피드 상세 오버레이 -->
+<sc-if value="{{ det.open }}">
+<div class="ov {{ det.ovCls }}">
+<button class="dim" onClick="{{ closeDetail }}" aria-label="닫기"></button>
+<div class="dcard">
+<button class="dphoto" onClick="{{ det.next }}" aria-label="다음 사진"><img src="{{ det.img }}" alt="{{ det.name }}의 사진"><span class="time">오후 4:05</span></button>
+<button class="xbtn" onClick="{{ closeDetail }}" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<div class="ddots"><div class="dots" style="margin-top: 0"><sc-for list="{{ det.dots }}" as="d" hint-placeholder-count="2"><span class="dot {{ d.cls }}" style="background: {{ d.bg }}"></span></sc-for></div></div>
+<div class="dinfo"><img class="av" src="{{ det.av }}" alt="" style="width: 32px; height: 32px"><span style="flex: 1; display: flex; flex-direction: column"><span class="t-15m" style="font-weight: 550">{{ det.name }}</span><sc-if value="{{ det.hasCap }}"><span class="t-13 c-gray">{{ det.cap }}</span></sc-if></span><button class="link t-13" onClick="{{ det.like }}" aria-pressed="{{ det.liked }}" aria-label="좋아요" style="display: flex; align-items: center; gap: 4px; color: {{ det.likeColor }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="{{ det.likeFill }}" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0112 7a4.6 4.6 0 018 2.8C20 15.8 12 21 12 21z"></path></svg><sc-if value="{{ det.showLikes }}">{{ det.likes }}</sc-if></button></div>
+<sc-if value="{{ det.canTalk }}"><div class="compose dcompose"><input placeholder="이 사진으로 말 걸기" value="{{ talkText }}" onChange="{{ onTalk }}" onKeyDown="{{ talkKey }}" aria-label="이 사진으로 말 걸기"><button class="send {{ talkCls }}" onClick="{{ sendTalk }}" aria-label="보내기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div></sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- 사진 선택 시트 -->
+<sc-if value="{{ pk.open }}">
+<div class="ov">
+<button class="dim" onClick="{{ closePicker }}" aria-label="닫기"></button>
+<div class="sheet" style="padding-bottom: 0">
+<div class="handle"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px">
+<button class="circ" onClick="{{ closePicker }}" style="background: #F3F4F6" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<span style="text-align: center; display: flex; flex-direction: column"><span class="t-17m">최근 항목</span><span class="t-13 c-gray">{{ pk.count }}장 선택됨</span></span>
+<button class="circ" onClick="{{ postPicked }}" disabled="{{ pk.none }}" style="background: {{ pk.okBg }}; color: #fff" aria-label="올리기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></button>
+</div>
+<div class="pgrid"><sc-for list="{{ pk.items }}" as="g" hint-placeholder-count="12"><button class="pitem {{ g.cls }}" onClick="{{ g.tog }}" aria-pressed="{{ g.on }}" aria-label="사진 {{ g.i }}"><img src="{{ g.img }}" alt=""><span class="sel">{{ g.num }}</span></button></sc-for></div>
+<div style="height: max(20px, env(safe-area-inset-bottom))"></div>
+</div>
+</div>
+</sc-if>
+
+<!-- 코스 수정 시트 -->
+<sc-if value="{{ ce.open }}">
+<div class="ov">
+<button class="dim" onClick="{{ closeEdit }}" aria-label="닫기"></button>
+<div class="sheet">
+<div class="handle"></div>
+<h2 class="t-21" style="margin-top: 6px">코스를 어떻게 바꿔볼까요?</h2>
+<p class="t-13 c-gray" style="margin-top: 4px">고른 내용으로 윙맨이 다시 짜서 {{ pn.name }}님께도 보내드려요</p>
+<p class="lab t-13" style="margin-top: calc(22px * var(--vs))">무드</p>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ ce.moods }}" as="m" hint-placeholder-count="3"><button class="chip {{ m.cls }}" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}">{{ m.label }}</button></sc-for></div>
+<p class="lab t-13" style="margin-top: calc(22px * var(--vs))">바꾸고 싶은 부분</p>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ ce.parts }}" as="m" hint-placeholder-count="4"><button class="chip {{ m.cls }}" onClick="{{ m.tog }}" aria-pressed="{{ m.on }}" style="border-radius: 20px">{{ m.label }}</button></sc-for></div>
+<p class="lab t-13" style="margin-top: calc(22px * var(--vs))">어떻게 바꿀까요?</p>
+<textarea placeholder="예) 저녁은 조금 일찍 먹고 싶어요" value="{{ editText }}" onChange="{{ onEditText }}" aria-label="바꾸고 싶은 내용" style="width: 100%; height: 76px; border-radius: 14px; border: 0; background: #F3F4F6; padding: 12px 14px; resize: none; outline: none; font-size: 15px; line-height: 22px; font-weight: 400"></textarea>
+<button class="btn pink" style="margin-top: calc(20px * var(--vs))" onClick="{{ submitEdit }}">이대로 다시 짜기</button>
+</div>
+</div>
+</sc-if>
+</div>
+</template>
+<script>(function(){
+var root=document.getElementById('root');
+var tpl=document.getElementById('tpl').content;
+var H=[],KC=0,pending=false,comp=null;
+var RAW=/^\{\{\s*([^}]+?)\s*\}\}$/;
+function get(path,scope){
+  path=path.trim();
+  if(path==='true')return true; if(path==='false')return false;
+  if(/^-?\d/.test(path))return Number(path);
+  var parts=path.split('.'),v;
+  for(var i=0;i<scope.length;i++){var sc=scope[i];if(sc&&typeof sc==='object'&&(parts[0] in sc)){v=sc;break}}
+  if(v===undefined)return undefined;
+  for(var j=0;j<parts.length;j++){if(v==null)return undefined;v=v[parts[j]]}
+  return v;
+}
+function interp(str,scope){return str.replace(/\{\{\s*([^}]+?)\s*\}\}/g,function(m,p){var v=get(p,scope);return v==null?'':String(v)})}
+function build(node,scope,out){
+  var kids=node.childNodes;
+  for(var i=0;i<kids.length;i++){
+    var n=kids[i];
+    if(n.nodeType===3){out.push(document.createTextNode(n.nodeValue.indexOf('{{')>=0?interp(n.nodeValue,scope):n.nodeValue));continue}
+    if(n.nodeType!==1)continue;
+    var tag=n.localName;
+    if(tag==='sc-if'){
+      var m=n.getAttribute('value').match(RAW);
+      if(m&&get(m[1],scope)){
+        var sub=[];build(n,scope,sub);
+        if(!n.__k)n.__k='k'+(++KC);
+        for(var s=0;s<sub.length;s++){if(sub[s].nodeType===1&&!sub[s].hasAttribute('data-k'))sub[s].setAttribute('data-k',n.__k)}
+        Array.prototype.push.apply(out,sub);
+      }
+      continue;
+    }
+    if(tag==='sc-for'){
+      var lm=n.getAttribute('list').match(RAW),list=(lm&&get(lm[1],scope))||[],as=n.getAttribute('as');
+      for(var k=0;k<list.length;k++){var o={$index:k};o[as]=list[k];build(n,[o].concat(scope),out)}
+      continue;
+    }
+    var el=document.createElementNS(n.namespaceURI,tag);
+    var at=n.attributes;
+    for(var a=0;a<at.length;a++){
+      var name=at[a].name,val=at[a].value;
+      if(name.indexOf('hint-')===0)continue;
+      var rm=val.match(RAW);
+      if(name.slice(0,2)==='on'){
+        var fn=rm&&get(rm[1],scope);
+        if(typeof fn==='function'){el.setAttribute('data-'+name,String(H.push(fn)-1))}
+        continue;
+      }
+      if(rm){
+        var v=get(rm[1],scope);
+        if(typeof v==='boolean'&&name.indexOf('aria-')===0){el.setAttribute(name,String(v));continue}
+        if(v===false||v==null)continue;
+        if(v===true){el.setAttribute(name,'');continue}
+        v=String(v);
+        if(tag==='textarea'&&name==='value'){el.textContent=v;continue}
+        el.setAttribute(name,v);continue;
+      }
+      if(tag==='textarea'&&name==='value'){el.textContent=interp(val,scope);continue}
+      el.setAttribute(name,val.indexOf('{{')>=0?interp(val,scope):val);
+    }
+    var ch=[];build(n,scope,ch);
+    for(var c=0;c<ch.length;c++)el.appendChild(ch[c]);
+    out.push(el);
+  }
+}
+function morph(a,b){
+  var i,at;
+  for(i=a.attributes.length-1;i>=0;i--){at=a.attributes[i];if(!b.hasAttribute(at.name))a.removeAttribute(at.name)}
+  for(i=0;i<b.attributes.length;i++){at=b.attributes[i];if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value)}
+  if(a.tagName==='INPUT'){var nv=b.getAttribute('value')||'';if(a.value!==nv)a.value=nv;return}
+  if(a.tagName==='TEXTAREA'){var tv=b.textContent;if(a.value!==tv)a.value=tv;return}
+  var ak=Array.prototype.slice.call(a.childNodes),bk=Array.prototype.slice.call(b.childNodes);
+  for(i=0;i<bk.length;i++){
+    var x=ak[i],y=bk[i];
+    if(!x){a.appendChild(y);continue}
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&x.getAttribute('data-k')!==y.getAttribute('data-k'))){a.replaceChild(y,x);continue}
+    if(x.nodeType===3){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+    if(x.nodeType===1)morph(x,y);
+  }
+  for(i=bk.length;i<ak.length;i++)a.removeChild(ak[i]);
+}
+function render(){
+  pending=false;H=[];
+  var vals=comp.renderVals(),out=[];
+  build(tpl,[vals],out);
+  var nr=document.createElement('div');nr.id='root';
+  for(var i=0;i<out.length;i++)nr.appendChild(out[i]);
+  morph(root,nr);
+}
+function schedule(){if(!pending){pending=true;Promise.resolve().then(render)}}
+window.DCLogic=function(props){this.props=props||{};this.state={}};
+DCLogic.prototype.setState=function(o){var u=typeof o==='function'?o(this.state):o;for(var k in u)this.state[k]=u[k];if(comp)schedule()};
+DCLogic.prototype.forceUpdate=function(){schedule()};
+function fire(e,name){
+  var t=e.target;if(!t||!t.closest)return;
+  var el=t.closest('[data-'+name+']');
+  if(!el||!root.contains(el)||el.disabled)return;
+  var fn=H[+el.getAttribute('data-'+name)];
+  if(fn)fn({target:e.target,currentTarget:el,key:e.key,isComposing:e.isComposing,nativeEvent:e,preventDefault:function(){e.preventDefault()},stopPropagation:function(){e.stopPropagation()}});
+}
+root.addEventListener('click',function(e){fire(e,'onclick')});
+root.addEventListener('input',function(e){fire(e,'onchange')});
+root.addEventListener('keydown',function(e){fire(e,'onkeydown')});
+window.__mount=function(C){comp=new C({});render();if(comp.componentDidMount)comp.componentDidMount()};
+})();
+</script>
+<script>{
+
+const FN={"d12d82614cfc562ec55e457817175422": "p0.webp", "a1b5051e5792329b64d6d9dae3a8fed6": "p1.webp", "94e52eacaca31b0b87da6a21375aa5ea": "p2.webp", "6e87db032d16c1e73476adc0bf80c4f0": "p3.webp", "45d761e8122c122651e444442bb8db79": "p4.webp", "1fb798b313bd0388891a5a3bf1e47af3": "p5.webp", "28c7b59ae574a052803f3835af1e3fe7": "p6.webp", "131aab41a537894ca99850e860aebdd1": "p7.webp", "c4f3e50f828d91b6858ece97e5185ae1": "p8.webp", "09add82541fb305d995a5b8b4781d393": "p9.webp", "73272fdc6e298be8318599613d69a1a2": "p10.webp", "9dd1d67b652fa11ef73f9f281ea90efa": "p11.webp", "da21415b131be8c4660ad3566e9a8790": "p12.webp", "b896e3be230c36b8febab88c47a41c79": "p13.webp", "401b7f3b948211fc3c3a85a1e17ca424": "p14.webp", "59364345a1630c065b98301321ca8ea6": "p15.webp", "d338899b26f148369bc9e9bdcaccf119": "p16.webp", "7c55d6f1b767f387f8b5855ea849b9f1": "p17.webp", "0faae43e2162a34420a92c2faf95c70d": "p18.webp", "3ba4d0971352d1fda802bdd0431694e5": "p23.webp", "dc9b9359cde75122c33c9430dad829be": "p24.webp", "2997defdd98a6ab3eabc8341ad5d8e9b": "p25.webp", "25813aa3b4f651ab429aaab053e57f60": "p26.webp", "4c77916cadeb4764a316aabe6af53373": "p27.webp", "a00934f7471b30d5542edef757ce0e4c": "p28.webp", "11ca792398fea021267c721d1dd8f690": "p29.webp", "38cb52e679e2b07c80349a9c3e577097": "wink-char.webp", "bf1e57dc38a35abcdc0c9d52c52ae5a3": "wink-calm.webp", "b88fe2a1c870779402601005d8264a00": "wink-soft.webp", "25b44aaf8d2c42bda88633b416d5b440": "wink-witty.webp", "462ecd363ef29e266089898f70c2b87e": "wink-logo.webp", "f4279c62385f81207c51a3bc46728b60": "PretendardVariable.woff2"};const B = (id) => 'img/' + FN[id];
+const IMG = {
+  p0: B('d12d82614cfc562ec55e457817175422'), p1: B('a1b5051e5792329b64d6d9dae3a8fed6'), p2: B('94e52eacaca31b0b87da6a21375aa5ea'),
+  p3: B('6e87db032d16c1e73476adc0bf80c4f0'), p4: B('45d761e8122c122651e444442bb8db79'), p5: B('1fb798b313bd0388891a5a3bf1e47af3'),
+  p6: B('28c7b59ae574a052803f3835af1e3fe7'), p7: B('131aab41a537894ca99850e860aebdd1'), p8: B('c4f3e50f828d91b6858ece97e5185ae1'),
+  p9: B('09add82541fb305d995a5b8b4781d393'), p10: B('73272fdc6e298be8318599613d69a1a2'), p11: B('9dd1d67b652fa11ef73f9f281ea90efa'),
+  p12: B('da21415b131be8c4660ad3566e9a8790'), p13: B('b896e3be230c36b8febab88c47a41c79'), p14: B('401b7f3b948211fc3c3a85a1e17ca424'),
+  p15: B('59364345a1630c065b98301321ca8ea6'), p16: B('d338899b26f148369bc9e9bdcaccf119'), p17: B('7c55d6f1b767f387f8b5855ea849b9f1'),
+  p18: B('0faae43e2162a34420a92c2faf95c70d'), p24: B('dc9b9359cde75122c33c9430dad829be'), p25: B('2997defdd98a6ab3eabc8341ad5d8e9b'),
+  p26: B('25813aa3b4f651ab429aaab053e57f60'), p27: B('4c77916cadeb4764a316aabe6af53373'), p28: B('a00934f7471b30d5542edef757ce0e4c'),
+  p29: B('11ca792398fea021267c721d1dd8f690'),
+  ayf: 'img/u_ayf.webp', ayb: 'img/u_ayb.webp', ayb2: 'img/u_ayb2.webp', khf: 'img/u_khf.webp', khb: 'img/u_khb.webp',
+  mjf: 'img/u_mjf.webp', mjb: 'img/u_mjb.webp', sjf: 'img/u_sjf.webp', sjb: 'img/u_sjb.webp', p19: 'img/p19.webp',
+  calm: B('bf1e57dc38a35abcdc0c9d52c52ae5a3'), soft: B('b88fe2a1c870779402601005d8264a00'), witty: B('25b44aaf8d2c42bda88633b416d5b440')
+};
+const SCREENS = ['splash','nick','photos','best','bestDetail','wc','wcResult','style','meggi','wingIntro','wingSearch','wingDone','voice','ready','explore','profileDetail','group','secret','feed','chat','gw1','gw2','gwQ','gwWait','gwGuess','gwAnswer','gwPick','gwAccept','gwConnect','gwCall','gwEnd','gwDone','vote','voteMatch','course','records','report','me'];
+const TAB_OF = { explore: 'explore', group: 'group', feed: 'group', records: 'records', me: 'me' };
+const BESTS = [
+  { k: 'job', label: '직업', icon: 1 }, { k: 'pay', label: '연봉', icon: 2 },
+  { k: 'face', label: '얼굴', icon: 3 }, { k: 'love', label: '연애 기간', icon: 4 },
+  { k: 'edu', label: '학력', icon: 5 }, { k: 'tall', label: '키', icon: 6 }
+];
+const STYLES = ['즉흥적인 만남', '빨리 친해지는 편', '장난스러운 대화', '예상 못 한 상황', '분위기 메이커', '특별한 역할'];
+const VOICES = [
+  { k: 'calm', label: '시원시원한', desc: '시원시원한' },
+  { k: 'soft', label: '부드러운', desc: '부드럽고 세심한' },
+  { k: 'witty', label: '재치 있는', desc: '재치 있는' }
+];
+/* 지도 위 얼굴: 원본에 프로필이 있는 재윤 · 민재만 열림 */
+const PEOPLE = [
+  { id: 'a', face: 'p9', body: 'p2', x: 49, y: 31, r: -6 },
+  { id: 'jy', name: '재윤', age: 26, dist: '1.9km · 마포구', tags: ['농구', 'ESTP', '키 185cm'], face: 'p6', body: 'p7', imgs: ['p6', 'p7', 'p25'], x: 78, y: 35, r: 5, rec: true },
+  { id: 'b', face: 'p24', body: 'p25', x: 20, y: 39, r: -4 },
+  { id: 'mj', name: '민재', age: 28, dist: '0.9km · 마포구', tags: ['보드게임', 'ENFJ', '연세대'], face: 'p8', body: 'p14', imgs: ['p8', 'p14', 'p26'], x: 81, y: 50, r: 4 },
+  { id: 'c', face: 'p15', body: 'p26', x: 17, y: 56, r: 6 },
+  { id: 'd', face: 'p17', body: 'p28', x: 43, y: 64, r: -5 },
+  { id: 'e', face: 'p10', body: 'p27', x: 72, y: 62, r: 3 }
+];
+/* 주인공: 아영(여) — 상대 성별(남) 기준으로 게임·투표·대화 대상 설정 */
+const ME = { name: '아영', face: 'ayf', body: 'ayb' };
+const GUYS = { 강현: 'khf', 민준: 'mjf', 서진: 'sjf' };
+const GUY_NAMES = ['강현', '민준', '서진'];
+const SONGS = [
+  { id: 'jn1', title: '주저하는 연인들을 위해', artist: '잔나비', cover: 'c1' },
+  { id: 'jn2', title: '뜨거운 여름밤은 가고 남은 건 볼품없지만', artist: '잔나비', cover: 'c2' },
+  { id: 'lauv', title: 'Paris in the Rain', artist: 'Lauv', cover: 'c3' },
+  { id: 'sg', title: 'Tik Tak Tok', artist: '실리카겔', cover: 'c4' }
+];
+const ROUNDS = [
+  { song: 'jn1', owner: '강현', quote: '최애 밴드' },
+  { song: 'lauv', owner: '서진', quote: '비 오는 날 퇴근길에 듣기 좋아요' },
+  { song: 'sg', owner: '민준', quote: '묵직한 노래 들어야 일이 잘됨' }
+];
+const SONG_OF = { 강현: 'jn1', 서진: 'lauv', 민준: 'sg' };
+const GALLERY = ['ayb2', 'ayf', 'p13', 'p3', 'ayb', 'p23', 'p5', 'p11'];
+const REPLIES = ['앗 그 사진 보셨구나! 반가워요', '다음 모임 때 더 얘기해요 :)'];
+const DREPORT = {
+  1: { title: '어색함이 풀린\n첫 만남', route: '어니언 › 한강공원', t1: '19:00', p1: '성수 카페 어니언', d1: '자기소개와 첫인상 나누기', al: '정적 감지 · 19:24', ah: '윙맨이 고개를 갸웃했어요', ad: '20초 넘게 아무도 말하지 않았어요.\n주말 이야기를 꺼내 보라고 알려줬어요.', t2: '20:10', p2: '뚝섬 한강공원', d2: '다 같이 산책하며 사진 찍기' },
+  3: { title: '마음이 기울기\n시작한 밤', route: '하루 › 사운드 › 앞', t1: '18:30', p1: '성수 이자카야 하루', d1: 'GUESS WHO? 결과 공개', al: '설렘 감지 · 18:52', ah: '윙맨이 두 번 깜빡였어요', ad: '강현님이 내가 쓴 답을 맞히고 웃으며\n하이파이브했어요.', t2: '20:00', p2: '성수 LP바 사운드', d2: '좋아하는 노래 한 곡씩 신청' }
+};
+/* 그룹 피드: DAY별로 그날 올린 사진 (리소스 없으면 빈 프레임) */
+const DAY_POSTS = {
+  4: [
+    { id: 'kh4', name: '강현', av: 'khf', m: true, imgs: ['khf'], isNew: true },
+    { id: 'he4', name: '하은', av: 'p3', imgs: ['p3'], isNew: true, cap: '한강 노을 보고 왔어요', likes: 6 },
+    { id: 'sa4', name: '수아', av: 'p5', imgs: ['p5'] },
+    { id: 'mj4', name: '민준', av: 'mjf', m: true, imgs: ['mjf'] },
+    { id: 'sj4', name: '서진', av: 'sjf', m: true, imgs: ['sjf'] },
+    { id: 'ay4', name: '아영', av: 'ayf', imgs: ['ayf'], mine: true }
+  ],
+  3: [
+    { id: 'kh3', name: '강현', av: 'khf', m: true, imgs: ['khb'] },
+    { id: 'sa3', name: '수아', av: 'p5', imgs: ['p11'] },
+    { id: 'mj3', name: '민준', av: 'mjf', m: true, imgs: ['mjb'] },
+    { id: 'sj3', name: '서진', av: 'sjf', m: true, imgs: ['sjb'] },
+    { id: 'ay3', name: '아영', av: 'ayf', imgs: ['ayb', 'ayb2'], mine: true },
+    { id: 'he3', name: '하은', av: 'p3', imgs: [null] }
+  ],
+  2: [
+    { id: 'he2', name: '하은', av: 'p3', imgs: ['p13'] },
+    { id: 'sj2', name: '서진', av: 'sjf', m: true, imgs: ['p23'] },
+    { id: 'kh2', name: '강현', av: 'khf', m: true, imgs: [null] },
+    { id: 'sa2', name: '수아', av: 'p5', imgs: [null] },
+    { id: 'mj2', name: '민준', av: 'mjf', m: true, imgs: [null] },
+    { id: 'ay2', name: '아영', av: 'ayf', imgs: [null], mine: true }
+  ],
+  1: [
+    { id: 'kh1', name: '강현', av: 'khf', m: true, imgs: [null] },
+    { id: 'he1', name: '하은', av: 'p3', imgs: [null] },
+    { id: 'sa1', name: '수아', av: 'p5', imgs: [null] },
+    { id: 'mj1', name: '민준', av: 'mjf', m: true, imgs: [null] },
+    { id: 'sj1', name: '서진', av: 'sjf', m: true, imgs: [null] },
+    { id: 'ay1', name: '아영', av: 'ayf', imgs: [null], mine: true }
+  ]
+};
+const cloneDays = () => { const o = {}; Object.keys(DAY_POSTS).forEach((d) => { o[d] = DAY_POSTS[d].map((p) => Object.assign({}, p)); }); return o; };
+
+function initState() {
+  return {
+    screen: 'splash', hist: [],
+    nick: '', photos: { face: false, body: false, extras: [], seq: 0 },
+    best: null, job: '변호사', company: '법무법인 태평',
+    wcPick: null, wcFinal: null, wcDone: false,
+    styles: [], meggi: false, wingConnected: false, wingFound: false, voice: 'soft', playing: false,
+    mode: 'face', pstat: {}, interest: 2, heartOn: false, cur: 'jy', photoIdx: 0, groupMatched: false, groupEntered: false,
+    day: 4, dayPosts: cloneDays(), likedPosts: {}, detail: null, detailIdx: 0, talkText: '',
+    chatWith: null, chatAv: null, msgs: [], chatText: '', typing: false, replyN: 0,
+    picker: false, picked: [],
+    songQ: '', song: null, reason: '', waitN: 3, guessR: 0, guesses: [], guessPick: null, target: null,
+    callLeft: 600, callSpent: 0, vote: '강현', anon: true, partner: '강현', courseArrived: true,
+    dress: 'point', editOpen: false, mood: 1, parts: ['time'], editText: '',
+    rtab: 'yeon', dday: 1
+  };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = initState();
+    this.timers = [];
+  }
+  componentDidMount() { window.__wink = this; this.later(1600, () => { if (this.state.screen === 'splash') this.go('nick'); }); }
+  componentWillUnmount() { this.clearAll(); }
+  later(ms, fn) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
+  clearAll() { this.timers.forEach((t) => clearTimeout(t)); this.timers = []; if (this.iv) { clearInterval(this.iv); this.iv = null; } }
+  enter(name) {
+    if (name === 'wingSearch') { this.setState({ wingFound: false }); this.later(2300, () => this.setState({ wingFound: true })); }
+    if (name === 'wingDone') this.setState({ wingConnected: true });
+    if (name === 'wc') this.setState({ wcPick: null });
+    if (name === 'gwWait') {
+      this.setState({ waitN: 3 });
+      [700, 1400, 2100].forEach((ms, i) => this.later(ms, () => this.setState({ waitN: 4 + i })));
+    }
+    if (name === 'gwGuess') this.setState({ guessR: 0, guesses: [], guessPick: null });
+    if (name === 'gwAccept') this.later(2400, () => { if (this.state.screen === 'gwAccept') this.go('gwConnect', true); });
+    if (name === 'gwConnect') this.later(2200, () => { if (this.state.screen === 'gwConnect') this.go('gwCall', true); });
+    if (name === 'gwCall') {
+      this.setState({ callLeft: 600 });
+      if (this.iv) clearInterval(this.iv);
+      this.iv = setInterval(() => {
+        const left = this.state.callLeft - 1;
+        if (left <= 0) this.endCall(); else this.setState({ callLeft: left });
+      }, 1000);
+    }
+  }
+  go(name, replace) {
+    const st = this.state;
+    if (st.screen === name) return;
+    const hist = replace ? st.hist : st.hist.concat(st.screen);
+    this.setState({ screen: name, hist: hist });
+    this.enter(name);
+  }
+  tabTo(name) {
+    let target = name;
+    if (name === 'group' && this.state.groupEntered) target = 'feed';
+    this.setState({ screen: target, hist: [] });
+  }
+  back() {
+    const h = this.state.hist.slice();
+    const prev = h.pop();
+    if (!prev) return;
+    if (this.state.screen === 'gwCall' && this.iv) { clearInterval(this.iv); this.iv = null; }
+    this.setState({ screen: prev === 'splash' ? 'nick' : prev, hist: h });
+  }
+  endCall() {
+    if (this.iv) { clearInterval(this.iv); this.iv = null; }
+    this.setState({ callSpent: 600 - this.state.callLeft });
+    this.go('gwEnd', true);
+  }
+  fmt(sec) { const m = Math.floor(sec / 60), s = sec % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+  wcChoose(side) {
+    if (this.state.wcPick) return;
+    this.setState({ wcPick: side, wcFinal: side === 'a' ? 'p24' : 'p17' });
+    this.later(650, () => { this.setState({ wcDone: true }); this.go('wcResult'); });
+  }
+  curPosts() { return this.state.dayPosts[this.state.day] || []; }
+  like(id, stay) {
+    const st = this.state;
+    const already = st.pstat[id] === 'liked';
+    const interest = already ? st.interest : st.interest + 1;
+    this.setState({ pstat: Object.assign({}, st.pstat, { [id]: 'liked' }), interest: interest, heartOn: true, groupMatched: st.groupMatched || interest >= 3 });
+    if (!stay) this.back();
+    this.later(1300, () => this.setState({ heartOn: false }));
+  }
+  dragOut(id) { this.setState({ pstat: Object.assign({}, this.state.pstat, { [id]: 'gone' }) }); }
+  pass(id) {
+    this.setState({ pstat: Object.assign({}, this.state.pstat, { [id]: 'passed' }) });
+    this.back();
+    this.later(1300, () => this.setState({ pstat: Object.assign({}, this.state.pstat, { [id]: 'gone' }) }));
+  }
+  sendTalk() {
+    const st = this.state;
+    const text = st.talkText.trim();
+    if (!text || st.detail == null) return;
+    const post = this.curPosts().find((p) => p.id === st.detail);
+    const photo = post.imgs[st.detailIdx % post.imgs.length];
+    const sameChat = st.chatWith === post.name;
+    const msgs = (sameChat ? st.msgs : []).concat([{ photo: photo }, { me: true, text: text }]);
+    this.setState({ chatWith: post.name, chatAv: post.av, msgs: msgs, talkText: '', detail: null, replyN: sameChat ? st.replyN : 0 });
+    this.go('chat');
+    this.autoReply();
+  }
+  sendChat() {
+    const t = this.state.chatText.trim();
+    if (!t) return;
+    this.setState({ msgs: this.state.msgs.concat({ me: true, text: t }), chatText: '' });
+    this.autoReply();
+  }
+  autoReply() {
+    if (this.state.replyN >= REPLIES.length) return;
+    this.later(500, () => this.setState({ typing: true }));
+    this.later(1500, () => {
+      const n = this.state.replyN;
+      if (n >= REPLIES.length) { this.setState({ typing: false }); return; }
+      this.setState({ typing: false, replyN: n + 1, msgs: this.state.msgs.concat({ text: REPLIES[n] }) });
+    });
+  }
+  postPicked() {
+    const st = this.state;
+    if (!st.picked.length) return;
+    const post = { id: 'me' + Date.now(), name: (st.nick.trim() || ME.name), av: ME.face, imgs: st.picked.slice(), isNew: true, mine: true };
+    const dp = Object.assign({}, st.dayPosts, { 4: [post].concat(st.dayPosts[4]) });
+    this.setState({ dayPosts: dp, day: 4, picker: false, picked: [] });
+  }
+
+  renderVals() {
+    const st = this.state;
+    const self = this;
+    const s = {}; const go = {};
+    SCREENS.forEach((n) => { s[n] = st.screen === n; go[n] = () => self.go(n); });
+    const tab = { explore: () => self.tabTo('explore'), group: () => self.tabTo('group'), records: () => self.tabTo('records'), me: () => self.tabTo('me') };
+    const curTab = TAB_OF[st.screen];
+    const tabs = { explore: '', group: '', records: '', me: '' };
+    if (curTab) tabs[curTab] = 'on';
+    const dark = st.meggi;
+
+    const nickLen = st.nick.trim().length;
+    const nickOk = nickLen >= 2 && nickLen <= 10;
+    const ph = st.photos;
+    const tog = (k) => () => self.setState({ photos: Object.assign({}, st.photos, { [k]: !st.photos[k] }) });
+    const bests = BESTS.map((b) => ({ label: b.label, on: st.best === b.k, cls: st.best === b.k ? 'on' : '', pick: () => self.setState({ best: b.k }),
+      i1: b.icon === 1, i2: b.icon === 2, i3: b.icon === 3, i4: b.icon === 4, i5: b.icon === 5, i6: b.icon === 6 }));
+    const wcSide = (side) => ({ cls: st.wcPick ? (st.wcPick === side ? 'on' : 'off') : '', pick: () => self.wcChoose(side) });
+    const styles = STYLES.map((l) => { const on = st.styles.indexOf(l) >= 0; return { label: l, on: on, cls: on ? 'on' : '',
+      tog: () => self.setState({ styles: on ? st.styles.filter((x) => x !== l) : st.styles.concat(l) }) }; });
+    const vSel = VOICES.find((v) => v.k === st.voice);
+    const vc = { img: IMG[st.voice], label: vSel.label, desc: vSel.desc, wcls: st.playing ? 'go' : '' };
+    const voices = VOICES.map((v) => ({ label: v.label, img: IMG[v.k], on: v.k === st.voice, cls: v.k === st.voice ? 'on' : '', pick: () => self.setState({ voice: v.k }) }));
+
+    const people = PEOPLE.filter((p) => st.pstat[p.id] !== 'gone').map((p) => {
+      const stt = st.pstat[p.id];
+      return { id: p.id, name: p.name || '', x: p.x, y: p.y, r: p.r, face: IMG[p.face], body: IMG[p.body], fd: Math.round((p.x + p.y) * 3.2),
+        label: p.name ? p.name + ' 프로필 보기 · 끌어서 관심 또는 내보내기' : '프로필 사진 · 끌어서 관심 또는 내보내기',
+        cls: stt === 'liked' ? 'liked' : (stt === 'passed' ? 'passed' : ''), passed: stt === 'passed',
+        open: () => { if (!p.name) return; self.setState({ cur: p.id, photoIdx: st.mode === 'face' ? 0 : 1 }); self.go('profileDetail'); } };
+    });
+    const cp = PEOPLE.find((p) => p.id === st.cur) || PEOPLE[1];
+    const n = cp.imgs.length;
+    const pd = { name: cp.name, age: cp.age, dist: cp.dist, rec: !!cp.rec, img: IMG[cp.imgs[st.photoIdx % n]],
+      tags: cp.tags.map((t) => ({ v: t })), dots: cp.imgs.map((x, i) => ({ cls: i === st.photoIdx % n ? 'on' : '' })),
+      next: () => self.setState({ photoIdx: st.photoIdx + 1 }), like: () => self.like(cp.id), pass: () => self.pass(cp.id) };
+
+    const grp = { none: !st.groupMatched, matched: st.groupMatched };
+    const days = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ n: d, dis: d > 4, on: d === st.day, cls: d === st.day ? 'on' : '', pick: () => self.setState({ day: d }) }));
+    const curPosts = st.dayPosts[st.day] || [];
+    const posts = curPosts.map((p) => ({ name: p.name, img: p.imgs[0] ? IMG[p.imgs[0]] : '', hasImg: !!p.imgs[0], blank: !p.imgs[0], pcls: p.imgs[0] ? '' : 'blankpost', av: IMG[p.av], isNew: !!p.isNew, multi: p.imgs.length > 1, cnt: p.imgs.length,
+      open: () => { if (p.imgs[0]) self.setState({ detail: p.id, detailIdx: 0, talkText: '' }); } }));
+    const dp = curPosts.find((p) => p.id === st.detail);
+    const det = { open: !!dp };
+    if (dp) {
+      const liked = !!st.likedPosts[dp.id];
+      const k = st.detailIdx % dp.imgs.length;
+      const likes = (dp.likes || 0) + (liked ? 1 : 0);
+      Object.assign(det, { ovCls: dark ? 'dark-ov' : '', img: dp.imgs[k] ? IMG[dp.imgs[k]] : '', name: dp.name, av: IMG[dp.av], cap: dp.cap || '', hasCap: !!dp.cap,
+        dots: dp.imgs.map((x, i) => ({ cls: i === k ? 'on' : '', bg: i === k ? '#fff' : 'rgba(255,255,255,.5)' })),
+        next: () => self.setState({ detailIdx: st.detailIdx + 1 }), liked: liked, likes: likes, showLikes: likes > 0,
+        likeColor: liked ? '#FF54A9' : '#8E949C', likeFill: liked ? '#FF54A9' : 'none', canTalk: !!dp.m && !dp.mine,
+        like: () => self.setState({ likedPosts: Object.assign({}, st.likedPosts, { [dp.id]: !liked }) }) });
+    }
+    const chat = { name: st.chatWith || '', av: IMG[st.chatAv || 'p3'], typing: st.typing,
+      msgs: st.msgs.map((m) => ({ isPhoto: !!m.photo, isText: !m.photo, img: m.photo ? IMG[m.photo] : '', text: m.text || '', cls: m.me ? 'me' : 'them' })) };
+    const pk = { open: st.picker, count: st.picked.length, none: st.picked.length === 0, okBg: st.picked.length ? '#FF54A9' : '#E5E7EB',
+      items: GALLERY.map((g, i) => { const j = st.picked.indexOf(g); return { img: IMG[g], i: i + 1, on: j >= 0, cls: j >= 0 ? 'on' : '', num: j >= 0 ? j + 1 : '',
+        tog: () => self.setState({ picked: j >= 0 ? st.picked.filter((x) => x !== g) : st.picked.concat(g) }) }; }) };
+
+    const q = st.songQ.trim().toLowerCase();
+    const results = q ? SONGS.filter((x) => (x.title + ' ' + x.artist).toLowerCase().indexOf(q) >= 0) : [];
+    const song = SONGS.find((x) => x.id === st.song);
+    const gq = { hasSong: !!song, noSong: !song, song: song || SONGS[0], hasResults: results.length > 0,
+      results: results.map((r) => Object.assign({}, r, { pick: () => self.setState({ song: r.id, songQ: '' }) })), no: !(song && st.reason.trim()) };
+    const order = ['p0', 'p3', 'p10', 'p4', 'p5', 'p8'];
+    const waitAvs = order.map((o, i) => ({ img: IMG[o], on: i < st.waitN, off: i >= st.waitN }));
+    const rd = ROUNDS[Math.min(st.guessR, 2)];
+    const gsong = SONGS.find((x) => x.id === rd.song);
+    const gg = { n: Math.min(st.guessR, 2) + 1, song: gsong, quote: rd.quote,
+      opts: GUY_NAMES.map((nm) => ({ name: nm, img: IMG[GUYS[nm]], cls: st.guessPick === nm ? 'on' : '',
+        pick: () => {
+          if (self.state.guessPick) return;
+          self.setState({ guessPick: nm });
+          self.later(550, () => {
+            const g2 = self.state.guesses.concat(nm);
+            if (self.state.guessR >= 2) { self.setState({ guesses: g2, guessPick: null }); self.go('gwAnswer', true); }
+            else self.setState({ guesses: g2, guessR: self.state.guessR + 1, guessPick: null });
+          });
+        } })) };
+    let myScore = 0;
+    const answers = ROUNDS.map((r, i) => { const ok = st.guesses[i] === r.owner; if (ok) myScore++;
+      return { title: SONGS.find((x) => x.id === r.song).title, owner: r.owner, img: IMG[GUYS[r.owner]], label: ok ? '정답' : '오답', cls: ok ? '' : 'no' }; });
+    const rk = [{ name: '하은', score: 2 }, { name: '나', score: myScore, me: true }, { name: '수아', score: 1 }].sort((a, b) => b.score - a.score || (a.me ? -1 : 0));
+    const ranks = rk.map((r, i) => ({ n: i + 1, name: r.name, score: r.score, color: r.me ? '#FF54A9' : '#1B1D23' }));
+    const pickList = GUY_NAMES.map((nm) => ({ name: nm, img: IMG[GUYS[nm]], song: SONGS.find((x) => x.id === SONG_OF[nm]).title,
+      on: st.target === nm, off: st.target !== nm, cls: st.target === nm ? 'on' : '', pick: () => self.setState({ target: nm }) }));
+    const tgName = st.target || '강현';
+    const tg = { name: tgName, img: IMG[GUYS[tgName]] };
+    const spent = st.callSpent;
+    const callSpent = spent >= 60 ? Math.floor(spent / 60) + '분' + (spent % 60 ? ' ' + (spent % 60) + '초' : '') : spent + '초';
+
+    const voteList = GUY_NAMES.map((nm) => ({ name: nm, img: IMG[GUYS[nm]], on: st.vote === nm, cls: st.vote === nm ? 'on' : '', pick: () => self.setState({ vote: nm }) }));
+    const pSong = SONGS.find((x) => x.id === SONG_OF[st.partner]);
+    const pn = { name: st.partner, img: IMG[GUYS[st.partner]], song: pSong.title, artist: pSong.artist };
+    const DRESS = [{ k: 'point', title: '포인트 하나만', sub: '머플러나 가방처럼 작게' }, { k: 'main', title: '메인 컬러로', sub: '니트나 셔츠로 과감하게' }, { k: 'custom', title: '직접 입력하기', sub: '원하는 스타일을 직접 적어요' }];
+    const dress = DRESS.map((d) => ({ title: d.title, sub: d.sub, on: st.dress === d.k, radio: st.dress !== d.k && d.k !== 'custom', pen: st.dress !== d.k && d.k === 'custom', pick: () => self.setState({ dress: d.k }) }));
+    const ce = { open: st.editOpen,
+      moods: ['이대로 하기', '더 잔잔하게', '더 설레게'].map((l, i) => ({ label: l, on: st.mood === i, cls: st.mood === i ? 'on' : '', pick: () => self.setState({ mood: i }) })),
+      parts: [['time', '시간'], ['place', '만나는 곳'], ['content', '콘텐츠'], ['dress', '드레스코드']].map((p) => { const on = st.parts.indexOf(p[0]) >= 0;
+        return { label: p[1], on: on, cls: on ? 'out' : '', tog: () => self.setState({ parts: on ? st.parts.filter((x) => x !== p[0]) : st.parts.concat(p[0]) }) }; }) };
+
+    const rt = { yeon: st.rtab === 'yeon' ? 'on' : '', date: st.rtab === 'date' ? 'on' : '', isYeon: st.rtab === 'yeon', isDate: st.rtab === 'date' };
+    const ddays = [1, 2, 3].map((d) => ({ n: d, dis: d === 2, on: st.dday === d, cls: st.dday === d ? 'on' : '', pick: () => self.setState({ dday: d }) }));
+    const dr = DREPORT[st.dday] || DREPORT[1];
+    const myStyles = (st.styles.length ? st.styles : ['즉흥적인 만남', '분위기 메이커', '장난스러운 대화']).map((l) => ({ label: l }));
+
+    return {
+      s: s, go: go, tab: tab, tabs: tabs, showTabs: !!curTab && !det.open, tabDark: (st.screen === 'feed' && dark) ? 'dark' : '',
+      back: () => self.back(), themeCls: dark ? 'dark' : '',
+      nick: st.nick, nickOk: nickOk, nickNo: !nickOk, onNick: (e) => self.setState({ nick: e.target.value.slice(0, 10) }),
+      ph: { face: ph.face, noFace: !ph.face, body: ph.body, noBody: !ph.body, no: !(ph.face && ph.body), canAdd: ph.extras.length < 5,
+        extras: ph.extras.map((x, i) => ({ n: i + 1, hasImg: !!x.img, blank: !x.img, img: x.img ? IMG[x.img] : '', cls: x.img ? '' : 'blank',
+          del: () => self.setState({ photos: Object.assign({}, self.state.photos, { extras: self.state.photos.extras.filter((y) => y.id !== x.id) }) }) })) },
+      addExtra: () => { const P = self.state.photos; if (P.extras.length >= 5) return;
+        const img = P.extras.some((y) => y.img) ? null : 'ayb2';
+        self.setState({ photos: Object.assign({}, P, { seq: P.seq + 1, extras: P.extras.concat({ id: P.seq + 1, img: img }) }) }); },
+      togFace: tog('face'), togBody: tog('body'),
+      bests: bests, bestNo: !st.best, bestNext: () => self.go(st.best === 'job' ? 'bestDetail' : 'wc'),
+      job: st.job, company: st.company, onJob: (e) => self.setState({ job: e.target.value }), onCompany: (e) => self.setState({ company: e.target.value }),
+      wc: { a: wcSide('a'), b: wcSide('b') }, wcSkip: () => self.go('wcResult'), wcImg: IMG[st.wcFinal || 'p5'],
+      wcRestart: () => { self.setState({ wcPick: null }); self.go('wc'); },
+      kwDone: true, kwSub: st.wcDone ? '다정한 집순이' : '내 이상형을 찾아보세요',
+      styles: styles, styleNo: st.styles.length === 0,
+      beMeggi: () => { self.setState({ meggi: true }); self.go('wingIntro'); },
+      notMeggi: () => { self.setState({ meggi: false }); self.go('wingIntro'); },
+      wingSearching: !st.wingFound, wingFound: st.wingFound, wingOn: st.wingConnected,
+      wingSub: st.wingConnected ? '연결됨 · W-0412' : '아직 윙맨이 없어요',
+      vc: vc, voices: voices, playVoice: () => { self.setState({ playing: true }); self.later(1800, () => self.setState({ playing: false })); },
+      people: people, interest: st.interest, heartCls: st.heartOn ? 'on' : '',
+      modeFace: st.mode === 'face' ? 'on' : '', modeBody: st.mode === 'body' ? 'on' : '',
+      flipCls: st.mode === 'body' ? 'flipped' : '', setFace: () => self.setState({ mode: 'face' }), setBody: () => self.setState({ mode: 'body' }), pd: pd,
+      grp: grp, enterGroup: () => { self.setState({ groupEntered: true }); self.go(st.meggi ? 'secret' : 'feed'); },
+      days: days, posts: posts, det: det, closeDetail: () => self.setState({ detail: null }),
+      courseArrived: st.courseArrived, showCourse: st.day === 4,
+      talkText: st.talkText, onTalk: (e) => self.setState({ talkText: e.target.value }), talkCls: st.talkText.trim() ? 'on' : '',
+      talkKey: (e) => { if (e.key === 'Enter' && !(e.isComposing || (e.nativeEvent && e.nativeEvent.isComposing))) self.sendTalk(); }, sendTalk: () => self.sendTalk(),
+      chat: chat, chatText: st.chatText, onChatText: (e) => self.setState({ chatText: e.target.value }), chatSendCls: st.chatText.trim() ? 'on' : '',
+      chatKey: (e) => { if (e.key === 'Enter' && !(e.isComposing || (e.nativeEvent && e.nativeEvent.isComposing))) self.sendChat(); }, sendChat: () => self.sendChat(),
+      pk: pk, openPicker: () => self.setState({ picker: true, picked: [] }), closePicker: () => self.setState({ picker: false }), postPicked: () => self.postPicked(),
+      songQ: st.songQ, onSongQ: (e) => self.setState({ songQ: e.target.value }), clearSong: () => self.setState({ song: null }),
+      reason: st.reason, onReason: (e) => self.setState({ reason: e.target.value }), gq: gq,
+      waitN: st.waitN, waitAvs: waitAvs, waiting: st.waitN < 6, waitDone: st.waitN >= 6,
+      gg: gg, guessBack: () => { if (st.guessR > 0) self.setState({ guessR: st.guessR - 1, guesses: st.guesses.slice(0, -1), guessPick: null }); else self.back(); },
+      answers: answers, ranks: ranks, pickList: pickList, pickNo: !st.target, tg: tg,
+      cancelConnect: () => { self.clearAll(); self.back(); },
+      callTime: self.fmt(st.callLeft), endCall: () => self.endCall(), callSpent: callSpent,
+      resetAll: () => { self.clearAll(); self.setState(initState()); self.later(1600, () => { if (self.state.screen === 'splash') self.go('nick'); }); },
+      voteList: voteList, anon: st.anon, anonCls: st.anon ? 'on' : '', togAnon: () => self.setState({ anon: !st.anon }),
+      vname: st.vote, vimg: IMG[GUYS[st.vote]], pn: pn,
+      connectNow: () => { self.setState({ partner: st.vote, courseArrived: true, groupMatched: true, groupEntered: true, screen: 'course', hist: ['feed'] }); },
+      openReport: () => { if (st.screen === 'voteMatch') self.setState({ partner: st.vote, courseArrived: true, groupMatched: true, groupEntered: true, screen: 'report', hist: ['records'] }); else self.go('report'); },
+      dress: dress,
+      confirmCourse: () => self.setState({ screen: 'feed', hist: [] }),
+      openEdit: () => self.setState({ editOpen: true }), closeEdit: () => self.setState({ editOpen: false }), ce: ce,
+      editText: st.editText, onEditText: (e) => self.setState({ editText: e.target.value }),
+      submitEdit: () => self.setState({ editOpen: false, editText: '' }),
+      rt: rt, rtYeon: () => self.setState({ rtab: 'yeon' }), rtDate: () => self.setState({ rtab: 'date' }), ddays: ddays, dr: dr,
+      nickShow: st.nick.trim() || ME.name, jobShow: st.job || '변호사', myStyles: myStyles,
+      editProfile: () => self.go('nick')
+    };
+  }
+}
+
+window.__mount(Component);
+}</script>
+
+<script>
+/* 탐색 화면: 프로필을 하트로 끌면 관심, 원 밖으로 끌면 내보내기 */
+(function(){
+  var d=null, block=false;
+  function C(r){return [r.left+r.width/2, r.top+r.height/2];}
+  document.addEventListener('pointerdown',function(e){
+    var b=e.target.closest&&e.target.closest('.bub[data-pid]'); if(!b||b.classList.contains('fly')) return;
+    d={b:b,map:b.closest('.map'),id:b.getAttribute('data-pid'),sx:e.clientX,sy:e.clientY,moved:false,pid:e.pointerId,zone:null};
+  });
+  document.addEventListener('pointermove',function(e){
+    if(!d||e.pointerId!==d.pid) return;
+    var dx=e.clientX-d.sx, dy=e.clientY-d.sy;
+    if(!d.moved){ if(Math.hypot(dx,dy)<7) return; d.moved=true; d.b.classList.remove('snap'); d.b.classList.add('drag'); d.map.classList.add('dragging'); try{d.b.setPointerCapture(d.pid);}catch(_){} }
+    e.preventDefault();
+    d.dx=dx; d.dy=dy;
+    d.b.style.transform='translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px)) scale(1.12)';
+    var heart=d.map.querySelector('.heart'), ring=d.map.querySelector('.ring');
+    var bc=C(d.b.getBoundingClientRect()), hr=heart.getBoundingClientRect(), hc=C(hr), rr=ring.getBoundingClientRect(), rc=C(rr);
+    var zone=null;
+    if(Math.hypot(bc[0]-hc[0],bc[1]-hc[1])<hr.width*0.8) zone='like';
+    else if(Math.hypot(bc[0]-rc[0],bc[1]-rc[1])>rr.width/2*0.96) zone='out';
+    d.zone=zone; heart.classList.toggle('drop',zone==='like'); d.b.classList.toggle('out',zone==='out');
+  },{passive:false});
+  function end(e){
+    if(!d||(e&&e.pointerId!==d.pid)) return;
+    var c=d; d=null;
+    if(!c.moved) return;
+    block=true; setTimeout(function(){block=false;},60);
+    var heart=c.map.querySelector('.heart'); heart.classList.remove('drop'); c.map.classList.remove('dragging');
+    c.b.classList.remove('drag');
+    var app=window.__wink;
+    if(c.zone==='like'){
+      var hc=C(heart.getBoundingClientRect()), bc=C(c.b.getBoundingClientRect());
+      c.b.classList.add('snap');
+      c.b.style.transform='translate(calc(-50% + '+(c.dx+hc[0]-bc[0])+'px), calc(-50% + '+(c.dy+hc[1]-bc[1])+'px)) scale(.4)';
+      setTimeout(function(){ c.b.style.transform=''; if(app) app.like(c.id,true); },260);
+    } else if(c.zone==='out'){
+      var k=1.9; c.b.classList.add('fly');
+      c.b.style.transform='translate(calc(-50% + '+(c.dx*k)+'px), calc(-50% + '+(c.dy*k)+'px)) rotate('+(c.dx>0?18:-18)+'deg) scale(.8)';
+      setTimeout(function(){ if(app) app.dragOut(c.id); },380);
+    } else {
+      c.b.classList.add('snap'); c.b.style.transform='';
+      setTimeout(function(){c.b.classList.remove('snap');},340);
+    }
+    c.b.classList.remove('out');
+  }
+  document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
+  document.addEventListener('click',function(e){ if(block){ e.stopPropagation(); e.preventDefault(); } },true);
+  document.addEventListener('dragstart',function(e){ if(e.target.closest&&e.target.closest('.bub')) e.preventDefault(); });
+})();
+</script>
+<script src="bridge.js"></script>
+</body>
+</html>

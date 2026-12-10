@@ -1,0 +1,357 @@
+// WINK 발표 장표 엔진
+// 슬라이드 순서: slides/manifest.json  ->  ["s02-explore.html", ...]
+// 키: → / Space / PageDown 다음, ← / PageUp 이전, ↓/↑ 다음·이전 챕터(플로우), 1~4 탭 이동,
+//     M 모바일 UI 영상/직접하기 전환, G 구간 이동 막대 고정, Home 처음, F 전체화면, H 발표자 표시, R 현재 슬라이드 모션 다시
+(async function () {
+  const stage = document.getElementById('stage');
+  const hud = document.getElementById('hud');
+  const W = 1920, H = 1080;
+  // 확인·캡처용: 주소에 ?static 을 붙이면 전환·모션 없이 바로 최종 화면을 보여준다
+  if (new URLSearchParams(location.search).has('static')) document.documentElement.classList.add('static');
+
+  function fit() {
+    const s = Math.min(innerWidth / W, innerHeight / H);
+    stage.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  }
+  addEventListener('resize', fit); fit();
+
+  // ---- 슬라이드 불러오기 ----
+  // 한 파일로 묶은 장표(WINK-장표.html)는 window.DECK_SLIDES 에 슬라이드가 들어 있다
+  const bundled = window.DECK_SLIDES;
+  const list = bundled ? bundled.map((_, i) => i) : await fetch('slides/manifest.json', { cache: 'no-store' }).then((r) => r.json());
+  for (const file of list) {
+    const html = bundled ? bundled[file] : await fetch(`slides/${file}`, { cache: 'no-store' }).then((r) => r.text());
+    const wrap = document.createElement('div');
+    wrap.innerHTML = html.trim();
+    for (const node of [...wrap.children]) {
+      stage.appendChild(node);
+      // innerHTML로 넣은 <script>는 실행되지 않으므로 새로 만들어 실행한다 (슬라이드 전용 스크립트)
+      node.querySelectorAll('script').forEach((old) => {
+        const s = document.createElement('script');
+        [...old.attributes].forEach((a) => s.setAttribute(a.name, a.value));
+        s.textContent = old.textContent;
+        old.replaceWith(s);
+      });
+    }
+  }
+  const slides = [...stage.querySelectorAll('.slide')];
+  slides.forEach((s) => s.querySelectorAll('[data-esp]').forEach((el) => window.WinkEspPanel(el)));
+
+  // 글꼴이 다 들어온 뒤에 위치를 잰다 (자동 모션 순서, 플로우 점 위치)
+  try { await document.fonts.ready; } catch (e) {}
+  const stageRect = () => stage.getBoundingClientRect();
+  const box = (el) => {  // 1920x1080 무대 좌표로 변환한 위치
+    const r = el.getBoundingClientRect(), sr = stageRect(), k = sr.height / H;
+    return { x: (r.left - sr.left) / k, y: (r.top - sr.top) / k, w: r.width / k, h: r.height / k };
+  };
+
+  // ======================================================================
+  // [플로우] 상단 탭 + 왼쪽 캐러셀(점)을 슬라이드마다 그리지 않고 하나로 띄워 둔다.
+  // 슬라이드에는 .steps(현재 탭 표시)만 있으면 되고, 점 개수·위치는 여기서 자동 계산한다.
+  //  - 같은 탭 안에서 소제목(.lbl)이 같거나 data-chapter가 같은 연속 슬라이드 = 점 하나
+  //  - 현재 점은 소제목 글줄의 세로 가운데에 딱 맞춘다
+  // ======================================================================
+  const TABS = ['프로필 만들기', '탐색하기', '온라인에서 친해지기', '직접 만나기'];
+  const chapters = [];  // { tab, name, slides: [] }
+  slides.forEach((s, i) => {
+    const st = s.querySelector('.steps');
+    if (!st) return;
+    const tab = [...st.children].findIndex((x) => x.classList.contains('on'));
+    const lbl = s.querySelector('.lbl, .lead .sub');
+    const name = s.dataset.chapter || (lbl ? lbl.textContent.trim() : `#${i + 1}`);
+    s.querySelectorAll('.steps, .rail, .rail-now, .rail-dot').forEach((e) => e.remove());
+    s.classList.add('is-flow');
+    let ch = chapters[chapters.length - 1];
+    if (!ch || ch.tab !== tab || ch.name !== name || ch.slides[ch.slides.length - 1] !== i - 1) {
+      ch = { tab, name, slides: [] }; chapters.push(ch);
+    }
+    ch.slides.push(i);
+    // 점 위치 계산용: 소제목 줄 가운데, 왼쪽 글 묶음 아래 끝
+    const anchor = lbl || s.querySelector('.h48, .lead h2');
+    const a = anchor ? box(anchor) : { y: 520, h: 40 };
+    const lineC = lbl ? a.y + a.h / 2 : a.y + 32;
+    const bottom = Math.max(lineC, ...[...s.querySelectorAll('.lbl, .h48, .b24, .lead')].map((e) => { const b = box(e); return b.y + b.h; }));
+    s.__flow = { tab, ch, lineC, bottom };
+  });
+
+  const flow = document.createElement('div');
+  flow.id = 'flow';
+  flow.innerHTML = '<div class="rail"></div><div class="fdots"></div><nav class="steps"></nav>';
+  stage.appendChild(flow);
+  const nav = flow.querySelector('.steps'), dotsEl = flow.querySelector('.fdots');
+  TABS.forEach((t, k) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<b>0${k}</b>  ${t}`;
+    b.addEventListener('click', () => { const c = chapters.find((c) => c.tab === k); if (c) go(c.slides[0]); });
+    nav.appendChild(b);
+  });
+  const bar = document.createElement('i'); bar.className = 'steps-bar'; nav.appendChild(bar);
+  let shownTab = -1;
+
+  function updateFlow(s) {
+    const f = s.__flow;
+    flow.classList.toggle('on', !!f);
+    if (!f) return;
+    // 탭
+    [...nav.children].forEach((b, k) => b.classList && b.classList.toggle('on', k === f.tab));
+    const ob = nav.children[f.tab];
+    bar.style.left = ob.offsetLeft + 'px'; bar.style.width = ob.offsetWidth + 'px';
+    // 캐러셀 점: 이 탭의 챕터들
+    const list = chapters.filter((c) => c.tab === f.tab);
+    const ci = list.indexOf(f.ch);
+    if (shownTab !== f.tab) {
+      dotsEl.innerHTML = '';
+      list.forEach((c) => {
+        const d = document.createElement('button');
+        d.className = 'fdot'; d.dataset.tip = c.name; d.innerHTML = '<i></i>';
+        d.addEventListener('click', () => go(c.slides[0]));
+        dotsEl.appendChild(d);
+      });
+      dotsEl.classList.remove('in'); void dotsEl.offsetWidth; dotsEl.classList.add('in');
+      shownTab = f.tab;
+    }
+    // 위치: 위쪽 점들은 현재 점 바로 위로 40px 간격, 아래쪽 점들은 글 묶음 아래부터
+    const GAP = 40, NEAR = 60;
+    const below = list.length - ci - 1;
+    let start = Math.max(f.bottom + 110, f.lineC + 120);
+    if (start + (below - 1) * GAP > 1040) start = 1040 - (below - 1) * GAP;
+    [...dotsEl.children].forEach((d, j) => {
+      const y = j < ci ? f.lineC - NEAR - (ci - 1 - j) * GAP : j === ci ? f.lineC : start + (j - ci - 1) * GAP;
+      d.style.top = y - 17 + 'px';
+      d.classList.toggle('on', j === ci);
+      d.classList.toggle('done', j < ci);
+    });
+  }
+  function jumpChapter(step) {
+    const f = slides[cur].__flow;
+    if (!f) return false;
+    const c = chapters[chapters.indexOf(f.ch) + step];
+    if (c) go(c.slides[0]);
+    return true;
+  }
+
+  // ======================================================================
+  // [모바일 UI] 실제 프로토타입(proto/, 원본 wink-ui)을 폰 프레임에 띄운다.
+  //  <div class="proto" data-scene="장면이름" style="left:..;top:.."></div>
+  //  영상 모드  : 가상 손가락이 장면 대본대로 눌러 보이며 반복 재생 (proto/bridge.js 의 SCENES)
+  //  직접하기 모드: 장면 첫 화면에서 사람이 직접 누른다
+  //  모드는 모든 폰에 공통 · 폰 아래 버튼 또는 M 키로 전환 · 브라우저에 기억
+  // ======================================================================
+  let mode = localStorage.getItem('wink-mode') === 'live' ? 'live' : 'video';
+  const protos = [...stage.querySelectorAll('.proto')];
+  protos.forEach((el) => {
+    el.setAttribute('data-interactive', '');
+    el.innerHTML = `<div class="pdev"><div class="pscr"><div class="psb"><b>9:41</b><i class="pisl"></i><span class="psig"></span></div>
+      <iframe src="proto/index.html?embed" title="WINK 앱 화면" loading="eager"></iframe><i class="phome"></i></div></div>
+      <div class="pctl" role="group" aria-label="보기 방식"><button data-m="video">영상</button><button data-m="live">직접하기</button><button data-m="reset" aria-label="처음부터">↺</button></div>`;
+    const fr = el.querySelector('iframe');
+    el.__ready = new Promise((res) => {
+      const t = setInterval(() => { try { const w = fr.contentWindow; if (w && w.WinkDirector && w.__wink) { clearInterval(t); res(w.WinkDirector); } } catch (e) {} }, 80);
+    });
+    el.querySelector('.pctl').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m === 'reset') runProto(el); else setMode(b.dataset.m);
+    });
+  });
+  async function runProto(el) {
+    const d = await el.__ready;
+    if (!el.closest('.slide').classList.contains('is-active')) return;
+    el.classList.toggle('is-live', mode === 'live');
+    if (mode === 'live') d.live(el.dataset.scene); else d.play(el.dataset.scene);
+  }
+  async function stopProto(el) { const d = await el.__ready; d.stop(); }
+  function syncModeUI() {
+    document.documentElement.dataset.mode = mode;
+    protos.forEach((el) => el.querySelectorAll('.pctl [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === mode)));
+  }
+  function setMode(m) {
+    mode = m; localStorage.setItem('wink-mode', m); syncModeUI();
+    slides[cur] && slides[cur].querySelectorAll('.proto').forEach(runProto);
+  }
+  syncModeUI();
+
+  // ======================================================================
+  // [구간 이동] 인트로 · 리서치 · WINK 소개 · 서비스 플로우 · 마무리
+  //  화면 위쪽에 마우스를 가져가면 나타나고, G 키로 고정/해제. 누르면 그 구간 첫 장으로.
+  // ======================================================================
+  const SECTIONS = [['인트로', 'i-'], ['리서치', 's1-'], ['WINK 소개', 's2-01'], ['서비스 플로우', 's2-03'], ['마무리', 's3-20']];
+  const secStart = SECTIONS.map(([name, pre]) => ({ name, at: slides.findIndex((s) => (s.dataset.id || '').startsWith(pre)) })).filter((x) => x.at >= 0);
+  const secOf = (i) => { let k = 0; secStart.forEach((x, j) => { if (i >= x.at) k = j; }); return k; };
+  const secnav = document.createElement('nav');
+  secnav.id = 'secnav';
+  secnav.innerHTML = secStart.map((x, j) => `<button data-i="${j}">${x.name}</button>`).join('');
+  secnav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(secStart[+b.dataset.i].at); });
+  stage.appendChild(secnav);
+  const peek = (on) => secnav.classList.toggle('peek', on);
+  stage.addEventListener('mousemove', (e) => { const sr = stageRect(); peek((e.clientY - sr.top) / (sr.height / H) < 110); });
+  stage.addEventListener('mouseleave', () => peek(false));
+  function updateSecnav() { const k = secOf(cur); [...secnav.children].forEach((b, j) => b.classList.toggle('on', j === k)); }
+
+  // ======================================================================
+  // [모션] 자동 등장 모션: data-motion이 없는 글·박스에 읽는 순서대로 시차를 줘서 붙인다.
+  //  글 → fade-up, 박스·이미지·폰 → rise, 형광펜(.mark) → wipe
+  // ======================================================================
+  const SKIP = 'style, script, .rail, .rail-now, .rail-dot, .steps, .glow, .pctl';
+  const isText = (el) => /^(P|H\d|SPAN|SMALL)$/.test(el.tagName) || el.matches('.t-title, .t-center, .lbl, .h48, .b24, .t-msg');
+  function pieces(parent) {
+    const out = [];
+    for (const el of parent.children) {
+      if (el.matches(SKIP) || el.hasAttribute('data-motion')) continue;
+      if (el.querySelector('[data-motion]')) { out.push(...pieces(el)); continue; }
+      const cs = getComputedStyle(el);
+      const transparent = cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.backgroundImage === 'none' && !el.matches('.vid, .esp-cam, .demo-box, .card2, .quote, .mcard');
+      const kids = [...el.children].filter((c) => !c.matches(SKIP));
+      if (transparent && kids.length >= 2 && /flex|grid/.test(cs.display) && !isText(el)) { out.push(...pieces(el)); continue; }
+      out.push(el);
+    }
+    return out;
+  }
+  slides.forEach((s) => {
+    const list = pieces(s).map((el) => ({ el, b: box(el) }));
+    const bg = list.filter((p) => p.el.tagName === 'IMG' && (p.b.w >= 1200 || p.b.x < -20));
+    const marks = list.filter((p) => p.el.matches('.mark'));
+    const rest = list.filter((p) => !bg.includes(p) && !marks.includes(p));
+    const flowSlide = s.classList.contains('is-flow');
+    rest.sort((a, b) => {
+      if (flowSlide) { const la = a.b.x < 860, lb = b.b.x < 860; if (la !== lb) return la ? -1 : 1; if (la) return a.b.y - b.b.y; }
+      const ra = Math.round(a.b.y / 80), rb = Math.round(b.b.y / 80);
+      return ra !== rb ? ra - rb : a.b.x - b.b.x;
+    });
+    bg.forEach((p) => { p.el.dataset.motion = 'fade'; p.el.style.animationDelay = '0s'; p.el.dataset.auto = ''; });
+    rest.forEach((p, i) => {
+      p.el.dataset.motion = isText(p.el) ? 'fade-up' : 'rise';
+      p.el.dataset.auto = '';
+      p.el.style.animationDelay = Math.min(0.12 + i * 0.1, 1.3).toFixed(2) + 's';
+    });
+    marks.forEach((p) => { p.el.dataset.motion = 'wipe'; p.el.style.animationDelay = (0.12 + rest.length * 0.1 + 0.15).toFixed(2) + 's'; });
+  });
+
+  // ---- 이동 ----
+  let cur = -1;
+  function go(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    if (i === cur) return;
+    document.documentElement.classList.toggle('back', i < cur);
+    // 같은 탭 안 이동이면 왼쪽 글이 캐러셀처럼 짧게 넘어간다
+    const pf = slides[cur] && slides[cur].__flow, nf = slides[i].__flow;
+    document.documentElement.classList.toggle('same-tab', !!(pf && nf && pf.tab === nf.tab));
+    const prev = slides[cur];
+    if (prev) leave(prev);
+    cur = i;
+    enter(slides[cur]);
+    updateFlow(slides[cur]);
+    updateSecnav();
+    history.replaceState(null, '', `#${cur + 1}`);
+    hud.querySelector('#hud-page').textContent = `${cur + 1} / ${slides.length} · ${slides[cur].dataset.id || ''}`;
+  }
+  function enter(s) {
+    restartMotion(s);
+    s.classList.add('is-active');
+    // [영상] 슬라이드에 들어오면 처음부터 재생
+    s.querySelectorAll('video[data-video]').forEach((v) => { v.currentTime = 0; v.play().catch(() => {}); });
+    // [esp카메라] 들어오자마자 최신 사진 받기
+    s.querySelectorAll('[data-esp]').forEach((el) => el.__esp && el.__esp.load());
+    s.querySelectorAll('.proto').forEach(runProto);
+    s.dispatchEvent(new CustomEvent('slide:enter'));
+  }
+  function leave(s) {
+    s.classList.remove('is-active');
+    s.querySelectorAll('video[data-video]').forEach((v) => v.pause());
+    s.querySelectorAll('.proto').forEach(stopProto);
+    s.dispatchEvent(new CustomEvent('slide:leave'));
+  }
+  // [모션] 다시 들어올 때마다 처음부터 재생되게 애니메이션을 리셋한다
+  function restartMotion(s) {
+    s.querySelectorAll('[data-motion]').forEach((el) => { el.style.animationName = 'none'; void el.offsetWidth; el.style.animationName = ''; });
+  }
+
+  addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
+    if (vidFull.isOpen()) { vidFull.key(e); return; }
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(cur + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
+    else if (k === 'ArrowDown') { e.preventDefault(); jumpChapter(1); }
+    else if (k === 'ArrowUp') { e.preventDefault(); jumpChapter(-1); }
+    else if (/^[1-4]$/.test(k) && slides[cur].__flow) nav.children[+k - 1].click();
+    else if (k === 'Home') go(0);
+    else if (k === 'End') go(slides.length - 1);
+    else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    else if (k === 'h' || k === 'H') hud.hidden = !hud.hidden;
+    else if (k === 'm' || k === 'M') setMode(mode === 'video' ? 'live' : 'video');
+    else if (k === 'g' || k === 'G') secnav.classList.toggle('pin');
+    else if (k === 'r' || k === 'R') { const s = slides[cur]; s.classList.remove('is-active'); void s.offsetWidth; enter(s); }
+  });
+  stage.addEventListener('click', (e) => {
+    const v = e.target.closest('.vid');
+    if (v) { vidFull.open(v); return; }
+    if (!e.target.closest('a, button, video, [data-interactive]')) go(cur + 1);
+  });
+
+  // ======================================================================
+  // [영상] 전체화면 재생 (Figma [일괄] 어노테이션)
+  // <div class="vid" data-src="media/파일.mp4"><img src="포스터"></div>
+  // 클릭하면 그 자리에서 화면 가득(라운딩 없이) 커지며 재생 · 스페이스/클릭 멈춤·재생 · ESC 닫기(제자리로 줄어듦)
+  // ======================================================================
+  const vidFull = (() => {
+    let wrap = null, video = null, from = null, raf = 0;
+    const rectOf = (el) => {
+      const r = el.getBoundingClientRect(), k = stageRect().height / H;
+      return { l: r.left, t: r.top, w: r.width, h: r.height, rad: (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) * k };
+    };
+    const place = (r) => Object.assign(wrap.style, { left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: r.rad + 'px' });
+    function flash(kind) {
+      const i = wrap.querySelector('.vf-icon'); i.className = 'vf-icon ' + kind;
+      i.style.animation = 'none'; void i.offsetWidth; i.style.animation = '';
+    }
+    function toggle() { if (!video) return; if (video.paused) { video.play().catch(() => {}); flash('play'); } else { video.pause(); flash('pause'); } }
+    function tick() { if (!video) return; const p = video.duration ? video.currentTime / video.duration : 0; wrap.querySelector('.vf-bar i').style.width = p * 100 + '%'; raf = requestAnimationFrame(tick); }
+    function open(el) {
+      if (wrap) return;
+      from = el;
+      const src = el.dataset.src, poster = el.querySelector('img')?.src || '';
+      wrap = document.createElement('div'); wrap.id = 'vid-full';
+      wrap.innerHTML = '<div class="vf-bar"><i></i></div><i class="vf-icon"></i><span class="vf-hint">스페이스 멈춤 · ESC 닫기</span>';
+      video = document.createElement('video');
+      video.src = src || ''; if (poster) video.poster = poster; video.playsInline = true;
+      video.addEventListener('error', () => {
+        if (!wrap || wrap.querySelector('.vid-missing')) return;
+        const note = document.createElement('p'); note.className = 'vid-missing';
+        note.textContent = `영상 파일이 아직 없어요: ${src || '(경로 없음)'}`;
+        wrap.appendChild(note);
+      });
+      video.addEventListener('ended', () => flash('pause'));
+      wrap.prepend(video);
+      wrap.addEventListener('click', toggle);
+      place(rectOf(el));
+      document.body.appendChild(wrap);
+      el.classList.add('vid-hidden');
+      void wrap.offsetWidth;
+      wrap.classList.add('on');
+      place({ l: 0, t: 0, w: innerWidth, h: innerHeight, rad: 0 });
+      if (src) video.play().catch(() => {}); else video.dispatchEvent(new Event('error'));
+      raf = requestAnimationFrame(tick);
+    }
+    function close() {
+      if (!wrap) return;
+      const w = wrap, el = from; wrap = null; cancelAnimationFrame(raf);
+      if (video) video.pause(); video = null;
+      w.classList.remove('on');
+      Object.assign(w.style, (() => { const r = rectOf(el); return { left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: r.rad + 'px' }; })());
+      setTimeout(() => { el.classList.remove('vid-hidden'); w.remove(); }, 520);
+    }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === ' ') { e.preventDefault(); toggle(); }
+    }
+    return { open, close, key, isOpen: () => !!wrap };
+  })();
+
+  // ---- 서버 연결 표시 (HUD) ----
+  const hs = hud.querySelector('#hud-server');
+  const showStatus = () => { hs.textContent = `서버 ${window.WinkLive.base || '(같은 주소)'} · ${window.WinkLive.connected ? '연결됨' : '연결 안 됨'}`; };
+  window.WinkLive.on('status', showStatus); showStatus();
+
+  const start = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(start) ? start - 1 : 0);
+})();
