@@ -282,3 +282,7 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 
 /* 본문 안 형광펜 (글자 아래쪽 분홍) */
 .hlt { background: linear-gradient(transparent 12%, #f8d5e7 12%, #f8d5e7 92%, transparent 92%); }
+
+/* [모션] 말풍선(후기·인터뷰 인용): 살짝 아래에서 올라오며 나타남 */
+.slide.is-active [data-motion="bubble"] { animation: mBubble .7s cubic-bezier(.2, .8, .25, 1) both; }
+@keyframes mBubble { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: none; } }
