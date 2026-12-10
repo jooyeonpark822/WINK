@@ -1480,7 +1480,7 @@ function initState() {
     chatWith: null, chatAv: null, msgs: [], chatText: '', typing: false, replyN: 0,
     picker: false, picked: [],
     songQ: '', song: null, reason: '', waitN: 3, guessR: 0, guesses: [], guessPick: null, target: null,
-    callLeft: 600, callSpent: 0, vote: '강현', anon: true, partner: '강현', courseArrived: true,
+    callLeft: 600, callSpent: 0, vote: '강현', anon: true, partner: '강현', courseArrived: true, noCourse: false,
     dress: 'point', editOpen: false, mood: 1, parts: ['time'], editText: '',
     rtab: 'yeon', dday: 1, ticket: false, mrMeggi: false, reqs: false, reqPick: '강현', pickReq: '강현'
   };
@@ -1731,7 +1731,7 @@ class Component extends DCLogic {
       flipCls: st.mode === 'body' ? 'flipped' : '', setFace: () => self.setState({ mode: 'face' }), setBody: () => self.setState({ mode: 'body' }), pd: pd,
       grp: grp, enterGroup: () => { self.setState({ groupEntered: true }); self.go(st.meggi ? 'secret' : 'feed'); },
       days: days, posts: posts, det: det, closeDetail: () => self.setState({ detail: null }),
-      courseArrived: st.courseArrived, showCourse: st.day === 4 && !st.ticket && !st.reqs && !st.meggiDay4, showReqs: st.day === 4 && st.reqs, IMGkh: IMG.f4khav, IMGsj: IMG.f4sjav, tkMe: IMG.f4heav,
+      courseArrived: st.courseArrived, showCourse: st.day === 4 && !st.ticket && !st.reqs && !st.meggiDay4 && !st.noCourse, showReqs: st.day === 4 && st.reqs, IMGkh: IMG.f4khav, IMGsj: IMG.f4sjav, tkMe: IMG.f4heav,
       reqList: [['서진', 'f4sjav', '아직 10분 대화 전이에요'], ['강현', 'f4khav', '호감 투표에서 서로를 골랐어요'], ['민준', 'f5mjav', '메기 · 1:1 대화를 나눴어요']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.reqPick === n ? 'on' : '', pick: () => self.setState({ reqPick: n }) })),
       pickList2: [['강현', 'f4khav', '한강 노을 산책 코스'], ['민준', 'f5mjav', 'LP 바와 파스타 간술 코스']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.pickReq === n ? 'on' : '', pick: () => self.setState({ pickReq: n }) })),
       reqBtn: st.reqPick + '님에게 데이트 신청하기', pickBtn: st.pickReq + '님의 신청 받기',
