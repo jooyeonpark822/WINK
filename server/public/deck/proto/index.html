@@ -511,12 +511,12 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <h1 class="t-title" style="margin-top: 10px">나를 보여줄<br>사진을 올려주세요</h1>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: calc(34px * var(--vs))">
 <div>
-<sc-if value="{{ ph.face }}"><button class="slot" onClick="{{ togFace }}" aria-label="얼굴 사진 지우기"><img src="img/u_ayf.webp" alt="얼굴 사진"></button></sc-if>
+<sc-if value="{{ ph.face }}"><button class="slot" onClick="{{ togFace }}" aria-label="얼굴 사진 지우기"><img src="img/me25_face.jpg" alt="얼굴 사진"></button></sc-if>
 <sc-if value="{{ ph.noFace }}"><button class="slot empty" onClick="{{ togFace }}" aria-label="얼굴 사진 올리기"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
 <p class="t-15m" style="margin-top: 10px">얼굴 <span class="c-gray" style="font-weight: 300">필수</span></p>
 </div>
 <div>
-<sc-if value="{{ ph.body }}"><button class="slot" onClick="{{ togBody }}" aria-label="전신 사진 지우기"><img src="img/u_ayb.webp" alt="전신 사진"></button></sc-if>
+<sc-if value="{{ ph.body }}"><button class="slot" onClick="{{ togBody }}" aria-label="전신 사진 지우기"><img src="img/me25_body.jpg" alt="전신 사진"></button></sc-if>
 <sc-if value="{{ ph.noBody }}"><button class="slot empty" onClick="{{ togBody }}" aria-label="전신 사진 올리기"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></sc-if>
 <p class="t-15m" style="margin-top: 10px">전신 <span class="c-gray" style="font-weight: 300">필수</span></p>
 </div>
@@ -1392,6 +1392,7 @@ window.__mount=function(C){comp=new C({});render();if(comp.componentDidMount)com
 
 const FN={"d12d82614cfc562ec55e457817175422": "p0.webp", "a1b5051e5792329b64d6d9dae3a8fed6": "p1.webp", "94e52eacaca31b0b87da6a21375aa5ea": "p2.webp", "6e87db032d16c1e73476adc0bf80c4f0": "p3.webp", "45d761e8122c122651e444442bb8db79": "p4.webp", "1fb798b313bd0388891a5a3bf1e47af3": "p5.webp", "28c7b59ae574a052803f3835af1e3fe7": "p6.webp", "131aab41a537894ca99850e860aebdd1": "p7.webp", "c4f3e50f828d91b6858ece97e5185ae1": "p8.webp", "09add82541fb305d995a5b8b4781d393": "p9.webp", "73272fdc6e298be8318599613d69a1a2": "p10.webp", "9dd1d67b652fa11ef73f9f281ea90efa": "p11.webp", "da21415b131be8c4660ad3566e9a8790": "p12.webp", "b896e3be230c36b8febab88c47a41c79": "p13.webp", "401b7f3b948211fc3c3a85a1e17ca424": "p14.webp", "59364345a1630c065b98301321ca8ea6": "p15.webp", "d338899b26f148369bc9e9bdcaccf119": "p16.webp", "7c55d6f1b767f387f8b5855ea849b9f1": "p17.webp", "0faae43e2162a34420a92c2faf95c70d": "p18.webp", "3ba4d0971352d1fda802bdd0431694e5": "p23.webp", "dc9b9359cde75122c33c9430dad829be": "p24.webp", "2997defdd98a6ab3eabc8341ad5d8e9b": "p25.webp", "25813aa3b4f651ab429aaab053e57f60": "p26.webp", "4c77916cadeb4764a316aabe6af53373": "p27.webp", "a00934f7471b30d5542edef757ce0e4c": "p28.webp", "11ca792398fea021267c721d1dd8f690": "p29.webp", "38cb52e679e2b07c80349a9c3e577097": "wink-char.webp", "bf1e57dc38a35abcdc0c9d52c52ae5a3": "wink-calm.webp", "b88fe2a1c870779402601005d8264a00": "wink-soft.webp", "25b44aaf8d2c42bda88633b416d5b440": "wink-witty.webp", "462ecd363ef29e266089898f70c2b87e": "wink-logo.webp", "f4279c62385f81207c51a3bc46728b60": "PretendardVariable.woff2"};const B = (id) => 'img/' + FN[id];
 const IMG = {
+  me25ex: 'img/me25_extra.jpg',
   mf0: 'img/mf0.jpg', mb0: 'img/mb0.jpg', mf1: 'img/mf1.jpg', mb1: 'img/mb1.jpg', mf2: 'img/mf2.jpg', mb2: 'img/mb2.jpg', mf3: 'img/mf3.jpg', mb3: 'img/mb3.jpg', mf4: 'img/mf4.jpg', mb4: 'img/mb4.jpg', mf5: 'img/mf5.jpg', mb5: 'img/mb5.jpg', mf6: 'img/mf6.jpg', mb6: 'img/mb6.jpg',
   al1: 'img/al_1.jpg', al2: 'img/al_2.jpg', al3: 'img/al_3.jpg', al4: 'img/al_4.jpg', al6: 'img/al_6.jpg', al7: 'img/al_7.jpg', al8: 'img/al_8.jpg', al9: 'img/al_9.jpg', al10: 'img/al_10.jpg', al11: 'img/al_11.jpg', al12: 'img/al_12.jpg', al13: 'img/al_13.jpg',
   p0: B('d12d82614cfc562ec55e457817175422'), p1: B('a1b5051e5792329b64d6d9dae3a8fed6'), p2: B('94e52eacaca31b0b87da6a21375aa5ea'),
@@ -1616,8 +1617,12 @@ class Component extends DCLogic {
   postPicked() {
     const st = this.state;
     if (!st.picked.length) return;
-    const post = { id: 'me' + Date.now(), name: (st.nick.trim() || ME.name), av: ME.face, imgs: st.picked.slice(), isNew: true, mine: true };
-    const dp = Object.assign({}, st.dayPosts, { 4: [post].concat(st.dayPosts[4]) });
+    // 내 사진은 한 장(프레임)에 겹쳐 쌓는다: 이미 올린 내 게시물이 있으면 그 위에 새 사진을 얹는다
+    const cur4 = st.dayPosts[4] || [];
+    const mine = cur4.find((p) => p.mine);
+    const post = mine ? Object.assign({}, mine, { imgs: st.picked.concat(mine.imgs.filter((x) => x && st.picked.indexOf(x) < 0)), isNew: true })
+      : { id: 'me' + Date.now(), name: (st.nick.trim() || ME.name), av: ME.face, imgs: st.picked.slice(), isNew: true, mine: true };
+    const dp = Object.assign({}, st.dayPosts, { 4: [post].concat(cur4.filter((p) => p !== mine)) });
     this.setState({ dayPosts: dp, day: 4, picker: false, picked: [] });
   }
 
@@ -1738,7 +1743,7 @@ class Component extends DCLogic {
         extras: ph.extras.map((x, i) => ({ n: i + 1, hasImg: !!x.img, blank: !x.img, img: x.img ? IMG[x.img] : '', cls: x.img ? '' : 'blank',
           del: () => self.setState({ photos: Object.assign({}, self.state.photos, { extras: self.state.photos.extras.filter((y) => y.id !== x.id) }) }) })) },
       addExtra: () => { const P = self.state.photos; if (P.extras.length >= 5) return;
-        const img = P.extras.some((y) => y.img) ? null : 'ayb2';
+        const img = P.extras.some((y) => y.img) ? null : 'me25ex';
         self.setState({ photos: Object.assign({}, P, { seq: P.seq + 1, extras: P.extras.concat({ id: P.seq + 1, img: img }) }) }); },
       togFace: tog('face'), togBody: tog('body'),
       bests: bests, bestNo: !st.best, bestNext: () => self.go(st.best === 'job' ? 'bestDetail' : 'wc'),
