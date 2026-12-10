@@ -309,22 +309,20 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .slide.is-active [data-motion="pop"] { animation: mPop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 @keyframes mPop { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
 
-/* [모션] 강조용 ease-in 후 팡: 앞 40%는 빡센 ease-in으로 모였다가, 나머지는 원래 속도로 터져 나감 */
-.slide.is-active [data-motion="pop-in"] { animation: mPopIn 1.15s both; }
-@keyframes mPopIn {
-  0%   { opacity: 0; scale: .2;  animation-timing-function: cubic-bezier(.75, 0, .95, .35); }
-  45%  { opacity: 1; scale: .55; animation-timing-function: cubic-bezier(.3, 1.5, .5, 1); }
-  100% { opacity: 1; scale: 1; }
-}
+/* [모션] 자연스럽게 나타남: 크기 변화 없이 살짝 흐렸다가 선명해짐 */
+.slide.is-active [data-motion="fade-in"] { animation: mFadeIn .7s ease-out both; }
+@keyframes mFadeIn { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
+
+/* [모션] 빛이 왼쪽→오른쪽으로 퍼짐: transform-origin(왼쪽 시작점)에서 가로로 뻗으며, 앞 30%는 빡센 ease-in 후 퐉 */
 .slide.is-active [data-motion="beam-in"] {
   -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
   -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   will-change: opacity, scale, mask-position;
-  animation: mBeamIn 1.65s both;
+  animation: mBeamIn 1.6s both;
 }
 @keyframes mBeamIn {
-  0%   { opacity: 0;   scale: .12 .3; -webkit-mask-position: 100% 0; mask-position: 100% 0; animation-timing-function: cubic-bezier(.75, 0, .95, .35); }
-  31%  { opacity: .85; scale: .35 .7; -webkit-mask-position: 100% 0; mask-position: 100% 0; animation-timing-function: cubic-bezier(.16, .84, .3, 1); }
-  100% { opacity: 1;   scale: 1 1;    -webkit-mask-position: 0 0;    mask-position: 0 0; }
+  0%   { opacity: 0;  scale: .15 .85; -webkit-mask-position: 100% 0; mask-position: 100% 0; animation-timing-function: cubic-bezier(.75, 0, .95, .35); }
+  30%  { opacity: .8; scale: .32 .92; -webkit-mask-position: 85% 0;  mask-position: 85% 0;  animation-timing-function: cubic-bezier(.16, .84, .3, 1); }
+  100% { opacity: 1;  scale: 1 1;     -webkit-mask-position: 0 0;    mask-position: 0 0; }
 }
 .static [data-motion="beam-in"] { -webkit-mask-image: none; mask-image: none; }
