@@ -136,3 +136,17 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 /* 확인·캡처용 (?static): 전환과 모션을 끈다 */
 .static .slide, .static [data-motion] { transition: none !important; animation: none !important; opacity: 1; }
 .static .slide:not(.is-active) { opacity: 0; }
+/* 섹션 1: '순간' 카드 두 장 (s1-07, s1-08) */
+.mcards { position: absolute; display: flex; gap: 48px; align-items: center; }
+.mcard { position: relative; width: 640px; height: 640px; border-radius: 40px; overflow: hidden; background: linear-gradient(180deg, #fff, rgba(255,255,255,.8)); }
+.mcard p { position: absolute; left: 320px; top: 120px; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; font-size: 40px; font-weight: 600; line-height: 1.4; color: #30343c; }
+.mcard .ic-people { position: absolute; left: 176px; top: 257px; width: 288px; height: 288px; }
+.mcard .ic-spark { position: absolute; left: 170px; top: 247px; width: 300px; height: 300px; }
+.grad-pk { background: linear-gradient(59.55deg, #ff54a9 52.376%, #ffa5d2 59.843%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* 섹션 1: 흰 카드 두 장, 인용 말풍선 */
+.card2 { position: absolute; top: 330px; width: 820px; height: 670px; padding: 48px 64px; background: #fff; border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; gap: 40px; align-items: center; justify-content: center; }
+.card2 > h3 { font-size: 36px; font-weight: 600; line-height: 1.4; text-align: center; white-space: nowrap; }
+.card2 > small { font-size: 18px; line-height: 1.4; color: #9aa0a8; white-space: nowrap; }
+.quote { position: absolute; width: 676px; padding: 40px 48px; display: flex; flex-direction: column; gap: 16px; background: rgba(255,255,255,.85); border-radius: 40px 40px 40px 4px; }
+.quote p { font-size: 32px; font-weight: 500; line-height: 1.4; color: #30343c; }
+.quote small { font-size: 20px; line-height: 1.4; color: #656c76; }
