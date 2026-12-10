@@ -457,6 +457,25 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 .gwgot{margin-top:41px;text-align:center;font-size:16px;line-height:25px;font-weight:600;color:#EC318E}
 [data-scr=gwAnswer] .foot{padding-bottom:46px!important}
 [data-scr=gw1] .foot{padding-bottom:30px!important;gap:8px}[data-scr=gw1] .foot .link{height:54px}
+/* 31 3:3 그룹: 매칭되면 화면이 새로 짜이듯 사진이 하나씩 모여들기 */
+[data-scr=group] .mgrid{position:relative}
+[data-scr=group] .mgrid:before{content:'';position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,84,169,.22),rgba(255,84,169,0));animation:gGlow 1.4s ease-out both;pointer-events:none;z-index:-1}
+[data-scr=group] .mgrid img{animation:gPop .75s cubic-bezier(.2,.9,.3,1.25) both}
+[data-scr=group] .mgrid img:nth-child(1){animation-delay:.05s}[data-scr=group] .mgrid img:nth-child(2){animation-delay:.15s}[data-scr=group] .mgrid img:nth-child(3){animation-delay:.25s}
+[data-scr=group] .mgrid img:nth-child(4){animation-delay:.2s}[data-scr=group] .mgrid img:nth-child(5){animation-delay:.3s}[data-scr=group] .mgrid img:nth-child(6){animation-delay:.4s}
+[data-scr=group] .mgrid~h2{animation:gUp .6s .65s cubic-bezier(.2,.7,.2,1) both}
+[data-scr=group] .mgrid~h2~*,[data-scr=group] .body:has(.mgrid)+.foot{animation:gUp .6s .85s cubic-bezier(.2,.7,.2,1) both}
+@keyframes gPop{from{opacity:0;scale:.4;translate:0 36px;filter:blur(6px)}60%{opacity:1;filter:none}to{opacity:1;scale:1;translate:0 0;filter:none}}
+@keyframes gGlow{0%{opacity:0;scale:.3}40%{opacity:1}100%{opacity:.55;scale:1}}
+@keyframes gUp{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+[data-scr=group] .body:has(.qgrid){cursor:pointer}
+/* 52 데이트 신청/수락 후 피드 하단 토스트 (원본 UI 없음 · 앱 스타일에 맞춤) */
+.wtoast{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 48px);bottom:calc(var(--sab,34px) + 84px);z-index:40;display:flex;align-items:center;gap:10px;padding:12px 18px 12px 14px;border-radius:999px;background:rgba(26,28,34,.94);color:#fff;box-shadow:0 12px 30px rgba(26,28,34,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:wtIn .45s cubic-bezier(.2,.9,.3,1.2) both,wtOut .35s ease-in 2.85s both;pointer-events:none}
+.wtoast .wtic{flex:none;width:24px;height:24px;border-radius:50%;background:#FF54A9;display:flex;align-items:center;justify-content:center}
+.wtoast b{font-size:14px;line-height:21px;font-weight:600;white-space:nowrap}
+[data-scr=feed] .fab{transition:opacity .3s,scale .3s} #root:has(.wtoast) [data-scr=feed] .fab{opacity:0;scale:.8}
+@keyframes wtIn{from{opacity:0;translate:0 24px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
+@keyframes wtOut{to{opacity:0;translate:0 12px}}
 </style>
 </head>
 <body>
@@ -707,7 +726,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <div class="map">
 <img class="bgm" src="img/p23.webp" alt="" aria-hidden="true">
 <div class="ring"></div>
-<sc-for list="{{ people }}" as="p" hint-placeholder-count="7"><button class="bub {{ p.cls }}" data-pid="{{ p.id }}" style="left: {{ p.x }}%; top: {{ p.y }}%; --r: {{ p.r }}deg; --fd: {{ p.fd }}ms" onClick="{{ p.open }}" aria-label="{{ p.label }}"><span class="flip {{ flipCls }}"><img class="ff" src="{{ p.face }}" alt=""><img class="fb" src="{{ p.body }}" alt=""></span><sc-if value="{{ p.passed }}"><span class="lbl">내보내기</span></sc-if></button></sc-for>
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="7"><button class="bub {{ p.cls }}" data-pid="{{ p.id }}" style="left: {{ p.x }}%; top: {{ p.y }}%; --r: {{ p.r }}deg; --s: {{ p.s }}px; --fd: {{ p.fd }}ms" onClick="{{ p.open }}" aria-label="{{ p.label }}"><span class="flip {{ flipCls }}"><img class="ff" src="{{ p.face }}" alt=""><img class="fb" src="{{ p.body }}" alt=""></span><sc-if value="{{ p.passed }}"><span class="lbl">내보내기</span></sc-if></button></sc-for>
 <div class="heart {{ heartCls }}" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0112 7a4.6 4.6 0 018 2.8C20 15.8 12 21 12 21z"></path></svg><span>관심 {{ interest }}</span></div>
 </div>
 <div style="position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; padding: max(14px, var(--sat, env(safe-area-inset-top))) 24px 0; height: calc(max(14px, var(--sat, env(safe-area-inset-top))) + 40px)">
@@ -746,7 +765,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <section data-scr="group" class="scr">
 <div class="top" style="height: 72px"><h1 class="t-tab">3:3 그룹</h1></div>
 <sc-if value="{{ grp.none }}">
-<div class="body tabbed center">
+<div class="body tabbed center" onClick="{{ revealGroup }}">
 <div class="qgrid"><div>?</div><div>?</div><div>?</div><div>?</div><div>?</div><div>?</div></div>
 <h2 class="t-title" style="margin-top: calc(34px * var(--vs))">아직 매칭된<br>그룹이 없어요</h2>
 <p class="sub t-15l">서로 관심을 보낸 사람이 모이면 열려요</p>
@@ -1201,6 +1220,9 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <button class="tab {{ tabs.me }}" onClick="{{ tab.me }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"></path></svg>프로필</button>
 </nav>
 </sc-if>
+<sc-if value="{{ toastOn }}">
+<div class="wtoast" role="status"><span class="wtic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><b class="wtx">{{ tst.t }}</b></div>
+</sc-if>
 <sc-if value="{{ ticketOn }}">
 <div class="tkov"><button class="dim" onClick="{{ closeTicket }}" aria-label="닫기"></button>
 <div class="tktip"><b>데이트 <span style="display: inline; margin: 0; font-size: inherit; line-height: inherit; font-weight: inherit; color: #FF54A9">우선권</span>이 도착했어요</b><span>여기서 원하는 사람에게<br>먼저 데이트를 신청할 수 있어요</span></div>
@@ -1401,13 +1423,13 @@ const VOICES = [
 ];
 /* 지도 위 얼굴: 원본에 프로필이 있는 재윤 · 민재만 열림 */
 const PEOPLE = [
-  { id: 'a', face: 'mf2', body: 'mb2', x: 49, y: 31, r: -6 },
-  { id: 'jy', name: '재윤', age: 26, dist: '1.9km · 마포구', tags: ['농구', 'ESTP', '키 185cm'], face: 'mf3', body: 'mb3', imgs: ['mf3', 'mb3', 'p25'], x: 78, y: 35, r: 5, rec: true },
-  { id: 'b', face: 'mf0', body: 'mb0', x: 20, y: 39, r: -4 },
-  { id: 'mj', name: '민재', age: 28, dist: '0.9km · 마포구', tags: ['보드게임', 'ENFJ', '연세대'], face: 'mf4', body: 'mb4', imgs: ['mf4', 'mb4', 'p26'], x: 81, y: 50, r: 4 },
-  { id: 'c', face: 'mf1', body: 'mb1', x: 17, y: 56, r: 6 },
-  { id: 'd', face: 'mf5', body: 'mb5', x: 43, y: 64, r: -5 },
-  { id: 'e', face: 'mf6', body: 'mb6', x: 72, y: 62, r: 3 }
+  { id: 'a', face: 'mf2', body: 'mb2', x: 48.3, y: 32.4, r: 8, s: 76 },
+  { id: 'jy', name: '재윤', age: 26, dist: '1.9km · 마포구', tags: ['농구', 'ESTP', '키 185cm'], face: 'mf3', body: 'mb3', imgs: ['mf3', 'mb3', 'p25'], x: 75.9, y: 35.7, r: -6, s: 72, rec: true },
+  { id: 'b', face: 'mf0', body: 'mb0', x: 20.1, y: 39.7, r: -7, s: 76 },
+  { id: 'mj', name: '민재', age: 28, dist: '0.9km · 마포구', tags: ['보드게임', 'ENFJ', '연세대'], face: 'mf4', body: 'mb4', imgs: ['mf4', 'mb4', 'p26'], x: 82.3, y: 47.6, r: 5, s: 78 },
+  { id: 'c', face: 'mf1', body: 'mb1', x: 18.2, y: 53.1, r: -5, s: 74 },
+  { id: 'd', face: 'mf5', body: 'mb5', x: 42.3, y: 61.6, r: 7, s: 76 },
+  { id: 'e', face: 'mf6', body: 'mb6', x: 70.1, y: 59.5, r: -9, s: 70 }
 ];
 /* 주인공: 아영(여) — 상대 성별(남) 기준으로 게임·투표·대화 대상 설정 */
 const ME = { name: '아영', face: 'ayf', body: 'ayb' };
@@ -1484,7 +1506,7 @@ function initState() {
     songQ: '', song: null, reason: '', waitN: 3, guessR: 0, guesses: [], guessPick: null, target: null,
     callLeft: 600, callSpent: 0, vote: '강현', anon: true, partner: '강현', courseArrived: true, noCourse: false,
     dress: 'point', editOpen: false, mood: 1, parts: ['time'], editText: '',
-    rtab: 'yeon', dday: 1, ticket: false, mrMeggi: false, reqs: false, reqPick: '강현', pickReq: '강현'
+    rtab: 'yeon', dday: 1, ticket: false, mrMeggi: false, reqs: false, reqPick: '강현', pickReq: '강현', toast: null
   };
 }
 
@@ -1496,6 +1518,7 @@ class Component extends DCLogic {
   }
   componentDidMount() { window.__wink = this; this.later(1600, () => { if (this.state.screen === 'splash') this.go('nick'); }); }
   componentWillUnmount() { this.clearAll(); }
+  toast(t) { this.setState({ toast: { t: t, k: Date.now() } }); clearTimeout(this._tt); this._tt = this.later(3200, () => this.setState({ toast: null })); }
   later(ms, fn) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
   clearAll() { this.timers.forEach((t) => clearTimeout(t)); this.timers = []; if (this.iv) { clearInterval(this.iv); this.iv = null; } }
   enter(name) {
@@ -1624,7 +1647,7 @@ class Component extends DCLogic {
 
     const people = PEOPLE.filter((p) => st.pstat[p.id] !== 'gone').map((p) => {
       const stt = st.pstat[p.id];
-      return { id: p.id, name: p.name || '', x: p.x, y: p.y, r: p.r, face: IMG[p.face], body: IMG[p.body], fd: Math.round((p.x + p.y) * 3.2),
+      return { id: p.id, name: p.name || '', x: p.x, y: p.y, r: p.r, s: p.s || 62, face: IMG[p.face], body: IMG[p.body], fd: Math.round((p.x + p.y) * 3.2),
         label: p.name ? p.name + ' 프로필 보기 · 끌어서 관심 또는 내보내기' : '프로필 사진 · 끌어서 관심 또는 내보내기',
         cls: stt === 'liked' ? 'liked' : (stt === 'passed' ? 'passed' : ''), passed: stt === 'passed',
         open: () => { if (!p.name) return; self.setState({ cur: p.id, photoIdx: st.mode === 'face' ? 0 : 1 }); self.go('profileDetail'); } };
@@ -1636,6 +1659,7 @@ class Component extends DCLogic {
       next: () => self.setState({ photoIdx: st.photoIdx + 1 }), like: () => self.like(cp.id), pass: () => self.pass(cp.id) };
 
     const grp = { none: !st.groupMatched, matched: st.groupMatched };
+    const revealGroup = () => self.setState({ groupMatched: true });
     const days = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ n: d, dis: d > 4, on: d === st.day, cls: d === st.day ? 'on' : '', pick: () => self.setState({ day: d }) }));
     const curPosts = st.dayPosts[st.day] || [];
     const posts = curPosts.map((p) => ({ name: p.name, img: p.imgs[0] ? IMG[p.imgs[0]] : '', hasImg: !!p.imgs[0], blank: !p.imgs[0], pcls: p.imgs[0] ? '' : 'blankpost', av: IMG[p.av], isNew: !!p.isNew, multi: p.imgs.length > 1, cnt: p.imgs.length, back: p.imgs[1] ? IMG[p.imgs[1]] : '',
@@ -1731,14 +1755,15 @@ class Component extends DCLogic {
       people: people, interest: st.interest, heartCls: st.heartOn ? 'on' : '',
       modeFace: st.mode === 'face' ? 'on' : '', modeBody: st.mode === 'body' ? 'on' : '',
       flipCls: st.mode === 'body' ? 'flipped' : '', setFace: () => self.setState({ mode: 'face' }), setBody: () => self.setState({ mode: 'body' }), pd: pd,
-      grp: grp, enterGroup: () => { self.setState({ groupEntered: true }); self.go(st.meggi ? 'secret' : 'feed'); },
+      grp: grp, revealGroup: revealGroup, enterGroup: () => { self.setState({ groupEntered: true }); self.go(st.meggi ? 'secret' : 'feed'); },
       days: days, posts: posts, det: det, closeDetail: () => self.setState({ detail: null }),
       courseArrived: st.courseArrived, showCourse: st.day === 4 && !st.ticket && !st.reqs && !st.meggiDay4 && !st.noCourse, showReqs: st.day === 4 && st.reqs, IMGkh: IMG.f4khav, IMGsj: IMG.f4sjav, tkMe: IMG.f4heav,
       reqList: [['서진', 'f4sjav', '아직 10분 대화 전이에요'], ['강현', 'f4khav', '호감 투표에서 서로를 골랐어요'], ['민준', 'f5mjav', '메기 · 1:1 대화를 나눴어요']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.reqPick === n ? 'on' : '', pick: () => self.setState({ reqPick: n }) })),
       pickList2: [['강현', 'f4khav', '한강 노을 산책 코스'], ['민준', 'f5mjav', 'LP 바와 파스타 간술 코스']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.pickReq === n ? 'on' : '', pick: () => self.setState({ pickReq: n }) })),
       reqBtn: st.reqPick + '님에게 데이트 신청하기', pickBtn: st.pickReq + '님의 신청 받기',
-      sendReq: () => { self.setState({ reqs: false, ticket: false, meggi: false, day: 4, detail: null }); self.go('feed'); },
-      acceptReq: () => { self.setState({ reqs: false }); self.go('feed'); },
+      sendReq: () => { self.setState({ reqs: false, ticket: false, meggi: false, day: 4, detail: null }); self.go('feed'); self.toast(st.reqPick + '님께 데이트를 신청했어요'); },
+      acceptReq: () => { self.setState({ reqs: false }); self.go('feed'); self.toast(st.pickReq + '님의 신청을 받았어요'); },
+      toastOn: st.screen === 'feed' && !!st.toast, tst: st.toast || { t: '' },
       mr: st.mrMeggi ? { cls: 'dark', me: IMG.f4heav, av: IMG.f4khav, mission: '아영님을 설레게 하기', reward: '메기 리워드', sub: '다음 그룹에서 원하는 사람과 데이트해요' } : { cls: '', me: IMG.f4meav, av: 'img/tk_kh.jpg', mission: '아영님을 3번 웃게 만들기', reward: '우선권 획득', sub: '원하는 사람에게 사용해보세요!' },
       mrOk: () => { if (st.mrMeggi) self.setState({ ticket: true, meggi: true, day: 4, detail: null }); else self.setState({ ticket: true, meggi: false, day: 4, detail: null }); self.go('feed'); },
       ticketOn: st.screen === 'feed' && st.ticket, closeTicket: () => self.setState({ ticket: false }), useTicket: () => { self.setState({ ticket: false }); self.go('dreq'); },
