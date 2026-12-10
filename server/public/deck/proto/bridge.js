@@ -82,6 +82,7 @@
   .wd-ripple{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #FF54A9;z-index:9998;pointer-events:none;animation:wdR .5s ease-out forwards}
   @keyframes wdR{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.9)}}
   html.wd-video .app *{cursor:default!important}
+  html.wd-live, html.wd-live *{cursor:none!important}
   html.wd-embed,html.wd-embed body{background:#FAFAFB} html.wd-embed .app{max-width:none}`;
   document.head.appendChild(st);
   if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('wd-embed');
@@ -182,13 +183,27 @@
       await sleep(900); if (t !== token) return;
     }
   }
+  // 직접하기: 내 마우스 커서를 영상 모드의 분홍 동그라미 손가락으로 보여준다
+  const isLive = () => document.documentElement.classList.contains('wd-live');
+  document.addEventListener('pointermove', (e) => {
+    if (!isLive()) return;
+    finger.classList.add('on', 'drag'); finger.style.left = e.clientX + 'px'; finger.style.top = e.clientY + 'px';
+  }, true);
+  document.addEventListener('pointerdown', (e) => {
+    if (!isLive()) return;
+    finger.classList.add('on', 'drag', 'press'); finger.style.left = e.clientX + 'px'; finger.style.top = e.clientY + 'px';
+    const rp = document.createElement('i'); rp.className = 'wd-ripple'; rp.style.left = e.clientX + 'px'; rp.style.top = e.clientY + 'px';
+    document.body.appendChild(rp); setTimeout(() => rp.remove(), 600);
+  }, true);
+  document.addEventListener('pointerup', () => { if (isLive()) finger.classList.remove('press'); }, true);
+  document.documentElement.addEventListener('pointerleave', () => { if (isLive()) finger.classList.remove('on', 'press'); });
   // 원본 앱의 초기 상태 복원용
   let initial = null;
   window.WinkDirector = {
     scenes: Object.keys(SCENES),
-    play(name) { const t = ++token; document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); run(name, t); },
-    live(name) { ++token; document.documentElement.classList.remove('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); reset(SCENES[name] || { start: {} }); },
-    stop() { ++token; const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press'); }
+    play(name) { const t = ++token; document.documentElement.classList.remove('wd-live'); document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); run(name, t); },
+    live(name) { ++token; finger.classList.remove('on', 'press', 'drag'); document.documentElement.classList.remove('wd-video'); document.documentElement.classList.add('wd-live'); if (!initial) initial = JSON.stringify(app().state); restore(); reset(SCENES[name] || { start: {} }); },
+    stop() { ++token; document.documentElement.classList.remove('wd-live'); const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press', 'drag'); }
   };
   function restore() { const a = app(); if (a && initial) { a.clearAll(); a.setState(JSON.parse(initial)); } }
   // 장표에 넣을 때는 시작 스플래시 자동 이동을 막는다

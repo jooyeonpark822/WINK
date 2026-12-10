@@ -13,6 +13,9 @@
     /* WINK 원 + WINK 로고: 같이 커지며 생김 */
     .slide.is-active[data-id^="s1-18"] [data-motion="grow"] { animation: s118Grow .65s cubic-bezier(.2, .8, .25, 1) both; }
     @keyframes s118Grow { from { opacity: 0; scale: .8; } to { opacity: 1; scale: 1; } }
+    /* NAVER: 튕김 없이 부드럽게 커지며 등장 */
+    .slide.is-active[data-id^="s1-18"] [data-motion="soft"] { animation: s118Soft .5s cubic-bezier(.2, .7, .3, 1) both; }
+    @keyframes s118Soft { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }
   </style>
   <img class="abs ring" data-motion="draw-ring" src="assets/s1-18/563813d12e6eae0f.svg" style="left:419px; top:386px; width:1082px; height:1082px;" alt="">
   <img class="abs" data-motion="grow" src="assets/s1-18/7bda5897a71e740f.svg" style="left:520px; top:487px; width:880px; height:880px; transform-origin:440px 440px; animation-delay:1.2s;" alt="">
@@ -22,5 +25,5 @@
   <div class="b" data-motion="pop" style="left:500px; top:504px; animation-delay:.51s;"><div style="position:relative; width:57px; height:58px; overflow:hidden;"><img src="assets/s1-18/35b0fb432c2966af.png" style="position:absolute; left:0; top:-0.6%; width:101.75%; height:101.2%; max-width:none;" alt=""></div></div>
   <div class="b" data-motion="pop" style="left:1300px; top:504px; animation-delay:.71s;"><img src="assets/s1-18/247d2c0798264442.png" style="width:84px; height:84px; object-fit:cover;" alt=""></div>
   <div class="b" data-motion="pop" style="left:1420px; top:721px; animation-delay:.8s;"><img src="assets/s1-18/7102fb06c0391339.png" style="width:80px; height:80px; object-fit:cover;" alt=""></div>
-  <img class="abs" data-motion="pop" src="assets/s1-18/243ddffaf1570236.png" style="left:820px; top:369px; width:280px; height:54px; object-fit:cover; animation-delay:.6s;" alt="NAVER">
+  <img class="abs" data-motion="soft" src="assets/s1-18/243ddffaf1570236.png" style="left:820px; top:369px; width:280px; height:54px; object-fit:cover; animation-delay:.6s;" alt="NAVER">
 </section>

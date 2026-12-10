@@ -259,9 +259,9 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .static .fdots.in .fdot { animation: none; }
 
 /* ===== [모바일 UI] 실제 프로토타입 폰 (영상 / 직접하기) ===== */
-.proto { position: absolute; width: 359px; height: 820px; }
+.proto { position: absolute; width: 431px; height: 984px; margin: -82px 0 0 -36px; } /* 폰 크기 1.2배: 예전 자리(left 1170 top 140)의 가운데를 그대로 두고 키움 */
 .proto .pdev { position: absolute; left: 0; top: 0; width: 399px; height: 836px; padding: 12px; border-radius: 62px; background: #fff;
-  box-shadow: 0 30px 60px rgba(26, 28, 34, .10), 0 0 0 1px rgba(26, 28, 34, .04); transform: scale(.9); transform-origin: 0 0; }
+  box-shadow: 0 30px 60px rgba(26, 28, 34, .10), 0 0 0 1px rgba(26, 28, 34, .04); transform: scale(1.08); transform-origin: 0 0; }
 .proto .pscr { position: relative; width: 375px; height: 812px; border-radius: 50px; overflow: hidden; background: #FAFAFB; }
 .proto .psb { position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px 0 34px; font: 600 15px/1 'Pretendard', sans-serif; color: #1B1D23; background: #FAFAFB; z-index: 1; }
 .proto .pisl { position: absolute; left: 50%; top: 10px; width: 110px; height: 30px; margin-left: -55px; border-radius: 20px; background: #000; }
@@ -271,13 +271,13 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .proto iframe { position: absolute; left: 0; top: 44px; width: 375px; height: 768px; border: 0; background: #FAFAFB; pointer-events: none; }
 .proto.is-live iframe { pointer-events: auto; }
 .proto .phome { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #1B1D23; z-index: 1; pointer-events: none; }
-.proto .pctl { position: absolute; left: 50%; top: 772px; translate: -50% 0; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; box-shadow: 0 6px 20px rgba(26, 28, 34, .08); white-space: nowrap; }
+.proto .pctl { position: absolute; left: 50%; top: 926px; translate: -50% 0; scale: 1.2; transform-origin: 50% 0; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; box-shadow: 0 6px 20px rgba(26, 28, 34, .08); white-space: nowrap; }
 .proto .pctl button { border: 0; background: none; padding: 8px 16px; border-radius: 999px; font: 600 16px/1.2 'Pretendard', sans-serif; color: #8E949C; cursor: pointer; transition: background .25s, color .25s; }
 .proto .pctl button.on { background: #1a1c22; color: #fff; }
 .proto .pctl button[data-m="reset"] { padding: 8px 12px; }
 .proto .pctl button:hover:not(.on) { color: #1a1c22; }
 .proto:hover { translate: none; }
-.proto.is-live .pdev { box-shadow: 0 30px 60px rgba(26, 28, 34, .10), 0 0 0 3px var(--pink); }
+.proto.is-live .pdev { box-shadow: 0 30px 70px rgba(255, 84, 169, .16), 0 0 0 1px rgba(26, 28, 34, .04); } /* 직접하기: 연핑크 그림자만 살짝 */
 
 /* ===== [구간 이동] 막대 ===== */
 #secnav { position: absolute; right: 40px; top: 22px; z-index: 6; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .82);
