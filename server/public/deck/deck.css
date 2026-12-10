@@ -308,3 +308,23 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 /* [모션] 퐁: 작게 시작해 살짝 튀며 커짐 */
 .slide.is-active [data-motion="pop"] { animation: mPop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 @keyframes mPop { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
+
+/* [모션] 강조용 ease-in 후 팡: 앞 40%는 빡센 ease-in으로 모였다가, 나머지는 원래 속도로 터져 나감 */
+.slide.is-active [data-motion="pop-in"] { animation: mPopIn 1.15s both; }
+@keyframes mPopIn {
+  0%   { opacity: 0; scale: .2;  animation-timing-function: cubic-bezier(.75, 0, .95, .35); }
+  45%  { opacity: 1; scale: .55; animation-timing-function: cubic-bezier(.3, 1.5, .5, 1); }
+  100% { opacity: 1; scale: 1; }
+}
+.slide.is-active [data-motion="beam-in"] {
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
+  -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  will-change: opacity, scale, mask-position;
+  animation: mBeamIn 1.65s both;
+}
+@keyframes mBeamIn {
+  0%   { opacity: 0;   scale: .12 .3; -webkit-mask-position: 100% 0; mask-position: 100% 0; animation-timing-function: cubic-bezier(.75, 0, .95, .35); }
+  31%  { opacity: .85; scale: .35 .7; -webkit-mask-position: 100% 0; mask-position: 100% 0; animation-timing-function: cubic-bezier(.16, .84, .3, 1); }
+  100% { opacity: 1;   scale: 1 1;    -webkit-mask-position: 0 0;    mask-position: 0 0; }
+}
+.static [data-motion="beam-in"] { -webkit-mask-image: none; mask-image: none; }
