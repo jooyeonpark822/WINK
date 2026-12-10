@@ -141,7 +141,7 @@
   const protos = [...stage.querySelectorAll('.proto')];
   protos.forEach((el) => {
     el.setAttribute('data-interactive', '');
-    el.innerHTML = `<div class="pdev"><div class="pscr"><div class="psb"><b>9:41</b><i class="pisl"></i><span class="psig"></span></div>
+    el.innerHTML = `<div class="pdev"><div class="pscr"><div class="psb"><b>9:41</b><i class="pisl"></i><span class="plv"><span class="pcell"><i style="height:5.9px"></i><i style="height:8.1px"></i><i style="height:10.3px"></i><i style="height:12.7px"></i></span><i class="pwifi"></i><i class="pbat"></i></span></div>
       <iframe src="proto/index.html?embed" title="WINK 앱 화면" loading="eager"></iframe><i class="phome"></i></div></div>
       <div class="pctl" role="group" aria-label="보기 방식"><button data-m="video">영상</button><button data-m="live">직접하기</button><button data-m="reset" aria-label="처음부터">↺</button></div>`;
     const fr = el.querySelector('iframe');
@@ -159,6 +159,20 @@
     el.classList.toggle('is-live', mode === 'live');
     if (mode === 'live') d.live(el.dataset.scene); else d.play(el.dataset.scene);
   }
+  // 상태바 글자색: 앱 화면 맨 위(상태바 자리)의 배경이 어두우면 흰 글자로
+  function tintBar(el) {
+    try {
+      const d = el.querySelector('iframe').contentDocument; if (!d) return;
+      let dark = false;
+      for (const n of d.elementsFromPoint(60, 28)) {
+        const c = getComputedStyle(n).backgroundColor.match(/[\d.]+/g);
+        if (!c || (c[3] !== undefined && +c[3] < .5)) continue;
+        dark = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 128; break;
+      }
+      el.querySelector('.psb').classList.toggle('dark', dark);
+    } catch (e) {}
+  }
+  setInterval(() => { slides[cur] && slides[cur].querySelectorAll('.proto').forEach(tintBar); }, 250);
   async function stopProto(el) { const d = await el.__ready; d.stop(); }
   function syncModeUI() {
     document.documentElement.dataset.mode = mode;

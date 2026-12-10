@@ -263,19 +263,25 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .proto .pdev { position: absolute; left: 0; top: 0; width: 399px; height: 836px; padding: 12px; border-radius: 62px; background: #fff;
   box-shadow: 0 30px 60px rgba(26, 28, 34, .10), 0 0 0 1px rgba(26, 28, 34, .04); transform: scale(1.08); transform-origin: 0 0; }
 .proto .pscr { position: relative; width: 375px; height: 812px; border-radius: 50px; overflow: hidden; background: #FAFAFB; }
-.proto .psb { position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px 0 34px; font: 600 15px/1 'Pretendard', sans-serif; color: #1B1D23; background: #FAFAFB; z-index: 1; }
-.proto .pisl { position: absolute; left: 50%; top: 10px; width: 110px; height: 30px; margin-left: -55px; border-radius: 20px; background: #000; }
-.proto .psig { width: 60px; height: 12px; background:
-  linear-gradient(#1B1D23,#1B1D23) 0 8px/3px 4px no-repeat, linear-gradient(#1B1D23,#1B1D23) 5px 6px/3px 6px no-repeat, linear-gradient(#1B1D23,#1B1D23) 10px 3px/3px 9px no-repeat, linear-gradient(#1B1D23,#1B1D23) 15px 0/3px 12px no-repeat,
-  linear-gradient(#1B1D23,#1B1D23) 36px 1px/22px 11px no-repeat; border-radius: 2px; }
-.proto iframe { position: absolute; left: 0; top: 44px; width: 375px; height: 768px; border: 0; background: #FAFAFB; pointer-events: none; }
+/* 상태바: Figma Status bar 그대로(375 폭 기준 ×1.25). 배경 없이 앱 화면 위에 겹쳐서, 앱 색이 상태바 영역까지 채워진다 */
+.proto .psb { position: absolute; left: 0; right: 0; top: 0; height: 57.5px; padding-top: 2.8px; display: flex; align-items: center; z-index: 2; pointer-events: none; color: #000; transition: color .25s; }
+.proto .psb b { flex: 1 0 0; padding-left: 9.3px; text-align: center; font: 590 16.5px/20.5px -apple-system, 'SF Pro Text', 'Pretendard', sans-serif; letter-spacing: -.2px; }
+.proto .psb .pisl { flex: none; width: 116.6px; height: 34.5px; border-radius: 99px; background: #000; }
+.proto .psb .plv { flex: 1 0 0; display: flex; align-items: center; justify-content: center; gap: 7.5px; padding-right: 9.3px; }
+.proto .psb .pcell { display: flex; align-items: flex-end; gap: 2.2px; padding-top: 1.2px; }
+.proto .psb .pcell i { width: 3.1px; border-radius: 3.7px; background: currentColor; }
+.proto .psb .pwifi, .proto .psb .pbat { background: currentColor; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; }
+.proto .psb .pwifi { width: 18px; height: 13.4px; --m: url(assets/common/sb-wifi.svg); }
+.proto .psb .pbat { width: 27.4px; height: 12.75px; --m: url(assets/common/sb-battery.svg); }
+.proto .psb.dark { color: #fff; }
+.proto iframe { position: absolute; left: 0; top: 0; width: 375px; height: 812px; border: 0; background: #FAFAFB; pointer-events: none; }
 .proto.is-live iframe { pointer-events: auto; }
-.proto .phome { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #1B1D23; z-index: 1; pointer-events: none; }
+.proto .phome { position: absolute; left: 50%; bottom: 7px; width: 134px; height: 4.6px; margin-left: -67px; border-radius: 3px; background: #1B1D23; z-index: 1; pointer-events: none; }
 /* 영상/직접하기: 폰 오른쪽 아래 옆에 세로로 붙임 (폰 아래 끝 = 903px) */
-.proto .pctl { position: absolute; left: calc(100% + 18px); bottom: 81px; scale: 1.2; transform-origin: 0 100%; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; border-radius: 28px; background: #fff; box-shadow: 0 6px 20px rgba(26, 28, 34, .08); white-space: nowrap; }
-.proto .pctl button { border: 0; background: none; padding: 8px 16px; border-radius: 999px; font: 600 16px/1.2 'Pretendard', sans-serif; color: #8E949C; cursor: pointer; transition: background .25s, color .25s; }
+.proto .pctl { position: absolute; left: calc(100% + 24px); bottom: 81px; scale: 1.2; transform-origin: 0 100%; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; border-radius: 32px; background: #fff; box-shadow: 0 6px 20px rgba(26, 28, 34, .08); white-space: nowrap; }
+.proto .pctl button { border: 0; background: none; padding: 12px 20px; border-radius: 999px; font: 600 16px/1.2 'Pretendard', sans-serif; color: #8E949C; cursor: pointer; transition: background .25s, color .25s; }
 .proto .pctl button.on { background: #1a1c22; color: #fff; }
-.proto .pctl button[data-m="reset"] { padding: 8px 12px; }
+.proto .pctl button[data-m="reset"] { padding: 10px 12px; }
 .proto .pctl button:hover:not(.on) { color: #1a1c22; }
 .proto:hover { translate: none; }
 .proto.is-live .pdev { box-shadow: 0 30px 70px rgba(255, 84, 169, .16), 0 0 0 1px rgba(26, 28, 34, .04); } /* 직접하기: 연핑크 그림자만 살짝 */

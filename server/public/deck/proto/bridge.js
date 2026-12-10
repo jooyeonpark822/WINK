@@ -83,7 +83,7 @@
   @keyframes wdR{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.9)}}
   html.wd-video .app *{cursor:default!important}
   html.wd-live, html.wd-live *{cursor:none!important}
-  html.wd-embed,html.wd-embed body{background:#FAFAFB} html.wd-embed .app{max-width:none}`;
+  html.wd-embed{--sat:54px;--sab:32px} html.wd-embed .tabbar{left:20px;right:20px;height:58px;padding:4px} html.wd-embed,html.wd-embed body{background:#FAFAFB} html.wd-embed .app{max-width:none}`;
   document.head.appendChild(st);
   if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('wd-embed');
 

@@ -37,7 +37,7 @@ p,h1,h2{margin:0}
 .c-gray{color:#676E78}.c-gray2{color:#4A5059}.c-ph{color:#A2A8B0}.c-pink{color:#FF54A9}.c-ink{color:#1B1D23}
 
 /* ── 레이아웃 ── */
-.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:max(12px,env(safe-area-inset-top));animation:fadeIn .3s ease both;background:#FAFAFB}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:max(12px,var(--sat, env(safe-area-inset-top)));animation:fadeIn .3s ease both;background:#FAFAFB}
 .scr.dark{background:#000;color:#fff}
 .top{flex:none;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:relative}
 .top .ttl{position:absolute;left:76px;right:76px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -47,7 +47,7 @@ p,h1,h2{margin:0}
 .body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 24px calc(6px + 18px * var(--vs));-webkit-overflow-scrolling:touch}
 .body.tabbed{padding-bottom:120px}
 .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.foot{flex:none;padding:12px 24px max(20px,calc(env(safe-area-inset-bottom) + 8px));display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.foot{flex:none;padding:12px 24px max(20px,calc(var(--sab, env(safe-area-inset-bottom)) + 8px));display:flex;flex-direction:column;gap:4px;align-items:stretch}
 .sub{margin-top:8px;text-align:center;color:#676E78}
 .dark .sub{color:#A2A8B0}
 .lab{display:block;margin:0 0 8px;color:#676E78}
@@ -76,7 +76,7 @@ p,h1,h2{margin:0}
 .dots{display:flex;gap:5px;justify-content:center;margin-top:12px}
 .dot{width:5px;height:5px;border-radius:50%;background:#D1D4D9}
 .dot.on{background:#1B1D23}
-.tabbar{position:absolute;left:16px;right:16px;bottom:max(12px,env(safe-area-inset-bottom));height:64px;border-radius:32px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 8px 30px rgba(0,0,0,.1);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;z-index:20}
+.tabbar{position:absolute;left:16px;right:16px;bottom:max(12px,var(--sab, env(safe-area-inset-bottom)));height:64px;border-radius:32px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 8px 30px rgba(0,0,0,.1);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;z-index:20}
 .tabbar.dark{background:rgba(44,44,46,.82);color:#fff}
 .tab{border:0;background:none;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#4A5059;transition:background .2s;font-size:11px;font-weight:350}
 .tabbar.dark .tab{color:#A2A8B0}
@@ -84,7 +84,7 @@ p,h1,h2{margin:0}
 .tabbar.dark .tab.on{background:rgba(255,255,255,.14);color:#fff}
 .ov{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column}
 .dim{position:absolute;inset:0;border:0;background:rgba(0,0,0,.45);animation:fadeIn .25s both;width:100%;padding:0}
-.sheet{position:relative;margin-top:auto;background:#fff;border-radius:28px 28px 0 0;padding:10px 24px max(24px,env(safe-area-inset-bottom));animation:sheetUp .34s cubic-bezier(.2,.8,.2,1) both;max-height:88%;overflow-y:auto}
+.sheet{position:relative;margin-top:auto;background:#fff;border-radius:28px 28px 0 0;padding:10px 24px max(24px,var(--sab, env(safe-area-inset-bottom)));animation:sheetUp .34s cubic-bezier(.2,.8,.2,1) both;max-height:88%;overflow-y:auto}
 .handle{width:36px;height:5px;border-radius:3px;background:#D1D4D9;margin:0 auto 10px}
 .circ{width:44px;height:44px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;padding:0}
 .splash{background:#FF54A9;align-items:center;justify-content:center;border:0;padding:0;width:100%}
@@ -164,7 +164,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 .post .meta{position:absolute;left:0;right:0;bottom:0;padding:24px 10px 10px;display:flex;align-items:center;gap:6px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.45));font-size:15px;font-weight:500}
 .post .meta img{width:24px;height:24px;border:1.5px solid #fff}
 .post .cnt{margin-left:auto;background:rgba(0,0,0,.35);padding:2px 7px;border-radius:8px;font-size:11px;font-weight:350}
-.fab{position:absolute;right:20px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 78px);width:52px;height:52px;border-radius:50%;border:0;background:#FF54A9;color:#fff;box-shadow:0 8px 20px rgba(255,84,169,.45);display:flex;align-items:center;justify-content:center;z-index:15;padding:0}
+.fab{position:absolute;right:20px;bottom:calc(max(14px,var(--sab, env(safe-area-inset-bottom))) + 78px);width:52px;height:52px;border-radius:50%;border:0;background:#FF54A9;color:#fff;box-shadow:0 8px 20px rgba(255,84,169,.45);display:flex;align-items:center;justify-content:center;z-index:15;padding:0}
 .evt{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:16px;border:0;background:#FFE3F0;color:#FF54A9;font-size:13px;font-weight:400}
 .dark .evt{background:#1C1C1E;color:#E6F56A}
 .banner{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:10px 14px;margin-top:12px;border:0;width:100%;text-align:left;box-shadow:0 6px 24px rgba(255,84,169,.14);color:#1B1D23}
@@ -609,10 +609,10 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <sc-for list="{{ people }}" as="p" hint-placeholder-count="7"><button class="bub {{ p.cls }}" data-pid="{{ p.id }}" style="left: {{ p.x }}%; top: {{ p.y }}%; --r: {{ p.r }}deg; --fd: {{ p.fd }}ms" onClick="{{ p.open }}" aria-label="{{ p.label }}"><span class="flip {{ flipCls }}"><img class="ff" src="{{ p.face }}" alt=""><img class="fb" src="{{ p.body }}" alt=""></span><sc-if value="{{ p.passed }}"><span class="lbl">내보내기</span></sc-if></button></sc-for>
 <div class="heart {{ heartCls }}" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0112 7a4.6 4.6 0 018 2.8C20 15.8 12 21 12 21z"></path></svg><span>관심 {{ interest }}</span></div>
 </div>
-<div style="position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; padding: max(14px, env(safe-area-inset-top)) 24px 0; height: calc(max(14px, env(safe-area-inset-top)) + 40px)">
+<div style="position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; padding: max(14px, var(--sat, env(safe-area-inset-top))) 24px 0; height: calc(max(14px, var(--sat, env(safe-area-inset-top))) + 40px)">
 <span class="pill">마포구<i></i>반경 3km</span>
 </div>
-<div style="position: absolute; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 80px); display: flex; justify-content: center; z-index: 4">
+<div style="position: absolute; left: 0; right: 0; bottom: calc(max(14px, var(--sab, env(safe-area-inset-bottom))) + 80px); display: flex; justify-content: center; z-index: 4">
 <div class="seg" role="group" aria-label="사진 보기 방식"><button class="{{ modeFace }}" onClick="{{ setFace }}">얼굴</button><button class="{{ modeBody }}" onClick="{{ setBody }}">몸</button></div>
 </div>
 </section>
@@ -659,7 +659,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 </div>
 <h2 class="t-title" style="margin-top: calc(36px * var(--vs))">3:3 그룹이<br>매칭됐어요</h2>
 </div>
-<div class="foot" style="padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px)"><button class="btn" onClick="{{ enterGroup }}">그룹 입장하기</button></div>
+<div class="foot" style="padding-bottom: calc(max(14px, var(--sab, env(safe-area-inset-bottom))) + 84px)"><button class="btn" onClick="{{ enterGroup }}">그룹 입장하기</button></div>
 </sc-if>
 </section>
 </sc-if>
@@ -719,7 +719,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <sc-if value="{{ chat.typing }}"><div class="typing" aria-label="입력 중"><b></b><b></b><b></b></div></sc-if>
 </div>
 </div>
-<div class="foot" style="padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px))"><div class="compose"><input placeholder="메시지 보내기" value="{{ chatText }}" onChange="{{ onChatText }}" onKeyDown="{{ chatKey }}" aria-label="메시지"><button class="send {{ chatSendCls }}" onClick="{{ sendChat }}" aria-label="보내기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div></div>
+<div class="foot" style="padding-bottom: max(24px, calc(var(--sab, env(safe-area-inset-bottom)) + 8px))"><div class="compose"><input placeholder="메시지 보내기" value="{{ chatText }}" onChange="{{ onChatText }}" onKeyDown="{{ chatKey }}" aria-label="메시지"><button class="send {{ chatSendCls }}" onClick="{{ sendChat }}" aria-label="보내기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div></div>
 </section>
 </sc-if>
 
@@ -878,7 +878,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <p class="t-num" style="margin-top: 2px; color: #A2A8B0; font-variant-numeric: tabular-nums" role="timer">{{ callTime }}</p>
 <span class="waves go" style="height: 30px; color: #FF54A9; margin-top: calc(16px * var(--vs)); gap: 5px"><b></b><b></b><b></b><b></b><b></b></span>
 </div>
-<div class="foot" style="padding-bottom: max(50px, env(safe-area-inset-bottom))"><button class="endcall" onClick="{{ endCall }}" aria-label="통화 종료"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-3.3 0-6.4 1-8.9 2.8-.5.4-.6 1-.3 1.5l1.6 2.3c.3.5 1 .6 1.5.3l2.2-1.4c.4-.3.6-.7.5-1.2l-.3-1.7c1.1-.3 2.4-.5 3.700-.5s2.6.2 3.7.5l-.3 1.7c-.1.5.1.9.5 1.2l2.2 1.4c.5.3 1.2.2 1.5-.3l1.6-2.3c.3-.5.2-1.1-.3-1.5C18.4 10 15.3 9 12 9z"></path></svg></button></div>
+<div class="foot" style="padding-bottom: max(50px, var(--sab, env(safe-area-inset-bottom)))"><button class="endcall" onClick="{{ endCall }}" aria-label="통화 종료"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-3.3 0-6.4 1-8.9 2.8-.5.4-.6 1-.3 1.5l1.6 2.3c.3.5 1 .6 1.5.3l2.2-1.4c.4-.3.6-.7.5-1.2l-.3-1.7c1.1-.3 2.4-.5 3.700-.5s2.6.2 3.7.5l-.3 1.7c-.1.5.1.9.5 1.2l2.2 1.4c.5.3 1.2.2 1.5-.3l1.6-2.3c.3-.5.2-1.1-.3-1.5C18.4 10 15.3 9 12 9z"></path></svg></button></div>
 </section>
 </sc-if>
 
@@ -1090,7 +1090,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <button class="circ" onClick="{{ postPicked }}" disabled="{{ pk.none }}" style="background: {{ pk.okBg }}; color: #fff" aria-label="올리기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></button>
 </div>
 <div class="pgrid"><sc-for list="{{ pk.items }}" as="g" hint-placeholder-count="12"><button class="pitem {{ g.cls }}" onClick="{{ g.tog }}" aria-pressed="{{ g.on }}" aria-label="사진 {{ g.i }}"><img src="{{ g.img }}" alt=""><span class="sel">{{ g.num }}</span></button></sc-for></div>
-<div style="height: max(20px, env(safe-area-inset-bottom))"></div>
+<div style="height: max(20px, var(--sab, env(safe-area-inset-bottom)))"></div>
 </div>
 </div>
 </sc-if>
