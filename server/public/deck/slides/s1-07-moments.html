@@ -7,9 +7,9 @@
   <style>
     [data-id^="s1-07"] [data-motion="in"] { opacity: 1; }
     [data-id^="s1-07"] .mcards { perspective: 1600px; }
-    .slide.is-active[data-id^="s1-07"] [data-motion="spin-up"] { animation: s107Spin 1s both; }
+    .slide.is-active[data-id^="s1-07"] [data-motion="spin-up"] { animation: s107Spin .65s both; }
     /* 앞 절반(뒷면이 보이는 동안)은 글·그림을 숨겨 흰 카드만 보이고, 정확히 옆으로 선 순간(50%)부터 앞면 내용이 보인다 */
-    .slide.is-active[data-id^="s1-07"] [data-motion="spin-up"] > * { animation: s107Face 1s both; animation-delay: inherit; }
+    .slide.is-active[data-id^="s1-07"] [data-motion="spin-up"] > * { animation: s107Face .65s both; animation-delay: inherit; }
     @keyframes s107Spin {
       0%   { opacity: 0; transform: translateY(260px) rotateY(-180deg) scale(.85); animation-timing-function: cubic-bezier(.3, .4, .7, 1); }
       18%  { opacity: 1; }
@@ -20,6 +20,6 @@
   </style>
   <div class="mcards" data-motion="in" style="left:296px; top:220px;">
     <div class="mcard" data-motion="spin-up" style="animation-delay:.35s;"><p data-motion="in">사람들이 처음 만나서<br>대화하고 알아가는 순간</p><img class="ic-people" data-motion="in" src="assets/s1-07/d394c2f1f00d79d8.svg" alt=""></div>
-    <div class="mcard" data-motion="spin-up" style="animation-delay:.6s;"><img class="ic-spark" data-motion="in" src="assets/s1-07/3ab7008c6764908e.svg" alt=""><p data-motion="in">감정적인 긴밀한 대화,<br>상호작용이 일어나는 순간</p></div>
+    <div class="mcard" data-motion="spin-up" style="animation-delay:.5s;"><img class="ic-spark" data-motion="in" src="assets/s1-07/3ab7008c6764908e.svg" alt=""><p data-motion="in">감정적인 긴밀한 대화,<br>상호작용이 일어나는 순간</p></div>
   </div>
 </section>
