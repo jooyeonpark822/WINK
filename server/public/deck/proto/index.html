@@ -1675,7 +1675,7 @@ class Component extends DCLogic {
       wcRestart: () => { self.setState({ wcPick: null }); self.go('wc'); },
       kwDone: true, kwSub: st.wcDone ? '다정한 집순이' : '내 이상형을 찾아보세요',
       styles: styles, styleNo: st.styles.length === 0,
-      beMeggi: () => { self.setState({ meggi: true }); self.go('wingIntro'); },
+      beMeggi: () => { self.setState({ meggi: true }); self.go(st.meggiDay4 ? 'secret' : 'wingIntro'); },
       notMeggi: () => { self.setState({ meggi: false }); self.go('wingIntro'); },
       wingSearching: !st.wingFound, wingFound: st.wingFound, wingOn: st.wingConnected,
       wingSub: st.wingConnected ? '연결됨 · W-0412' : '아직 윙맨이 없어요',
