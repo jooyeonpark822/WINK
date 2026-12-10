@@ -255,6 +255,9 @@
     // 같은 탭 안 이동이면 왼쪽 글이 캐러셀처럼 짧게 넘어간다
     const pf = slides[cur] && slides[cur].__flow, nf = slides[i].__flow;
     document.documentElement.classList.toggle('same-tab', !!(pf && nf && pf.tab === nf.tab));
+    // [이어지는 장] data-continue 장은 바로 앞 장에서 앞으로 넘어올 때 겹침 페이드 없이 바로 바꾼다(번쩍임 방지)
+    const cut = i === cur + 1 && slides[i].hasAttribute('data-continue');
+    document.documentElement.classList.toggle('cut', cut);
     const prev = slides[cur];
     if (prev) leave(prev);
     cur = i;

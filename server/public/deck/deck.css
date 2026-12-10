@@ -33,6 +33,7 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
   transition: opacity .5s ease, visibility 0s linear .5s;
 }
 .slide.is-active { opacity: 1; visibility: visible; transition: opacity .5s ease, visibility 0s; }
+.cut .slide, .cut .slide.is-active { transition: none; }
 .abs { position: absolute; }
 
 /* ===== 공통 요소 ===== */
