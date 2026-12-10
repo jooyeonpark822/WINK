@@ -41,6 +41,7 @@ function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRm
   let speechMs = 0;
   let silenceMs = 0;
   let speechStarted = false;
+  let maxRms = 0;                 // 이번에 듣는 동안 가장 큰 소리 (말을 못 찾았을 때 기록용)
   let gotReply = false;
   let heardText = '';             // 이번 대화에서 Gemini가 받아쓴 내 말 (로그용)
   let answerText = '';            // 이번 대화에서 Gemini가 한 답 (로그용)
@@ -84,7 +85,13 @@ function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRm
     gotReply = false;
     // history: 지금까지의 대화 기록을 함께 보내서 Gemini가 이전 대화를 기억하고 이어가게 한다
     const t = startLiveTurn(apiKey, { image: fresh, history: history.recent() }, {
-      onInputText: (text) => { heardText += text; emit('input', { text }); },
+      // Gemini가 내 말을 받아쓰기 시작했으면 말을 시작한 것으로 본다. (소리 크기만으로는 놓칠 때가 있다:
+      // 안경 소리가 일부만 들어오거나 주변 소음 기준이 높으면 "말이 들리지 않아 취소"가 됐다) 받아쓴 글이 올 때마다 조용한 시간도 처음부터 센다.
+      onInputText: (text) => {
+        heardText += text;
+        emit('input', { text });
+        if (turn === t && state === 'listening' && !holdMode && text.trim()) { speechStarted = true; silenceMs = 0; if (speechMs < MIN_SPEECH_MS) speechMs = MIN_SPEECH_MS; }
+      },
       onOutputText: (text) => { answerText += text; markReply(); emit('output', { text }); },
       onOutputAudio: (pcm) => { if (!replyFirstAt) replyFirstAt = Date.now(); replyMs += pcm.length / 48; markReply(); emit('audio', { pcm: pcm.toString('base64') }); onSpeakerAudio(pcm); },
     });
@@ -102,6 +109,7 @@ function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRm
     speechMs = 0;
     silenceMs = 0;
     speechStarted = false;
+    maxRms = 0;
     setState('listening');
     for (const c of preRoll) t.write(c);
     preRoll = [];
@@ -161,7 +169,11 @@ function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRm
     if (speechStarted && silenceMs >= END_SILENCE_MS) {
       return stopListening(speechMs >= MIN_SPEECH_MS);
     }
-    if (!speechStarted && now - listenStart >= NO_SPEECH_MS) return stopListening(false);
+    if (rms > maxRms) maxRms = rms;
+    if (!speechStarted && now - listenStart >= NO_SPEECH_MS) {
+      log(`말을 못 찾아서 취소: 가장 큰 소리 ${Math.round(maxRms)}, 말로 보는 기준 ${Math.round(speechThreshold())} (주변 소음 ${Math.round(noiseFloor)})`);
+      return stopListening(false);
+    }
     if (now - listenStart >= MAX_LISTEN_MS) return stopListening(speechStarted);
   }
 
