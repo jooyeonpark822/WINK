@@ -1,15 +1,25 @@
-<!-- Figma: 14 · 새로운 소셜 플랫폼 (node 1898:16504) · 섹션 1 -->
+<!-- Figma: 21 (node 1898:16504) · 섹션 1 -->
+<!-- [모션] 제목 → 바깥 원이 왼쪽부터 시계방향으로 그어짐 → NAVER → 서비스 아이콘(가까운 것부터) → WINK 원과 로고가 함께 커지며 등장. 약 2.2초 안에 끝 -->
 <section class="slide" data-id="s1-18 네이버 WINK" data-figma="1898:16504">
   <style>
     [data-id="s1-18 네이버 WINK"] .b { position:absolute; width:120px; height:120px; border-radius:999px; background:#fff; display:flex; align-items:center; justify-content:center; }
+    /* 바깥 원(Ellipse 139): 왼쪽(9시)에서 시작해 시계방향으로 그어짐 */
+    @property --s118a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    [data-id^="s1-18"] .ring { -webkit-mask-image: conic-gradient(from 270deg, #000 var(--s118a), transparent var(--s118a)); mask-image: conic-gradient(from 270deg, #000 var(--s118a), transparent var(--s118a)); }
+    .slide.is-active[data-id^="s1-18"] .ring { animation: s118Draw .85s cubic-bezier(.45, 0, .25, 1) .3s both; }
+    @keyframes s118Draw { from { --s118a: 0deg; opacity: 1; } to { --s118a: 360deg; opacity: 1; } }
+    .static [data-id^="s1-18"] .ring { -webkit-mask-image: none; mask-image: none; }
+    /* WINK 원 + WINK 로고: 같이 커지며 생김 */
+    .slide.is-active[data-id^="s1-18"] [data-motion="grow"] { animation: s118Grow .65s cubic-bezier(.2, .8, .25, 1) both; }
+    @keyframes s118Grow { from { opacity: 0; scale: .8; } to { opacity: 1; scale: 1; } }
   </style>
-  <img class="abs" src="assets/s1-18/563813d12e6eae0f.svg" style="left:419px; top:386px; width:1082px; height:1082px;" alt="">
-  <img class="abs" src="assets/s1-18/7bda5897a71e740f.svg" style="left:520px; top:487px; width:880px; height:880px;" alt="">
-  <p class="t-center" style="top:185px; transform:translateY(-50%); font-size:48px;">바로 내가 연프의 주인공이 되는 경험.<br>네이버의 새로운 커뮤니티 플랫폼을 제안합니다!</p>
-  <img class="abs" src="assets/s1-18/b436e9caf2eff988.svg" style="left:720px; top:759px; width:480px; height:124.939px;" alt="WINK">
-  <div class="b" style="left:380px; top:721px;"><img src="assets/s1-18/b4b002507f70abb3.png" style="width:80px; height:80px; object-fit:cover;" alt=""></div>
-  <div class="b" style="left:500px; top:504px;"><div style="position:relative; width:57px; height:58px; overflow:hidden;"><img src="assets/s1-18/35b0fb432c2966af.png" style="position:absolute; left:0; top:-0.6%; width:101.75%; height:101.2%; max-width:none;" alt=""></div></div>
-  <div class="b" style="left:1300px; top:504px;"><img src="assets/s1-18/247d2c0798264442.png" style="width:84px; height:84px; object-fit:cover;" alt=""></div>
-  <div class="b" style="left:1420px; top:721px;"><img src="assets/s1-18/7102fb06c0391339.png" style="width:80px; height:80px; object-fit:cover;" alt=""></div>
-  <img class="abs" src="assets/s1-18/243ddffaf1570236.png" style="left:820px; top:369px; width:280px; height:54px; object-fit:cover;" alt="NAVER">
+  <img class="abs ring" data-motion="draw-ring" src="assets/s1-18/563813d12e6eae0f.svg" style="left:419px; top:386px; width:1082px; height:1082px;" alt="">
+  <img class="abs" data-motion="grow" src="assets/s1-18/7bda5897a71e740f.svg" style="left:520px; top:487px; width:880px; height:880px; transform-origin:440px 440px; animation-delay:1.55s;" alt="">
+  <p class="t-center" data-motion="fade-up" style="animation-delay:.1s; top:185px; transform:translateY(-50%); font-size:48px;">바로 내가 연프의 주인공이 되는 경험.<br>네이버의 새로운 커뮤니티 플랫폼을 제안합니다!</p>
+  <img class="abs" data-motion="grow" src="assets/s1-18/b436e9caf2eff988.svg" style="left:720px; top:759px; width:480px; height:124.939px; transform-origin:240px 168px; animation-delay:1.55s;" alt="WINK">
+  <div class="b" data-motion="pop" style="left:380px; top:721px; animation-delay:1.3s;"><img src="assets/s1-18/b4b002507f70abb3.png" style="width:80px; height:80px; object-fit:cover;" alt=""></div>
+  <div class="b" data-motion="pop" style="left:500px; top:504px; animation-delay:1.15s;"><div style="position:relative; width:57px; height:58px; overflow:hidden;"><img src="assets/s1-18/35b0fb432c2966af.png" style="position:absolute; left:0; top:-0.6%; width:101.75%; height:101.2%; max-width:none;" alt=""></div></div>
+  <div class="b" data-motion="pop" style="left:1300px; top:504px; animation-delay:1.15s;"><img src="assets/s1-18/247d2c0798264442.png" style="width:84px; height:84px; object-fit:cover;" alt=""></div>
+  <div class="b" data-motion="pop" style="left:1420px; top:721px; animation-delay:1.3s;"><img src="assets/s1-18/7102fb06c0391339.png" style="width:80px; height:80px; object-fit:cover;" alt=""></div>
+  <img class="abs" data-motion="fade-up" src="assets/s1-18/243ddffaf1570236.png" style="left:820px; top:369px; width:280px; height:54px; object-fit:cover; animation-delay:.95s;" alt="NAVER">
 </section>
