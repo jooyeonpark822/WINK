@@ -10,8 +10,8 @@
   </style>
   <div class="ln" data-motion="wipe" style="left:974px; width:169px; animation-delay:1.5s;"></div>
   <!-- [모션] 분홍 빛은 AI 멀티모달 원이 나온 직후, 손전등처럼 원에서 오른쪽으로 슈욱 뻗어 나간다 (한 번에 매끄럽게) -->
-  <img class="abs" data-motion="beam" src="assets/s1-04/ba37dc6e365207a4.png" style="left:1012px; top:14px; width:2448px; height:1287px; transform-origin:346px 640px; animation-delay:1.9s;" alt="">
-  <img class="abs" data-motion="beam" src="assets/s1-04/e818b4e947639866.png" style="left:1028px; top:257px; width:1089px; height:801px; transform-origin:330px 397px; animation-delay:1.9s;" alt="">
+  <img class="abs" data-motion="beam" src="assets/s1-04/ba37dc6e365207a4.png" style="left:1012px; top:14px; width:2448px; height:1287px; transform-origin:346px 640px; animation-delay:2.85s;" alt="">
+  <img class="abs" data-motion="beam" src="assets/s1-04/e818b4e947639866.png" style="left:1028px; top:257px; width:1089px; height:801px; transform-origin:330px 397px; animation-delay:2.85s;" alt="">
   <div class="ln" data-motion="wipe" style="left:0; width:129px; animation-delay:.45s;"></div>
   <div class="ln" data-motion="wipe" style="left:327px; width:129px; animation-delay:.8s;"></div>
   <div class="ln" data-motion="wipe" style="left:607px; width:169px; animation-delay:1.15s;"></div>
@@ -19,7 +19,31 @@
   <div class="st" data-motion="whoosh" style="left:152px; animation-delay:.55s;"><b><i>01</i>  아날로그</b><span>삐삐와 공중전화</span></div>
   <div class="st" data-motion="whoosh" style="left:472px; animation-delay:.9s;"><b><i>02</i>  SNS</b><span>채팅과 미니홈피</span></div>
   <div class="st" data-motion="whoosh" style="left:792px; animation-delay:1.25s;"><b><i>03</i>  모바일 앱</b><span>스마트폰과 데이팅 앱</span></div>
-  <div class="abs" data-motion="pop" style="animation-delay:1.75s; left:1143px; top:439px; width:430px; height:430px; border-radius:50%; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; line-height:1.35; text-align:center;">
+  <!-- [모션] 기 모으기(에너르기파): 원 자리로 분홍 빛이 빨려 들어가며 점점 커지고 떨리다가 → 원이 퐁 + 빛이 퐉 터져 나감 -->
+  <style>
+    [data-id^="s1-04"] .chg { position:absolute; left:1143px; top:439px; width:430px; height:430px; border-radius:50%; pointer-events:none; opacity:0; }
+    [data-id^="s1-04"] .chg.core { background: radial-gradient(circle, #fff 0 12%, #ff8cc6 30%, rgba(255,84,169,.45) 52%, rgba(255,84,169,0) 70%); filter: blur(6px); }
+    [data-id^="s1-04"] .chg.ring { border: 3px solid rgba(255,120,190,.55); box-shadow: 0 0 40px rgba(255,84,169,.45), inset 0 0 40px rgba(255,84,169,.35); }
+    .slide.is-active[data-id^="s1-04"] .chg.core { animation: s104Core 1.2s cubic-bezier(.5,0,.9,.6) both; }
+    .slide.is-active[data-id^="s1-04"] .chg.ring { animation: s104Ring .42s cubic-bezier(.55,0,1,.45) both; }
+    @keyframes s104Core {
+      0%   { opacity:0; scale:.05; }
+      20%  { opacity:.9; scale:.18; }
+      45%  { scale:.26; translate:2px -1px; }
+      55%  { scale:.3;  translate:-2px 1px; }
+      65%  { scale:.34; translate:2px 2px; }
+      75%  { scale:.38; translate:-2px -1px; }
+      85%  { opacity:1; scale:.44; translate:1px -2px; filter: blur(4px) brightness(1.4); }
+      100% { opacity:0; scale:1.35; translate:none; filter: blur(14px) brightness(1.8); }
+    }
+    @keyframes s104Ring { 0% { opacity:0; scale:1.9; } 30% { opacity:1; } 100% { opacity:0; scale:.12; } }
+    .static [data-id^="s1-04"] .chg { display:none; }
+  </style>
+  <div class="chg ring" data-motion="charge" style="animation-delay:1.75s;"></div>
+  <div class="chg ring" data-motion="charge" style="animation-delay:2.05s;"></div>
+  <div class="chg ring" data-motion="charge" style="animation-delay:2.32s;"></div>
+  <div class="chg core" data-motion="charge" style="animation-delay:1.72s;"></div>
+  <div class="abs" data-motion="pop" style="animation-delay:2.72s; left:1143px; top:439px; width:430px; height:430px; border-radius:50%; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; line-height:1.35; text-align:center;">
     <p style="font-size:44px; font-weight:600;">AI 멀티모달</p>
     <p style="font-size:32px; color:#30343c;">AI의 추천과 대화 지원</p>
   </div>
