@@ -92,15 +92,25 @@ void forwardToSerial(WiFiClient& client) {
   }
 }
 
+// 기다리지 않고 보낸다. 받는 쪽이 못 받으면(보낼 자리가 꽉 참, 또는 이미 죽은 연결) 이번 것은 버린다.
+// (WiFiClient.write는 못 보내면 1초씩 10번, 최대 10초를 기다린다. 모터를 움직이다 안경 연결이 잠깐 끊기면
+//  명령을 보낼 때마다 여기서 멈춰서, 안경이 다시 붙어도 데이터를 넘기지 못하고 "아예 죽은" 것처럼 보였다)
+void sendNoWait(WiFiClient& client, const uint8_t* buf, size_t n) {
+  int fd = client.fd();
+  if (fd < 0) return;
+  int sent = send(fd, buf, n, MSG_DONTWAIT);
+  if (sent < 0 && errno != EAGAIN && errno != EWOULDBLOCK) client.stop();  // 죽은 연결은 정리해서 자리를 비운다
+}
+
 void writeToDataClients(const uint8_t* buf, size_t n) {
   for (int i = 0; i < MAX_DATA_CLIENTS; i++) {
-    if (dataClients[i] && dataClients[i].connected()) dataClients[i].write(buf, n);
+    if (dataClients[i] && dataClients[i].connected()) sendNoWait(dataClients[i], buf, n);
   }
 }
 
 void writeToEyeClients(const uint8_t* buf, size_t n) {
   for (int i = 0; i < MAX_EYE_CLIENTS; i++) {
-    if (eyeClients[i] && eyeClients[i].connected()) eyeClients[i].write(buf, n);
+    if (eyeClients[i] && eyeClients[i].connected()) sendNoWait(eyeClients[i], buf, n);
   }
 }
 

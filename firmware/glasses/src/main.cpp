@@ -3,6 +3,7 @@
 #include <WiFi.h>
 #include "esp_camera.h"
 #include "driver/ledc.h"
+#include <Preferences.h>
 
 // 브릿지 보드의 Soft AP에 접속하고, 카메라 이미지(초당 1장)와 마이크 소리를 계속 브릿지로 보낸다.
 // 컨트롤러 버튼이 눌리면(HELP 신호) 노트북 서버에 버튼 눌림 프레임을 보낸다. (스트리밍은 멈추지 않는다)
@@ -13,7 +14,9 @@ constexpr char AP_PASSWORD[] = "12345678";
 // 브릿지 TCP 서버 (Soft AP의 게이트웨이 주소)
 constexpr uint16_t BRIDGE_PORT = 8080;
 constexpr uint32_t BRIDGE_RETRY_MS = 1000;
-constexpr uint32_t FRAME_INTERVAL_MS = 2000;  // 2초에 1프레임 (사진을 보내는 동안 소리가 밀리지 않게 덜 자주 보낸다)
+constexpr int CAMERA_FLIP_V = 1;  // 1이면 사진 위아래를 뒤집는다 (카메라가 거꾸로 달려 있어서)
+constexpr int CAMERA_FLIP_H = 1;  // 1이면 사진 좌우를 뒤집는다 (위와 같이 켜면 180도 회전)
+constexpr uint32_t FRAME_INTERVAL_MS = 500;   // 0.5초에 1프레임 (발표 장표에 카메라를 더 자주 띄우려고 2초 -> 1초 -> 0.5초로 줄임. 소리가 밀리면 다시 늘린다)
 constexpr uint32_t WIFI_RECONNECT_MS = 5000;  // 이 시간 넘게 Wi-Fi가 안 붙으면 접속을 처음부터 다시 시도한다
 constexpr uint32_t CAMERA_RETRY_MS = 5000;
 
@@ -42,7 +45,7 @@ constexpr uint32_t BLINK_HALF_PERIOD_MS = 250;
 // 서보모터 2개 (신호선만 보드에 연결. 전원은 5V 핀, GND는 공통)
 // 카메라가 PWM 타이머 0 / 채널 0을 쓰므로, 서보는 타이머 2 / 채널 2, 3을 직접 지정해서 서로 부딪히지 않게 한다.
 // 명령(한 줄, 줄 끝 \n)은 USB 시리얼이나 브릿지로 받는다: TALK, STOP, TEST, ANGLE n, ANGLE1 n, ANGLE2 n
-// 영점(STOP, 부팅, TEST가 끝났을 때): 틸트(D1, ANGLE1) = SERVO1_HOME(75도), 팬(D0, ANGLE2) = SERVO_CENTER(68도)
+// 영점(STOP, 부팅, TEST가 끝났을 때): 틸트(D1, ANGLE1) = SERVO1_HOME(65도), 팬(D0, ANGLE2) = SERVO_CENTER(68도)
 constexpr int SERVO1_PIN = D1;   // 틸트 서보 신호선 (점퍼선을 바꿔 끼워서 D1)
 constexpr int SERVO2_PIN = D0;   // 팬 서보 신호선 (점퍼선을 바꿔 끼워서 D0)
 constexpr ledc_timer_t SERVO_TIMER = LEDC_TIMER_2;
@@ -51,7 +54,7 @@ constexpr ledc_channel_t SERVO2_CHANNEL = LEDC_CHANNEL_3;
 constexpr int SERVO_MIN_US = 500;
 constexpr int SERVO_MAX_US = 2400;
 constexpr int SERVO_CENTER = 68;                 // 팬(D0)의 영점(쉬는 자리)
-constexpr int SERVO1_HOME = 75;                  // 틸트(D1)의 영점(지금 맞춰 둔 자리). 서버의 TILT_HOME과 같아야 한다.
+constexpr int SERVO1_HOME = 65;                  // 틸트(D1)의 영점(지금 맞춰 둔 자리). 서버의 TILT_HOME과 같아야 한다.
 constexpr int SERVO1_DOWN = 1;                   // 틸트가 아래로 갈 때 각도가 커지면 1, 작아지면 -1. 지금은 영점 80도에서 커질수록 아래다. 서버의 TILT_DOWN과 같아야 한다.
 constexpr int SERVO_SWING = 10;                  // 말할 때 팬(D0)이 가운데에서 좌우로 움직이는 폭
 constexpr int SERVO1_SWING = 12;                 // 말할 때 틸트(D1)가 영점에서 아래로 움직이는 폭. 키트가 걸리면 줄인다
@@ -60,23 +63,20 @@ constexpr uint32_t SERVO_TALK_RAMP_MS = 600;     // 말하기 시작할 때 폭�
 constexpr uint32_t SERVO_UPDATE_MS = 15;
 constexpr uint32_t SERVO_TEST_STEP_MS = 700;
 
-// 날개 모터 (D2, 360도 연속 회전형 서보). 각도가 아니라 속도와 방향으로 돌고, 각도 센서가 없어서 돌린 시간으로 각도를 추정한다.
-// 움직이는 범위: 보드를 켤 때 날개가 있던 자리를 0도로 하고, 0도 ~ WING_RANGE_DEG(240도) 안에서만 움직인다.
-// 날갯짓(WING SWING): 멈춰 있던 자리(예: 30도, 90도)에서 바로 240도 쪽으로 가고, 240도에 닿으면 0도 쪽으로, 0도에 닿으면 다시 240도 쪽으로 ... 계속 오간다.
-// 멈춤(WING STOP): 그 자리에 멈추고 위치를 기억한다. 다음 날갯짓은 그 자리에서 이어서 시작한다.
-// 명령: WING SWING, WING STOP, WING HOME (0도로 돌아가 멈춤), WING ZERO (지금 자리를 0도로), WING POS (추정 각도),
-//       WING SPEED n (빠르기 10~100), WING CAL ms (빠르기 50에서 90도 도는 데 걸리는 시간 보정), WING TRIM n (정지 펄스 보정 -200~200us), WING n (속도로 직접 돌리기 -100~100)
-// 오래 돌리면 추정 오차가 쌓이니, 어긋나면 손으로 0도 자리에 두고 WING ZERO를 보낸다.
+// 날개 모터 (D2, 180도 서보). 펄스 폭이 곧 각도다 (D0, D1과 같이 0~180도 = 500~2400us).
+// 원점(wingHomeDeg): 날개가 쉬는 자리. 보드에 저장해 두고, 켤 때 이 자리로 간다 (처음에는 90도).
+// 날갯짓(WING SWING): 원점에서 WING_SWING_DEG도 떨어진 자리까지 부드럽게 왕복한다 (원점 0도면 0도 <-> 130도).
+//   원점 + WING_SWING_DEG가 180도를 넘으면 반대쪽(원점 - WING_SWING_DEG)으로 오간다.
+// 멈춤(WING STOP, WING HOME): 원점으로 부드럽게 돌아간 뒤 잠시 뒤 신호를 끊는다 (서보가 버티는 전류가 스피커 잡음이 되지 않게).
+// 명령: WING SWING, WING STOP, WING HOME, WING SPEED n (10~100, 클수록 빠름),
+//       WING SET n (n도로 가기), WING NUDGE n (지금 각도에서 n도 옮기기), WING ZERO (지금 각도를 원점으로 저장), WING POS
 constexpr int WING_PIN = D2;
 constexpr ledc_channel_t WING_CHANNEL = LEDC_CHANNEL_4;
-constexpr int WING_RANGE_DEG = 240;            // 0도 ~ 240도 안에서만 움직인다
-constexpr int WING_NEUTRAL_US = 1500;          // 정지 펄스 폭 (서서히 도는 모터는 WING TRIM으로 맞춘다)
-constexpr int WING_SPAN_US = 400;              // 빠르기 100일 때 정지 값에서 벗어나는 펄스 폭 (1100 ~ 1900us)
+constexpr int WING_HOME_DEFAULT = 90;          // 저장된 원점이 없을 때의 원점
+constexpr int WING_SWING_DEG = 130;            // 날갯짓 때 원점에서 움직이는 각도 (원점 <-> 원점+130도)
 constexpr int WING_DEFAULT_SPEED = 50;         // 기본 빠르기
-constexpr uint32_t WING_DEFAULT_MS_PER_90 = 480;  // 빠르기 50에서 90도 도는 시간의 처음 추정값 (WING CAL로 맞춘다)
-constexpr uint32_t WING_TURN_PAUSE_MS = 200;   // 끝에서 방향을 바꾸기 전에 잠깐 쉰다 (관성 때문에 더 돌지 않게)
-// 양수 방향(0도 -> 240도) = 펄스가 정지 값보다 클 때 도는 방향. 반대로 돌면 WING_DIR을 -1로 바꾼다
-constexpr int WING_DIR = 1;
+constexpr uint32_t WING_RETURN_MS = 300;       // 원점이나 지정한 각도로 옮겨 가는 시간
+constexpr uint32_t WING_RELEASE_MS = 400;      // 멈춘 뒤 이 시간이 지나면 신호를 끊는다
 
 // 스피커 앰프 MAX98357A (I2S 출력). 앰프 SD-GAIN 핀은 비워 둔다.
 // 마이크 I2S와 별개로 쓰는 출력이라 마이크 초기화 뒤에 만든다. 앰프는 좌우를 섞어 내보내서 양쪽에 같은 소리를 보낸다.
@@ -124,6 +124,7 @@ StreamBufferHandle_t audioBuffer;
 StreamBufferHandle_t spkBuffer;  // 스피커로 낼 소리 (모노 16비트)
 volatile uint32_t statSpkBytes = 0;     // 스피커 버퍼에 받은 바이트
 volatile uint32_t statSpkDropped = 0;   // 버퍼가 가득 차서 버린 바이트
+volatile uint32_t statSpkGaps = 0;      // 소리를 내다가 버퍼가 비어 멈춘 횟수 (소리 하나가 끝날 때 1번은 정상, 그보다 많으면 중간에 끊긴 것)
 
 // 진단용 통계 (10초마다 USB 시리얼에 출력. 브릿지로 가는 데이터에는 섞이지 않는다)
 constexpr uint32_t STATS_INTERVAL_MS = 10000;
@@ -167,65 +168,87 @@ void servoWrite(ledc_channel_t channel, int angle) {
   servoWritePulse(channel, SERVO_MIN_US + (uint32_t)angle * (SERVO_MAX_US - SERVO_MIN_US) / 180);
 }
 
-// ---- 날개 모터 (360도 연속 회전형, 0 ~ 240도 안에서 오가기) ----
-int wingNeutralUs = WING_NEUTRAL_US;
+// ---- 날개 모터 (180도 서보, 원점을 가운데로 오가기) ----
+Preferences wingPrefs;                   // 원점을 보드에 저장해서 껐다 켜도 기억한다
+int wingHomeDeg = WING_HOME_DEFAULT;     // 원점 각도
 int wingSpeed = WING_DEFAULT_SPEED;      // 날갯짓 빠르기 (WING SPEED)
-uint32_t wingMsPer90At50 = WING_DEFAULT_MS_PER_90;
-float wingPosDeg = 0;                    // 추정 각도 (0 ~ WING_RANGE_DEG)
-int wingMoveDir = 0;                     // 지금 도는 방향: +1(240도 쪽), -1(0도 쪽), 0(멈춤)
-int wingNextDir = 1;                     // 날갯짓에서 잠깐 쉰 뒤 돌 방향
+float wingDeg = WING_HOME_DEFAULT;       // 지금 보내고 있는(마지막으로 보낸) 각도
 bool wingSwinging = false;               // 날갯짓 중
-bool wingHoming = false;                 // 0도로 돌아가는 중
+bool wingSwingAfterMove = false;         // 원점에 닿으면 날갯짓을 시작한다
+float wingPhase = 0;                     // 날갯짓 위치 (0~1). 빠르기를 바꿔도 튀지 않게 쌓아서 센다
+bool wingMoving = false;                 // 지정한 각도로 옮겨 가는 중
+float wingFromDeg = 0, wingToDeg = 0;
+uint32_t wingMoveStartMs = 0, wingMoveMs = 1;
+uint32_t wingReleaseAtMs = 0;            // 0이 아니면 이 시각에 신호를 끊는다
 uint32_t wingLastMs = 0;
-uint32_t wingPauseUntilMs = 0;
 
-// 펄스 내보내기. speed -100~100, 0이면 신호를 끊는다 (정지 펄스를 줘도 서서히 도는 모터가 있고, 그 전류가 앰프 잡음이 될 수 있어서)
-void wingOutput(int speed) {
-  speed = constrain(speed, -100, 100);
-  if (speed == 0) {
-    ledc_set_duty(LEDC_LOW_SPEED_MODE, WING_CHANNEL, 0);
-    ledc_update_duty(LEDC_LOW_SPEED_MODE, WING_CHANNEL);
+void wingWrite(float deg) {
+  wingDeg = constrain(deg, 0.0f, 180.0f);
+  servoWritePulse(WING_CHANNEL, SERVO_MIN_US + (uint32_t)lroundf(wingDeg * (SERVO_MAX_US - SERVO_MIN_US) / 180.0f));
+}
+
+void wingRelease() {
+  ledc_set_duty(LEDC_LOW_SPEED_MODE, WING_CHANNEL, 0);
+  ledc_update_duty(LEDC_LOW_SPEED_MODE, WING_CHANNEL);
+}
+
+// 한 번 왕복하는 시간 (빠르기 30 = 1.9초, 50 = 1.1초, 80 = 0.7초. 80은 서버의 "빠르게")
+uint32_t wingPeriodMs() { return 56000UL / (uint32_t)wingSpeed; }
+
+// 날갯짓 반대쪽 끝: 원점에서 WING_SWING_DEG만큼. 180도를 넘으면 반대 방향으로
+float wingFarDeg() { return wingHomeDeg + WING_SWING_DEG <= 180 ? wingHomeDeg + WING_SWING_DEG : wingHomeDeg - WING_SWING_DEG; }
+
+// deg도로 ms 동안 부드럽게 옮겨 간다 (날갯짓은 멈춘다)
+void wingGoTo(float deg, uint32_t ms) {
+  wingSwinging = false;
+  wingSwingAfterMove = false;
+  wingMoving = true;
+  wingFromDeg = wingDeg;
+  wingToDeg = constrain(deg, 0.0f, 180.0f);
+  wingMoveStartMs = millis();
+  wingMoveMs = max(ms, (uint32_t)1);
+  wingReleaseAtMs = 0;
+}
+
+// 날갯짓 시작: 원점에 있지 않으면 먼저 원점으로 간 다음 시작한다 (튀지 않게)
+void wingStartSwing() {
+  if (wingSwinging) return;
+  if (fabsf(wingDeg - wingHomeDeg) > 1.0f) {
+    wingGoTo(wingHomeDeg, WING_RETURN_MS);
+    wingSwingAfterMove = true;
     return;
   }
-  servoWritePulse(WING_CHANNEL, wingNeutralUs + WING_DIR * speed * WING_SPAN_US / 100);
-}
-
-float wingDegPerMs() { return 90.0f * wingSpeed / 50.0f / (float)wingMsPer90At50; }
-
-void wingStartMove(int dir) {
-  wingMoveDir = dir;
+  wingMoving = false;
+  wingSwinging = true;
+  wingPhase = 0;
   wingLastMs = millis();
-  wingOutput(dir * wingSpeed);
-}
-
-void wingStopHere() {
-  if (wingMoveDir != 0) {  // 마지막으로 돈 만큼 위치에 반영
-    wingPosDeg = constrain(wingPosDeg + wingMoveDir * wingDegPerMs() * (millis() - wingLastMs), 0.0f, (float)WING_RANGE_DEG);
-  }
-  wingSwinging = false;
-  wingHoming = false;
-  wingMoveDir = 0;
-  wingOutput(0);
+  wingReleaseAtMs = 0;
 }
 
 void updateWing() {
   uint32_t now = millis();
-  if (wingMoveDir != 0) {  // 돌고 있는 동안 추정 각도를 늘리거나 줄인다
-    wingPosDeg += wingMoveDir * wingDegPerMs() * (now - wingLastMs);
+  if (wingSwinging) {
+    if (now - wingLastMs < SERVO_UPDATE_MS) return;
+    wingPhase += (now - wingLastMs) / (float)wingPeriodMs();
+    wingPhase -= floorf(wingPhase);
     wingLastMs = now;
-    bool atEnd = (wingMoveDir > 0 && wingPosDeg >= WING_RANGE_DEG) || (wingMoveDir < 0 && wingPosDeg <= 0);
-    if (atEnd) {
-      wingPosDeg = constrain(wingPosDeg, 0.0f, (float)WING_RANGE_DEG);
-      int was = wingMoveDir;
-      wingMoveDir = 0;
-      wingOutput(0);
-      if (wingHoming) { wingHoming = false; return; }
-      if (wingSwinging) { wingPauseUntilMs = now + WING_TURN_PAUSE_MS; wingNextDir = -was; }  // 끝에 닿으면 잠깐 쉬고 반대로
+    // 원점에서 출발해 반대쪽 끝까지 갔다가 돌아온다. 양 끝에서 천천히, 가운데서 빠르게
+    wingWrite(wingHomeDeg + (wingFarDeg() - wingHomeDeg) * (0.5f - 0.5f * cosf(2.0f * PI * wingPhase)));
+    return;
+  }
+  if (wingMoving) {
+    if (now - wingLastMs < SERVO_UPDATE_MS) return;
+    wingLastMs = now;
+    float t = min(1.0f, (now - wingMoveStartMs) / (float)wingMoveMs);
+    wingWrite(wingFromDeg + (wingToDeg - wingFromDeg) * (0.5f - 0.5f * cosf(PI * t)));  // 천천히 출발해서 천천히 도착
+    if (t >= 1.0f) {
+      wingMoving = false;
+      if (wingSwingAfterMove) { wingSwingAfterMove = false; wingSwinging = true; wingPhase = 0; }
+      else wingReleaseAtMs = now + WING_RELEASE_MS;
     }
+    return;
   }
-  if (wingSwinging && wingMoveDir == 0 && (int32_t)(now - wingPauseUntilMs) >= 0) {
-    wingStartMove(wingNextDir);
-  }
+  if (wingReleaseAtMs && (int32_t)(now - wingReleaseAtMs) >= 0) { wingReleaseAtMs = 0; wingRelease(); }
 }
 
 void servoMoveBoth(int angle) {
@@ -233,7 +256,7 @@ void servoMoveBoth(int angle) {
   servoWrite(SERVO2_CHANNEL, angle);
 }
 
-// 두 서보를 각자의 영점으로 보낸다. 틸트(D1)는 SERVO1_HOME(75도), 팬(D0)은 SERVO_CENTER(68도).
+// 두 서보를 각자의 영점으로 보낸다. 틸트(D1)는 SERVO1_HOME(65도), 팬(D0)은 SERVO_CENTER(68도).
 void servoHome() {
   servoWrite(SERVO1_CHANNEL, SERVO1_HOME);
   servoWrite(SERVO2_CHANNEL, SERVO_CENTER);
@@ -270,19 +293,43 @@ void initServos() {
   wing.duty = 0;
   wing.hpoint = 0;
   ledc_channel_config(&wing);
-  wingOutput(0);  // 날개는 멈춘 채로 시작. 지금 자리가 0도
+  wingPrefs.begin("wing", false);
+  wingHomeDeg = constrain(wingPrefs.getInt("home", WING_HOME_DEFAULT), 0, 180);
+  wingWrite(wingHomeDeg);  // 날개는 저장된 원점에서 시작한다
+  wingReleaseAtMs = millis() + WING_RELEASE_MS;
   Serial.println("Servo OK (tilt D1, pan D0, wing D2)");
 }
 
 // ---- 스피커 ----
 // 소리를 스피커로 내는 곳은 이 태스크 하나뿐이다. (BEEP도, 노트북이 보낸 소리 프레임도 spkBuffer에 넣으면 여기서 나온다)
 // 버퍼가 비면 무음을 계속 내보내서 스피커에서 지지직 소리가 나지 않게 한다.
+// Wi-Fi로 오는 소리는 조금씩 늦게 도착할 때가 있어서, 바로 재생하면 중간중간 비어 "지직" 소리가 난다.
+// 그래서 소리가 들어오기 시작하면 SPK_PREBUFFER_BYTES(0.12초)만큼 모일 때까지 기다렸다가 재생한다(완충).
+// 짧은 소리는 그만큼 안 모일 수 있어서, 처음 들어온 뒤 SPK_PREBUFFER_WAIT_MS가 지나면 모인 만큼 재생한다.
+// 재생 중에 버퍼가 비면 다시 완충 상태로 돌아간다.
+constexpr size_t SPK_PREBUFFER_BYTES = SPK_SAMPLE_RATE * 2 * 120 / 1000;
+constexpr uint32_t SPK_PREBUFFER_WAIT_MS = 150;
+
 void speakerTask(void*) {
   static int16_t in[SPK_CHUNK_SAMPLES];
   static int16_t out[SPK_CHUNK_SAMPLES * 2];  // 왼쪽/오른쪽 같은 값
   uint8_t carry = 0;                          // 16비트가 2바이트씩 안 맞게 들어온 경우 남는 1바이트
   bool hasCarry = false;
+  bool playing = false;
+  uint32_t firstDataMs = 0;  // 완충 중에 처음 소리가 들어온 시각 (0 = 아직 없음)
   for (;;) {
+    if (!playing) {
+      size_t avail = xStreamBufferBytesAvailable(spkBuffer);
+      if (avail > 0 && firstDataMs == 0) firstDataMs = millis();
+      if (avail >= SPK_PREBUFFER_BYTES || (avail > 0 && millis() - firstDataMs >= SPK_PREBUFFER_WAIT_MS)) {
+        playing = true;
+        firstDataMs = 0;
+      } else {
+        memset(out, 0, sizeof(out));
+        i2sOut.write((uint8_t*)out, sizeof(out));  // 모이는 동안 20ms 무음
+        continue;
+      }
+    }
     uint8_t* dst = (uint8_t*)in;
     size_t offset = 0;
     if (hasCarry) { dst[0] = carry; offset = 1; hasCarry = false; }
@@ -290,6 +337,8 @@ void speakerTask(void*) {
     if (n & 1) { carry = dst[n - 1]; hasCarry = true; n--; }
     size_t samples = n / 2;
     if (samples == 0) {
+      playing = false;  // 버퍼가 비었다: 다음 소리는 다시 완충한 뒤 재생
+      statSpkGaps++;
       memset(out, 0, sizeof(out));
       i2sOut.write((uint8_t*)out, sizeof(out));  // 20ms 무음
       continue;
@@ -368,39 +417,29 @@ bool handleServoCommand(const char* line) {
     int angle = constrain(atoi(cmd + 6), 0, 180);
     servoMoveBoth(angle);
     Serial.printf("OK ANGLE %d\n", angle);
-  } else if (strcmp(cmd, "WING STOP") == 0) {
-    wingStopHere();
-    Serial.printf("OK WING STOP (%d도에서 멈춤)\n", (int)lroundf(wingPosDeg));
+  } else if (strcmp(cmd, "WING STOP") == 0 || strcmp(cmd, "WING HOME") == 0) {
+    wingGoTo(wingHomeDeg, WING_RETURN_MS);
+    Serial.printf("OK %s (%d도 -> 원점 %d도)\n", cmd, (int)lroundf(wingDeg), wingHomeDeg);
   } else if (strcmp(cmd, "WING SWING") == 0) {
-    wingStopHere();
-    wingSwinging = true;
-    // 멈춰 있던 자리에서 240도 쪽으로 먼저. (이미 240도 끝이면 0도 쪽으로)
-    wingStartMove(wingPosDeg >= WING_RANGE_DEG - 1 ? -1 : 1);
-    Serial.printf("OK WING SWING (%d도에서 시작, 0 <-> %d도)\n", (int)lroundf(wingPosDeg), WING_RANGE_DEG);
-  } else if (strcmp(cmd, "WING HOME") == 0) {
-    wingStopHere();
-    if (wingPosDeg > 0.5f) { wingHoming = true; wingStartMove(-1); }
-    Serial.printf("OK WING HOME (%d도 -> 0도)\n", (int)lroundf(wingPosDeg));
+    wingStartSwing();
+    Serial.printf("OK WING SWING (%d도 <-> %d도)\n", wingHomeDeg, (int)wingFarDeg());
   } else if (strcmp(cmd, "WING ZERO") == 0) {
-    wingStopHere();
-    wingPosDeg = 0;
-    Serial.println("OK WING ZERO");
+    wingHomeDeg = constrain((int)lroundf(wingDeg), 0, 180);
+    wingPrefs.putInt("home", wingHomeDeg);
+    wingGoTo(wingHomeDeg, WING_RETURN_MS);  // 날갯짓 중이었다면 멈추고 그 자리에 선다
+    Serial.printf("OK WING ZERO (원점 = %d도, 저장함)\n", wingHomeDeg);
   } else if (strcmp(cmd, "WING POS") == 0) {
-    Serial.printf("OK WING POS %d도\n", (int)lroundf(wingPosDeg));
+    Serial.printf("OK WING POS %d도 (원점 %d도)\n", (int)lroundf(wingDeg), wingHomeDeg);
   } else if (strncmp(cmd, "WING SPEED ", 11) == 0) {
     wingSpeed = constrain(atoi(cmd + 11), 10, 100);
-    if (wingMoveDir != 0) { updateWing(); wingOutput(wingMoveDir * wingSpeed); }
-    Serial.printf("OK WING SPEED %d (90도에 %lums)\n", wingSpeed, (unsigned long)(wingMsPer90At50 * 50 / wingSpeed));
-  } else if (strncmp(cmd, "WING CAL ", 9) == 0) {
-    wingMsPer90At50 = constrain(atoi(cmd + 9), 50, 5000);
-    Serial.printf("OK WING CAL %lums/90도 (빠르기 50)\n", (unsigned long)wingMsPer90At50);
-  } else if (strncmp(cmd, "WING TRIM ", 10) == 0) {
-    wingNeutralUs = constrain(wingNeutralUs + atoi(cmd + 10), WING_NEUTRAL_US - 200, WING_NEUTRAL_US + 200);
-    Serial.printf("OK WING TRIM neutral=%dus\n", wingNeutralUs);
-  } else if (strncmp(cmd, "WING ", 5) == 0) {
-    wingStopHere();
-    wingOutput(atoi(cmd + 5));  // 시험용: 속도로 직접 돌린다 (추정 각도는 바뀌지 않는다)
-    Serial.printf("OK WING %d\n", atoi(cmd + 5));
+    Serial.printf("OK WING SPEED %d (한 번 왕복 %lums)\n", wingSpeed, (unsigned long)wingPeriodMs());
+  } else if (strncmp(cmd, "WING SET ", 9) == 0) {
+    wingGoTo(atoi(cmd + 9), WING_RETURN_MS);
+    Serial.printf("OK WING SET %d도\n", (int)lroundf(wingToDeg));
+  } else if (strncmp(cmd, "WING NUDGE ", 11) == 0) {
+    float base = wingMoving ? wingToDeg : wingDeg;
+    wingGoTo(base + atoi(cmd + 11), 150);
+    Serial.printf("OK WING NUDGE -> %d도 (원점 %d도)\n", (int)lroundf(wingToDeg), wingHomeDeg);
   } else if (strcmp(cmd, "BEEP") == 0) {
     if (speakerReady) {
       playBeep();
@@ -494,6 +533,13 @@ bool initCamera() {
   if (err != ESP_OK) {
     Serial.printf("Camera init failed: 0x%x\n", err);
     return false;
+  }
+  // 카메라가 안경에 거꾸로 달려 있어서 사진이 180도 뒤집혀 나온다. 위아래(vflip)와 좌우(hmirror)를 같이 뒤집으면 180도 회전이 된다.
+  // 장표 화면과 Gemini 모두 바로 선 사진을 받는다. 위아래만/좌우만 틀어지면 둘 중 하나를 0으로 바꾼다.
+  sensor_t* sensor = esp_camera_sensor_get();
+  if (sensor) {
+    sensor->set_vflip(sensor, CAMERA_FLIP_V);
+    sensor->set_hmirror(sensor, CAMERA_FLIP_H);
   }
   Serial.println("Camera OK (VGA JPEG)");
   return true;
@@ -762,13 +808,13 @@ void setup() {
 void printStats() {
   if (millis() - lastStatsMs < STATS_INTERVAL_MS) return;
   lastStatsMs = millis();
-  Serial.printf("[stats 10s] wifi=%s rssi=%d | mic read %lu B (ok~320000) dropped %lu B | audio sent %lu chunks (ok~100) | frames sent %lu failed %lu max %lums | bridge connects %lu | spk recv %lu B dropped %lu B\n",
+  Serial.printf("[stats 10s] wifi=%s rssi=%d | mic read %lu B (ok~320000) dropped %lu B | audio sent %lu chunks (ok~100) | frames sent %lu failed %lu max %lums | bridge connects %lu | spk recv %lu B dropped %lu B gaps %lu\n",
                 WiFi.status() == WL_CONNECTED ? "on" : "off", WiFi.RSSI(),
                 (unsigned long)statMicBytes, (unsigned long)statMicDropped, (unsigned long)statAudioSent,
                 (unsigned long)statFramesSent, (unsigned long)statFramesFailed, (unsigned long)statMaxFrameMs,
                 (unsigned long)statBridgeConnects,
-                (unsigned long)statSpkBytes, (unsigned long)statSpkDropped);
-  statMicBytes = statMicDropped = statSpkBytes = statSpkDropped = 0;
+                (unsigned long)statSpkBytes, (unsigned long)statSpkDropped, (unsigned long)statSpkGaps);
+  statMicBytes = statMicDropped = statSpkBytes = statSpkDropped = statSpkGaps = 0;
   statAudioSent = statFramesSent = statFramesFailed = statMaxFrameMs = statBridgeConnects = 0;
 }
 
