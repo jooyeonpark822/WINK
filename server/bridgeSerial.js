@@ -22,7 +22,7 @@ const SPEAKER_CHUNK_MS = 20;
 const SPEAKER_TAIL_MS = 300;          // 마지막 소리를 보낸 뒤 안경에서 다 재생될 때까지 더 기다리는 여유
 const SPEAKER_LEAD_MS = 200;          // 재생 속도보다 이만큼만 앞서서 보낸다 (안경 보드의 버퍼가 넘치지 않게)
 // 대답 소리와 효과음을 어디로 낼지: laptop(기본) = 노트북 스피커, glasses = 안경 스피커. (server/.env의 SPEAKER_OUT=glasses로 되돌린다)
-// 노트북으로 낼 때도 같은 속도로 조금씩 내보내므로, "말하는 동안 모터 움직이기"(onSpeaking) 타이밍은 그대로다.
+// 노트북으로 낼 때는 소리를 바로 넘기고 재생이 끝날 시각을 계산해서 "말하는 동안 모터 움직이기"(onSpeaking)를 알린다.
 const SPEAKER_OUT = String(process.env.SPEAKER_OUT || 'laptop').toLowerCase() === 'glasses' ? 'glasses' : 'laptop';
 const STATS_MS = 10000;               // 이 간격으로 받은 양을 점검한다
 const AUDIO_BYTES_PER_SEC = 32000;    // 16kHz x 16비트 모노
@@ -132,26 +132,35 @@ function startBridgeSerial({ portPath, log = console.log, debug = false, ...hand
     try { onSpeaking(on); } catch (e) { log(`onSpeaking 오류: ${e.message}`); }
   }
 
-  // 노트북 스피커: 소리가 오기 시작하면 ffmpeg를 켜서 이어서 재생하고(macOS AudioToolbox), 1초 동안 새 소리가 없으면 닫는다.
-  // (하나를 계속 켜 두면 오래 쉰 뒤의 소리가 나오지 않았다)
+  // 노트북 스피커: 소리가 오는 즉시 ffmpeg(macOS AudioToolbox)에 통째로 넘긴다. ffmpeg가 제 속도로 재생하고, 입력을 닫아도 남은 소리를 끝까지 재생한다.
+  // (예전에는 안경처럼 20ms 조각을 실시간으로 넣었는데, 서버가 잠깐만 바빠도 소리가 비어서 대답이 끊겼다)
+  // 재생이 끝날 시각(laptopPlayEnd)을 계산해서, 그때 "말하기 끝"을 알리고 ffmpeg 입력을 닫는다.
+  // (일찍 닫으면 다음 소리가 새 ffmpeg로 나와서 두 소리가 겹친다. 하나를 계속 켜 두면 오래 쉰 뒤 소리가 안 나왔다)
   let laptopPlayer = null;
-  let laptopIdleTimer = null;
-  function playOnLaptop(chunk) {
-    clearTimeout(laptopIdleTimer);
-    laptopIdleTimer = setTimeout(() => { const p = laptopPlayer; laptopPlayer = null; if (p) p.stdin.end(); }, 1000);
+  let laptopPlayEnd = 0;
+  let laptopCloseTimer = null;
+  function playOnLaptop(pcm) {
     if (!laptopPlayer) {
-      const p = spawn(process.env.FFMPEG_PATH || 'ffmpeg', ['-loglevel', 'error', '-fflags', 'nobuffer', '-f', 's16le', '-ar', '24000', '-ac', '1',
+      const p = spawn(process.env.FFMPEG_PATH || 'ffmpeg', ['-loglevel', 'error', '-f', 's16le', '-ar', '24000', '-ac', '1',
         '-i', 'pipe:0', '-f', 'audiotoolbox', '-'], { stdio: ['pipe', 'ignore', 'inherit'] });
       p.stdin.on('error', () => {});
       p.on('error', (e) => log(`노트북 스피커 오류: ${e.message} (ffmpeg가 필요해요)`));
       p.on('close', () => { if (laptopPlayer === p) laptopPlayer = null; });
       laptopPlayer = p;
+      laptopPlayEnd = Date.now() + 100;   // ffmpeg가 켜지는 데 걸리는 시간
     }
-    laptopPlayer.stdin.write(chunk);
+    laptopPlayer.stdin.write(pcm);
+    laptopPlayEnd = Math.max(laptopPlayEnd, Date.now()) + pcm.length / 48;   // 24kHz 16비트 모노 = 1ms에 48바이트
+    speakerBytesSent += pcm.length;
+    clearTimeout(speakingEndTimer);
+    setSpeaking(true);
+    const left = laptopPlayEnd - Date.now();
+    speakingEndTimer = setTimeout(() => setSpeaking(false), left + SPEAKER_TAIL_MS);
+    clearTimeout(laptopCloseTimer);
+    laptopCloseTimer = setTimeout(() => { const p = laptopPlayer; laptopPlayer = null; if (p) p.stdin.end(); }, left + 500);
   }
 
   function sendSpeakerChunk(chunk) {
-    if (SPEAKER_OUT === 'laptop') { playOnLaptop(chunk); speakerBytesSent += chunk.length; return; }
     const header = Buffer.alloc(HEADER_SIZE);
     MAGIC.copy(header, 0);
     header[4] = TYPE_SPEAKER;
@@ -189,8 +198,15 @@ function startBridgeSerial({ portPath, log = console.log, debug = false, ...hand
   }
 
   // pcm: Gemini 대답 소리 조각 (24kHz, 16비트, 모노)
+  // 노트북 스피커로 낼 때는 브릿지 연결과 상관없이 바로 재생한다.
   function sendAudio(pcm) {
-    if (!connected || !pcm || !pcm.length) return;
+    if (!pcm || !pcm.length) return;
+    if (SPEAKER_OUT === 'laptop') {
+      const even = pcm.length % 2 ? pcm.subarray(0, pcm.length - 1) : pcm;   // 16비트 단위로만
+      if (even.length) playOnLaptop(Buffer.from(even));
+      return;
+    }
+    if (!connected) return;
     for (let i = 0; i < pcm.length; i += SPEAKER_CHUNK_BYTES) {
       let chunk = pcm.subarray(i, Math.min(i + SPEAKER_CHUNK_BYTES, pcm.length));
       if (chunk.length % 2) chunk = chunk.subarray(0, chunk.length - 1); // 16비트 단위로만 보낸다

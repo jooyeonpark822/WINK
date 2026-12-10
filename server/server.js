@@ -277,7 +277,7 @@ bridge = startBridgeSerial({
   onSpeaking: (on) => {
     if (!bridge) return;
     if (Date.now() < sfxQuietUntil) return;   // 효과음이 나오는 동안은 말하는 모터 동작을 시작하거나 멈추지 않는다
-    console.log(on ? '대답 소리가 안경 스피커로 나가기 시작 -> 모터 시작 (TALK, WING SWING)' : '대답 소리 재생이 끝남 -> 모터 정지 (STOP, WING STOP)');
+    console.log(on ? '대답 소리가 스피커로 나가기 시작 -> 모터 시작 (TALK, WING SWING)' : '대답 소리 재생이 끝남 -> 모터 정지 (STOP, WING STOP)');
     stopMotion();  // 시험 버튼으로 움직이던 동작은 멈춘다
     if (on) { bridge.sendCommand('TALK'); bridge.sendCommand('WING SWING'); }  // 팬·틸트 흔들기 + 날개 오가기
     else { bridge.sendCommand('STOP'); bridge.sendCommand('WING STOP'); pose = { pan: PAN_HOME, tilt: TILT_HOME }; }      // 팬·틸트 영점 + 날개는 그 자리에 멈춤
