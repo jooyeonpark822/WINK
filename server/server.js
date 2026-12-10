@@ -52,10 +52,10 @@ if (wakeEnabled) {
 
 // ---- 소리 -> 호출어 -> Gemini ----
 let bridge = null; // startBridgeSerial의 결과. 아래에서 채운다. (Gemini 대답 소리를 안경 스피커로 보낼 때 쓴다)
-// 눈 보드 표정(윙크, 하트, 부끄러움)과 머리 동작(끄덕끄덕, 절레절레)용 효과음: server/sfx/*.raw (24kHz, 16비트, 모노). 만들거나 바꾸려면 server/sfx/make_sfx.py
+// 눈 보드 표정(윙크, 하트, 부끄러움), 머리 동작(끄덕끄덕, 절레절레), 호출어에 대답(듣는 중 listen)용 효과음: server/sfx/*.raw (24kHz, 16비트, 모노). 만들거나 바꾸려면 server/sfx/make_sfx.py
 // 효과음은 대답이 아니라서 속도 올리기를 거치지 않고 바로 안경 스피커로 보내고, 효과음 때문에 말할 때 모터(TALK)가 움직이지 않게 한다.
 const SFX = {};
-for (const name of ['wink', 'heart', 'shy', 'nod', 'shake']) {
+for (const name of ['wink', 'heart', 'shy', 'nod', 'shake', 'listen']) {
   try { SFX[name] = fs.readFileSync(path.join(__dirname, 'sfx', `${name}.raw`)); } catch (e) { console.log(`효과음 ${name}을 못 읽었어요: ${e.message}`); }
 }
 let sfxQuietUntil = 0;   // 이 시각까지는 스피커 소리 시작/끝 알림을 무시한다 (효과음이라 모터를 움직이지 않으려고)
@@ -77,7 +77,8 @@ const session = createVoiceSession({
   apiKey: GEMINI_API_KEY,
   wake,
   emit,
-  onSpeakerAudio: (pcm) => { if (bridge) speechTempo.write(pcm); }, // Gemini 대답 소리 -> 안경 스피커
+  onSpeakerAudio: (pcm) => { if (bridge) speechTempo.write(pcm); }, // Gemini 대답 소리 -> 스피커 (노트북 또는 안경, bridgeSerial.js의 SPEAKER_OUT)
+  onWake: () => playSfx('listen'), // "윙크야"로 불렀을 때 "응?" 하고 듣고 있다는 효과음 (컨트롤러 버튼으로 부를 때는 안 남)
   minSpeechRms: process.env.VAD_RMS ? Number(process.env.VAD_RMS) : undefined,
 });
 
@@ -88,15 +89,15 @@ const dumpFile = process.env.WINK_DUMP ? fs.createWriteStream(path.join(__dirnam
 // 안경 보드의 모터(D1 틸트, D0 팬, D2 날개)를 브릿지로 명령을 보내 움직인다. (보드에 올린 안경 코드가 ANGLE1/ANGLE2/WING 명령을 받는다)
 // 팬·틸트 동작은 서버가 ANGLE1(틸트), ANGLE2(팬)를 초당 25번 이어서 보내 부드럽게 만든다.
 const PAN_HOME = 68;     // 팬 영점(정면). 안경 코드의 SERVO_CENTER와 같아야 한다
-const TILT_HOME = 75;    // 틸트 영점(지금 맞춰 둔 자리, 75도). 모든 머리 동작이 여기서 시작하고 여기로 돌아온다. 안경 코드의 SERVO1_HOME과 같아야 한다
-const TILT_DOWN = 1;     // 틸트가 아래로 갈 때 각도가 커지면 1, 작아지면 -1. 지금은 영점 75도에서 커질수록 아래다(끄덕끄덕은 105도까지). (반대로 움직이면 이 값만 바꾼다). 안경 코드의 SERVO1_DOWN과 같아야 한다
+const TILT_HOME = 65;    // 틸트 영점(지금 맞춰 둔 자리, 65도). 모든 머리 동작이 여기서 시작하고 여기로 돌아온다. 안경 코드의 SERVO1_HOME과 같아야 한다
+const TILT_DOWN = 1;     // 틸트가 아래로 갈 때 각도가 커지면 1, 작아지면 -1. 지금은 영점 65도에서 커질수록 아래다(끄덕끄덕은 95도까지). (반대로 움직이면 이 값만 바꾼다). 안경 코드의 SERVO1_DOWN과 같아야 한다
 const PAN_RIGHT = 1;     // 팬이 오른쪽으로 갈 때 각도가 커지면 1, 작아지면 -1. (반대로 움직이면 이 값만 바꾼다)
-const NOD_DEG = 30;      // 끄덕끄덕 틸트 폭 (영점 75도에서 아래로 105도까지)
+const NOD_DEG = 30;      // 끄덕끄덕 틸트 폭 (영점 65도에서 아래로 95도까지)
 const SHAKE_DEG = 25;    // 절레절레 팬 폭
 const LOOKUP_PAN = 30;   // 올려다보기: 영점에서 팬 오른쪽으로
-const LOOKUP_TILT = TILT_HOME - TILT_DOWN * 30;  // 올려다보기: 영점에서 위로 30도 (영점 75도에서 45도까지)
-const WING_SLOW = 30;    // 날개 느리게 (WING SPEED. 240도를 가는 데 약 2.1초)
-const WING_FAST = 80;    // 날개 빠르게 (240도를 가는 데 약 0.8초)
+const LOOKUP_TILT = TILT_HOME - TILT_DOWN * 30;  // 올려다보기: 영점에서 위로 30도 (영점 65도에서 35도까지)
+const WING_SLOW = 30;    // 날개 느리게 (WING SPEED. 한 번 왕복에 1.9초)
+const WING_FAST = 80;    // 날개 빠르게 (한 번 왕복에 0.7초)
 const MOTION_HZ = 25;
 let pose = { pan: PAN_HOME, tilt: TILT_HOME };  // 서버가 마지막으로 보낸 팬·틸트 자세
 let motionTimer = null;
@@ -134,7 +135,7 @@ const atHome = () => pose.pan === PAN_HOME && pose.tilt === TILT_HOME;
 // 영점이 아니면 영점으로 먼저 간 뒤 동작을 시작한다 (자세가 갑자기 튀지 않게)
 const fromHome = (run) => (atHome() ? run() : moveTo(PAN_HOME, TILT_HOME, 500, run));
 
-// action: nod | shake | lookup | home | wing-slow | wing-fast | wing-stop | wing-home. 알 수 없는 동작이면 false
+// action: nod | shake | lookup | home | wing-slow | wing-fast | wing-stop | wing-home | wing-minus | wing-plus | wing-zero. 알 수 없는 동작이면 false
 function runMotor(action) {
   switch (action) {
     case 'nod': // 끄덕끄덕: 틸트만 영점에서 아래로 NOD_DEG까지 3번 (한 번에 0.8초). 효과음 "구! 구! 구우~"
@@ -159,11 +160,20 @@ function runMotor(action) {
     case 'wing-fast':
       bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
       return true;
-    case 'wing-stop': // 정지: 날개를 그 자리에 멈춘다 (다음 날갯짓은 그 자리에서 이어서 시작)
+    case 'wing-stop': // 정지: 날갯짓을 멈추고 원점으로 돌아간다
       bridge.sendCommand('WING STOP');
       return true;
-    case 'wing-home': // 날개 원점: 날갯짓을 멈추고 0도(보드를 켤 때 자리)로 돌아간다
+    case 'wing-home': // 날개 원점: 저장된 원점 각도로 돌아간다
       bridge.sendCommand('WING HOME');
+      return true;
+    case 'wing-minus': // 원점 맞추기: 날개를 5도 옮긴다 (각도가 작아지는 쪽)
+      bridge.sendCommand('WING NUDGE -5');
+      return true;
+    case 'wing-plus': // 원점 맞추기: 날개를 5도 옮긴다 (각도가 커지는 쪽)
+      bridge.sendCommand('WING NUDGE 5');
+      return true;
+    case 'wing-zero': // 지금 날개 자리를 원점으로 저장한다 (안경 보드가 껐다 켜도 기억한다)
+      bridge.sendCommand('WING ZERO');
       return true;
     default:
       return false;
@@ -260,8 +270,12 @@ const server = http.createServer((req, res) => {
     return fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);
   }
 
+  // 다른 노트북에서 연 발표 장표(deck)가 이 서버의 카메라 사진과 알림을 받을 수 있게 허락한다 (CORS).
+  // 읽기만 하는 /events, /frame.jpg 에만 붙인다. 모터·대화 버튼은 열지 않는다.
+  const CORS = { 'Access-Control-Allow-Origin': '*' };
+
   if (url === '/events') {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', ...CORS });
     res.write(`event: state\ndata: ${JSON.stringify(lastState)}\n\n`);
     res.write(`event: bridge\ndata: ${JSON.stringify(bridgeStatus)}\n\n`);
     res.write(`event: wake-mode\ndata: ${JSON.stringify({ enabled: wakeEnabled })}\n\n`);
@@ -285,7 +299,16 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify(error ? { ok: false, error } : { ok: true, action }));
   }
 
-  // 모터 시험 버튼: POST /servo/test?action=nod|shake|lookup|home|wing-slow|wing-fast|wing-stop|wing-home
+  // 날개 시험용: POST /servo/wing?cmd=SET%2030 처럼 WING 명령을 그대로 보낸다 (WING 뒤의 글자만 받는다)
+  if (url === '/servo/wing' && req.method === 'POST') {
+    const cmd = String(new URL(req.url, 'http://x').searchParams.get('cmd') || '').toUpperCase();
+    const ok = /^(SWING|STOP|HOME|ZERO|POS|SET -?\d{1,3}|NUDGE -?\d{1,3}|SPEED \d{1,3})$/.test(cmd) && bridge && bridgeStatus.serial;
+    if (ok) bridge.sendCommand(`WING ${cmd}`);
+    res.writeHead(ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({ ok: !!ok, cmd }));
+  }
+
+  // 모터 시험 버튼: POST /servo/test?action=nod|shake|lookup|home|wing-slow|wing-fast|wing-stop|wing-home|wing-minus|wing-plus|wing-zero
   if (url === '/servo/test' && req.method === 'POST') {
     const action = new URL(req.url, 'http://x').searchParams.get('action');
     let status = 200;
@@ -348,8 +371,8 @@ const server = http.createServer((req, res) => {
 
   if (url === '/frame.jpg') {
     const jpeg = session.getFrame();
-    if (!jpeg) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+    if (!jpeg) { res.writeHead(404, CORS); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', ...CORS });
     return res.end(jpeg);
   }
 

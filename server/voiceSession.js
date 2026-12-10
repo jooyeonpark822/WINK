@@ -9,8 +9,11 @@ const { startLiveTurn } = require('./geminiLive');
 const history = require('./conversationHistory');
 
 const PRE_ROLL_CHUNKS = 2;       // 호출어 감지가 약간 늦게 오므로, 직전 조각 2개(약 200ms)를 같이 보낸다
-const NO_SPEECH_MS = 6000;       // 호출어 뒤 이 시간 안에 말이 시작되지 않으면 포기한다
-const END_SILENCE_MS = 1200;     // 말한 뒤 이 시간 동안 조용하면 말이 끝난 것으로 본다
+const NO_SPEECH_MS = 8000;       // 호출어 뒤 이 시간 안에 말이 시작되지 않으면 포기한다 (효과음을 듣고 생각한 뒤 말을 시작할 시간)
+const END_SILENCE_MS = 1800;     // 말한 뒤 이 시간 동안 조용하면 말이 끝난 것으로 본다 (말하다가 잠깐 생각하며 멈춰도 끊기지 않게)
+const WAKE_GRACE_MS = 1500;      // 호출어 뒤 이 시간 동안 들린 소리는 "말 시작"으로 치지 않는다.
+                                 // "윙크야"의 끝부분과 "응?" 효과음(안경 마이크가 같이 들음)을 말로 잘못 알아서,
+                                 // 사용자가 말을 꺼내기도 전에 "말이 끝났다"며 생각 중으로 넘어가는 걸 막는다. (소리는 그대로 Gemini에 보낸다)
 const MAX_LISTEN_MS = 20000;     // 아무리 길어도 이 시간에서 끊는다
 const MIN_SPEECH_MS = 300;       // 이보다 짧은 소리는 말로 치지 않는다
 const FRAME_FRESH_MS = 5000;     // 이 시간 안에 찍힌 카메라 사진만 Gemini에 함께 보낸다
@@ -28,7 +31,7 @@ function rmsOf(pcm) {
 }
 
 // emit(type, data): 웹 화면으로 보낼 사건. type: state | wake | input | output | audio | frame | problem | history
-function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRms = NOISE_FLOOR_MIN_RMS, onSpeakerAudio = () => {} }) {
+function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRms = NOISE_FLOOR_MIN_RMS, onSpeakerAudio = () => {}, onWake = null }) {
   let state = 'idle';
   let turn = null;
   let preRoll = [];
@@ -76,6 +79,7 @@ function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRm
     if (byButton) preRoll = [];
     holdMode = byButton;
     emit('wake', { via: byButton ? 'button' : 'wake', score: byButton ? null : detail }); // 웹 화면의 호출어 불빛용
+    if (!byButton && onWake) onWake();  // 호출어로 불렀을 때: "듣고 있어" 효과음 (server.js)
     const fresh = lastFrame && Date.now() - lastFrame.at < FRAME_FRESH_MS ? lastFrame.jpeg : null;
     gotReply = false;
     // history: 지금까지의 대화 기록을 함께 보내서 Gemini가 이전 대화를 기억하고 이어가게 한다
@@ -145,6 +149,7 @@ function createVoiceSession({ apiKey, wake, emit, log = console.log, minSpeechRm
       if (now - listenStart >= MAX_HOLD_MS) stopListening(true);
       return;
     }
+    if (now - listenStart < WAKE_GRACE_MS) return;  // 호출어 끝부분과 효과음은 말로 치지 않는다
     if (rms >= speechThreshold()) {
       speechStarted = true;
       speechMs += chunkMs;
