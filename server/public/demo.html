@@ -1,0 +1,454 @@
+<!doctype html>
+<!-- 웹 화면 코드: 발표 시연 페이지 (http://localhost:3000/demo)
+     - 모터 움직여 보기: 기존 모터 시험 명령(POST /servo/test)을 그대로 쓴다
+     - 눈 그래픽 보기: 눈 보드 코드(firmware/eyes/src/main.cpp)와 같은 그림 순서와 시간으로 브라우저에서 재생한다.
+       브릿지가 연결되어 있으면 진짜 눈 보드와 효과음(POST /eye)도 함께 움직인다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WINK 시연</title>
+<style>
+  /* 밝은 라이트 그레이 톤 */
+  :root {
+    --bg: #eceef1; --panel: #f7f8fa; --line: #dde0e5; --text: #1f1d24; --muted: #6c6a75;
+    --btn: #e4e6ea; --btn-hover: #d9dce1; --btn-line: #d2d5db;
+    --pink: #ff3d7f; --pink-soft: #ff8fb4; --pink-tint: #ffe3ec; --ok: #22c55e; --bad: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 28px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: 1px; }
+  h1 span { color: var(--pink); }
+  .status { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--btn); font-size: 14px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--ok); }
+  main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; padding: 24px 28px 40px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 14px 16px; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 22px; box-shadow: 0 1px 2px rgba(20, 20, 30, .04); }
+  h2 { margin: 0 0 4px; font-size: 20px; }
+  .sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .eyes { display: flex; justify-content: center; gap: clamp(16px, 5vw, 56px); padding: 18px 0 26px; }
+  .eye { width: clamp(120px, 22vw, 260px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #000;
+         box-shadow: 0 0 0 8px #d4d7dd, 0 8px 30px rgba(255, 61, 127, .18); }
+  .eye img { width: 100%; height: 100%; display: block; transition: none; }
+  .label { text-align: center; color: var(--muted); font-size: 14px; min-height: 20px; margin-bottom: 16px; }
+  .btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+  button { font: inherit; font-size: 17px; font-weight: 600; color: var(--text); background: var(--btn); border: 1px solid var(--btn-line);
+           border-radius: 14px; padding: 16px 12px; cursor: pointer; transition: transform .08s, background .15s; }
+  button:hover { background: var(--btn-hover); }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.main { background: var(--pink); border-color: var(--pink); color: #fff; }
+  button.main:hover { background: #ff5a93; }
+  button .em { display: block; font-size: 26px; margin-bottom: 4px; }
+  button.busy { outline: 2px solid var(--pink-soft); }
+  .group { margin-bottom: 22px; }
+  .group h3 { margin: 0 0 10px; font-size: 15px; color: var(--muted); font-weight: 600; }
+  .wide { grid-column: 1 / -1; }
+  .scHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .scHead select { font: inherit; font-size: 15px; color: var(--text); background: var(--btn); border: 1px solid var(--btn-line); border-radius: 10px; padding: 8px 10px; max-width: 100%; }
+  .chat { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 18px; }
+  .line { display: flex; gap: 10px; align-items: flex-end; cursor: pointer; opacity: .45; transition: opacity .2s; }
+  .line.done { opacity: .7; }
+  .line.cur { opacity: 1; }
+  .line.user { flex-direction: row-reverse; }
+  .who { flex: none; width: 54px; font-size: 13px; color: var(--muted); text-align: center; padding-bottom: 6px; }
+  .bubble { max-width: min(640px, 78%); padding: 12px 16px; border-radius: 18px; font-size: 18px; line-height: 1.5; background: var(--btn); border: 2px solid transparent; }
+  .line.wink .bubble { background: var(--pink-tint); border-bottom-left-radius: 6px; }
+  .line.user .bubble { border-bottom-right-radius: 6px; }
+  .line.cur .bubble { border-color: var(--pink); }
+  .line.speaking .bubble { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(255, 61, 127, .22); } }
+  .hint { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  .ctl { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 12px; }
+  /* 시연 02: 반응 카드 */
+  .reacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .react { text-align: left; padding: 18px; background: #fff; border-color: var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .react:hover { background: var(--pink-tint); border-color: var(--pink-soft); }
+  .react .em { font-size: 34px; margin: 0; }
+  .react .when { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .react .what { font-size: 19px; font-weight: 700; }
+  .react .what::before { content: "→ "; color: var(--pink); }
+  .react.busy { outline: 3px solid var(--pink); }
+  /* 안경 카메라 (시연 시나리오 위의 작은 줄) */
+  .camBar { display: flex; gap: 16px; align-items: center; padding: 12px 16px; }
+  .camView { position: relative; flex: none; width: 160px; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #d9dce1; display: flex; align-items: center; justify-content: center; }
+  .camView img { width: 100%; height: 100%; object-fit: cover; background: #111; display: none; }
+  .camView .empty { color: var(--muted); font-size: 13px; }
+  .camView .live { position: absolute; top: 6px; left: 6px; display: none; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+                   background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; font-weight: 700; }
+  .camView .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--bad); }
+  .camView.on .live { display: flex; }
+  .camInfo { flex: 1; min-width: 0; }
+  .camTitle { font-size: 16px; font-weight: 700; margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .camTitle .v { font-size: 15px; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 14px; display: flex; gap: 6px; align-items: baseline; }
+  .stat .k { color: var(--muted); font-size: 13px; }
+  .stat .v { font-weight: 700; }
+  @media (max-width: 600px) { .camBar { flex-direction: column; align-items: stretch; } .camView { width: 100%; } }
+  .v.good { color: #15803d; } .v.warn { color: #b45309; } .v.bad { color: #b91c1c; }
+  @media (max-width: 600px) { .who { width: 40px; } .bubble { font-size: 16px; max-width: 82%; } }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(20, 20, 30, .12);
+           padding: 12px 18px; border-radius: 12px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); }
+  #toast.show { opacity: 1; }
+  #toast.bad { border-color: var(--bad); color: #b91c1c; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>WINK</span> 시연</h1>
+  <div class="status">
+    <div class="pill"><span class="dot" id="dotBridge"></span>브릿지</div>
+    <div class="pill"><span class="dot" id="dotGlasses"></span>안경</div>
+  </div>
+</header>
+
+<main>
+  <section class="wide camBar">
+    <div class="camView" id="camView">
+      <img id="camImg" alt="안경 카메라">
+      <div class="empty" id="camEmpty">사진 없음</div>
+      <div class="live">LIVE</div>
+    </div>
+    <div class="camInfo">
+      <div class="camTitle">안경 카메라 <span class="v" id="camState">기다리는 중</span></div>
+      <div class="stats">
+        <div class="stat"><span class="k">마지막 사진</span><span class="v" id="camAgo">-</span></div>
+        <div class="stat"><span class="k">최근 10초</span><span class="v" id="camRate">-</span></div>
+        <div class="stat"><span class="k">크기</span><span class="v" id="camSize">-</span></div>
+        <div class="stat"><span class="k">받은 사진</span><span class="v" id="camTotal">0장</span></div>
+      </div>
+    </div>
+  </section>
+  <section class="wide">
+    <div class="scHead">
+      <div>
+        <h2>시연 시나리오</h2>
+        <p class="sub" style="margin:0">분홍 말풍선은 WINK가 윙맨 목소리로 말하고, 회색 말풍선은 아영이 직접 말해요.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap">
+        <select id="scPick"></select>
+        <button id="scPrep" style="padding:8px 14px; font-size:15px">미리 준비</button>
+      </div>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="ctl">
+      <button id="scReset">처음부터</button>
+      <button id="scPrev">이전</button>
+      <button class="main" id="scNext">다음 ▶</button>
+    </div>
+    <div class="hint" id="scHint">스페이스바나 → 키로도 넘길 수 있어요. 말풍선을 누르면 그 줄로 바로 가요.</div>
+  </section>
+
+  <section class="wide">
+    <h2 id="reactTitle">시연 02 | 윙맨의 피지컬 인터랙션</h2>
+    <p class="sub">어떤 순간에 윙맨이 몸으로 반응하는지 보여 줘요. 누르면 아래 눈 그래픽도 같이 움직여요.</p>
+    <div class="reacts" id="reacts"></div>
+  </section>
+
+  <section>
+    <h2>눈 그래픽</h2>
+    <p class="sub">눈 보드와 같은 그림, 같은 시간으로 움직여요. 가만히 두면 3~5초마다 깜빡여요.</p>
+    <div class="eyes">
+      <div class="eye"><img id="eyeL" alt="왼쪽 눈"></div>
+      <div class="eye"><img id="eyeR" alt="오른쪽 눈"></div>
+    </div>
+    <div class="label" id="eyeLabel">기본 눈</div>
+    <div class="btns">
+      <button class="main" data-eye="wink"><span class="em">😉</span>윙크</button>
+      <button class="main" data-eye="heart"><span class="em">💗</span>하트</button>
+      <button class="main" data-eye="shy"><span class="em">☺️</span>부끄러움</button>
+      <button data-eye="blink"><span class="em">👀</span>깜빡임</button>
+    </div>
+    <p class="sub" style="margin:16px 0 0">브릿지가 연결되어 있으면 실제 눈 보드와 효과음도 같이 나와요.</p>
+  </section>
+
+  <section>
+    <h2>모터 움직여 보기</h2>
+    <p class="sub">안경에 달린 모터가 움직여요. 브릿지와 안경이 연결되어 있어야 해요.</p>
+    <div class="group">
+      <h3>머리</h3>
+      <div class="btns" style="grid-template-columns: repeat(auto-fit, minmax(100px, 1fr))">
+        <button data-motor="nod"><span class="em">🙆</span>끄덕끄덕</button>
+        <button data-motor="shake"><span class="em">🙅</span>절레절레</button>
+        <button data-motor="lookup"><span class="em">👆</span>올려다보기</button>
+        <button data-motor="home"><span class="em">🎯</span>원점</button>
+      </div>
+    </div>
+    <div class="group">
+      <h3>날개</h3>
+      <div class="btns">
+        <button data-motor="wing-slow"><span class="em">🪶</span>천천히</button>
+        <button data-motor="wing-fast"><span class="em">🐦</span>빠르게</button>
+        <button data-motor="wing-stop"><span class="em">✋</span>멈춤</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// ---- 알림 ----
+let toastTimer;
+function toast(msg, bad = false) {
+  const t = $('toast');
+  t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 2200);
+}
+async function post(url) {
+  try {
+    const r = await fetch(url, { method: 'POST' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.ok === false) { toast(d.error || '실행하지 못했어요', true); return false; }
+    return true;
+  } catch (e) { toast('서버에 연결할 수 없어요', true); return false; }
+}
+
+// ---- 연결 상태 (브릿지 USB, 안경 카메라 사진이 최근에 왔는지) ----
+let lastFrameAt = 0;
+let bridgeOn = false;
+const es = new EventSource('/events');
+es.addEventListener('bridge', (e) => { bridgeOn = !!JSON.parse(e.data).serial; $('dotBridge').classList.toggle('on', bridgeOn); });
+es.addEventListener('frame', () => { lastFrameAt = Date.now(); });
+es.onerror = () => { bridgeOn = false; $('dotBridge').classList.remove('on'); };
+setInterval(() => $('dotGlasses').classList.toggle('on', Date.now() - lastFrameAt < 5000), 1000);
+
+// ---- 모터 ----
+document.querySelectorAll('[data-motor]').forEach((b) => b.addEventListener('click', async () => {
+  b.classList.add('busy');
+  if (await post(`/servo/test?action=${b.dataset.motor}`)) toast(`${b.textContent.trim()} 보냄`);
+  setTimeout(() => b.classList.remove('busy'), 600);
+}));
+
+// ---- 눈 그래픽: 눈 보드 코드(firmware/eyes/src/main.cpp)의 순서와 시간 그대로 ----
+const NAMES = ['open', 'half', 'almost', 'closed', 'wink', 'heart_start', 'heart_up', 'heart_big', 'heart_pop', 'heart_pop2',
+  'heart_fade', 'shy_start', 'shy', 'shy_peek'];
+const src = (n) => `/demo/eyes/${n}.png`;
+NAMES.forEach((n) => ['L', 'R'].forEach((s) => { new Image().src = src(`${n}_${s}`); }));  // 미리 불러서 바뀔 때 깜빡이지 않게
+
+const L = $('eyeL'), R = $('eyeR');
+function show(l, r, pct = 100) {
+  if (l) L.src = src(l);
+  if (r) { R.src = src(r); R.style.transform = pct === 100 ? '' : `scale(${pct / 100})`; }
+}
+const both = (n, ms) => [`${n}_L`, `${n}_R`, ms];
+
+const SEQ = {
+  blink: [both('half', 80), both('almost', 70), both('closed', 100), both('almost', 60), both('half', 60), both('open', 0)],
+  wink: [['wink_L', 'open_R', 40], [null, 'wink_R', 60, 110], [null, 'wink_R', 60, 96], [null, 'wink_R', 1000, 100],
+         [null, 'open_R', 60, 105], both('open', 120)],
+  heart: () => {
+    const times = 2 + Math.floor(Math.random() * 2);  // 팡 2~3번 (눈 보드와 같음)
+    const s = [both('open', 200), both('heart_start', 200)];
+    for (let i = 0; i < times; i++) {
+      s.push(both('heart_up', 300), both('heart_big', 300), both('heart_pop', 100), both('heart_pop2', 100));
+      if (i < times - 1) s.push(both('heart_start', 150));
+    }
+    s.push(both('heart_fade', 300), both('open', 200));
+    return s;
+  },
+  shy: [both('shy_start', 100), both('shy', 800), both('shy_peek', 300), both('shy', 600), both('shy_start', 120), both('open', 200)],
+};
+const LABEL = { blink: '깜빡임', wink: '윙크', heart: '하트', shy: '부끄러움' };
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let playing = null;  // 지금 재생 중인 표정 (기본 깜빡임은 null)
+let token = 0;       // 표정을 누르면 기본 깜빡임을 멈추기 위한 번호
+async function play(kind) {
+  const my = ++token;
+  playing = kind;
+  $('eyeLabel').textContent = LABEL[kind];
+  const steps = typeof SEQ[kind] === 'function' ? SEQ[kind]() : SEQ[kind];
+  for (const [l, r, ms, pct] of steps) {
+    if (my !== token) return;
+    show(l, r, pct || 100);
+    await sleep(ms);
+  }
+  if (my !== token) return;
+  show('open_L', 'open_R');
+  playing = null;
+  $('eyeLabel').textContent = '기본 눈';
+  idle();
+}
+// 기본: 뜬 눈 3~5초 -> 깜빡임 (눈 보드와 같음)
+async function idle() {
+  const my = token;
+  await sleep(3000 + Math.random() * 2000);
+  if (my !== token || playing) return;
+  const steps = SEQ.blink;
+  for (const [l, r, ms] of steps) { if (my !== token) return; show(l, r); await sleep(ms); }
+  if (my === token) idle();
+}
+
+document.querySelectorAll('[data-eye]').forEach((b) => b.addEventListener('click', () => {
+  const kind = b.dataset.eye;
+  play(kind);
+  // 브릿지가 연결되어 있으면 실제 눈 보드와 효과음도 같이 (깜빡임은 눈 보드가 알아서 하므로 보내지 않는다)
+  if (bridgeOn && kind !== 'blink') post(`/eye?action=${kind}`);
+}));
+
+show('open_L', 'open_R');
+idle();
+
+// ---- 시연 시나리오 ----
+// 다음 ▶: 지금 줄이 WINK 대사면 WINK가 말하고, 다 말하면 다음 줄(아영 대사)로 넘어간다.
+//         지금 줄이 아영 대사면(발표자가 말한 뒤 누른다) 다음 줄로 넘어가고, 그 줄이 WINK 대사면 바로 말한다.
+let scenarios = [], sc = null, cur = 0, speaking = false;
+const LINE_GAP_MS = 500;    // WINK 대사가 연달아 있을 때 사이에 더 쉬는 시간 (원래 있던 0.3초와 합쳐 약 0.8초)
+const chat = $('chat');
+function render() {
+  chat.innerHTML = '';
+  sc.lines.forEach((l, i) => {
+    const row = document.createElement('div');
+    row.className = `line ${l.who}${i === cur ? ' cur' : ''}${i < cur ? ' done' : ''}${i === cur && speaking ? ' speaking' : ''}`;
+    row.innerHTML = `<div class="who">${l.who === 'wink' ? 'WINK' : '아영'}</div><div class="bubble"></div>`;
+    row.querySelector('.bubble').textContent = l.text;
+    row.addEventListener('click', () => { if (speaking) return; cur = i; render(); if (l.who === 'wink') say(); });
+    chat.appendChild(row);
+  });
+  $('scNext').textContent = cur >= sc.lines.length ? '끝' : sc.lines[cur].who === 'wink' ? 'WINK 말하기 ▶' : '아영이 말했어요 ▶';
+  $('scNext').disabled = speaking || cur >= sc.lines.length;
+}
+async function say() {
+  speaking = true; render();
+  let ms = 0;
+  try {
+    const r = await fetch(`/demo/say?id=${sc.id}&line=${cur}`, { method: 'POST' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) { toast(d.error || '말하지 못했어요', true); speaking = false; return render(); }
+    ms = d.ms;
+  } catch (e) { toast('서버에 연결할 수 없어요', true); speaking = false; return render(); }
+  await sleep(ms + 300);
+  speaking = false;
+  cur++;
+  render();
+  // 다음 줄도 WINK 대사면 잠깐 쉬었다가 이어서 말한다 (바로 붙이면 너무 급하게 들린다)
+  if (cur < sc.lines.length && sc.lines[cur].who === 'wink') {
+    speaking = true; render();   // 쉬는 동안 버튼이 눌리지 않게
+    await sleep(LINE_GAP_MS);
+    return say();
+  }
+}
+function next() {
+  if (speaking || cur >= sc.lines.length) return;
+  if (sc.lines[cur].who === 'wink') return say();
+  cur++;
+  render();
+  if (cur < sc.lines.length && sc.lines[cur].who === 'wink') say();
+}
+$('scNext').addEventListener('click', next);
+$('scPrev').addEventListener('click', () => { if (!speaking && cur > 0) { cur--; render(); } });
+$('scReset').addEventListener('click', () => { if (!speaking) { cur = 0; render(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); $('scPrev').click(); }
+});
+$('scPick').addEventListener('change', () => { sc = scenarios.find((s) => s.id === $('scPick').value); cur = 0; render(); });
+$('scPrep').addEventListener('click', async () => {
+  const b = $('scPrep');
+  b.disabled = true; b.textContent = '준비 중…';
+  // 모든 시연(01, 03 ...)과 시연 02의 말하는 반응까지 한 번에 준비한다
+  try {
+    let count = 0;
+    for (const s of scenarios) {
+      b.textContent = `준비 중… (${s.title.split('|')[0].trim()})`;
+      const r = await fetch(`/demo/prepare?id=${s.id}`, { method: 'POST' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(d.error || '준비하지 못했어요');
+      count += d.count;
+    }
+    toast(`WINK 대사 ${count}개 준비됐어요`); b.textContent = '준비 완료 ✓';
+  } catch (e) { toast(e.message === 'Failed to fetch' ? '서버에 연결할 수 없어요' : e.message, true); b.textContent = '미리 준비'; }
+  b.disabled = false;
+});
+// ---- 시연 02: 윙맨의 피지컬 인터랙션 ----
+// 누르면 서버가 실제 반응(눈 보드, 효과음, 날개, 고개, 목소리)을 하고, 화면의 눈 그래픽도 같은 표정을 보여 준다.
+fetch('/demo/reactions').then((r) => r.json()).then((d) => {
+  $('reactTitle').textContent = d.title;
+  const box = $('reacts');
+  d.items.forEach((it) => {
+    const b = document.createElement('button');
+    b.className = 'react';
+    b.innerHTML = '<span class="em"></span><span class="when"></span><span class="what"></span>';
+    b.querySelector('.em').textContent = it.emoji;
+    b.querySelector('.when').textContent = it.when;
+    b.querySelector('.what').textContent = it.react;
+    b.addEventListener('click', async () => {
+      b.blur();
+      b.classList.add('busy');
+      if (it.eye) play(it.eye);
+      const ok = await post(`/demo/react?id=${it.id}`);
+      if (ok) toast(bridgeOn ? `${it.react}` : `${it.react} (브릿지가 없어서 모터와 눈 보드는 쉬어요)`);
+      setTimeout(() => b.classList.remove('busy'), 1500);
+    });
+    box.appendChild(b);
+  });
+}).catch(() => toast('시연 02를 불러오지 못했어요', true));
+
+// ---- 안경 카메라 ----
+// 서버가 새 사진을 받을 때마다 'frame' 신호를 보낸다. 그때 /frame.jpg 를 새로 받아서 보여 주고, 들어오는 속도를 센다.
+// 안경 보드는 1초에 한 장 찍는다 (firmware/glasses의 FRAME_INTERVAL_MS). 10초에 8장 이상이면 정상으로 본다.
+const EXPECT_PER_10S = 10;
+let frameTimes = [], frameTotal = 0, camLoading = false, camWant = false, camUrl = null;
+async function loadFrame() {
+  if (camLoading) { camWant = true; return; }   // 받는 중이면 끝난 뒤 한 번 더
+  camLoading = true;
+  try {
+    const r = await fetch(`/frame.jpg?t=${Date.now()}`, { cache: 'no-store' });
+    if (r.ok) {
+      const blob = await r.blob();
+      if (camUrl) URL.revokeObjectURL(camUrl);
+      camUrl = URL.createObjectURL(blob);
+      const img = $('camImg');
+      img.onload = () => { $('camSize').textContent = `${img.naturalWidth}×${img.naturalHeight} · ${Math.round(blob.size / 1024)}KB`; };
+      img.src = camUrl;
+      img.style.display = 'block';
+      $('camEmpty').style.display = 'none';
+    }
+  } catch (e) { /* 다음 사진 때 다시 */ }
+  camLoading = false;
+  if (camWant) { camWant = false; loadFrame(); }
+}
+es.addEventListener('frame', () => {
+  frameTimes.push(Date.now());
+  frameTotal++;
+  $('camTotal').textContent = `${frameTotal}장`;
+  loadFrame();
+});
+function setV(id, text, cls) { const el = $(id); el.textContent = text; el.className = 'v' + (cls ? ' ' + cls : ''); }
+function camTick() {
+  const now = Date.now();
+  frameTimes = frameTimes.filter((t) => now - t < 10000);
+  const n = frameTimes.length;
+  const ago = lastFrameAt ? (now - lastFrameAt) / 1000 : null;
+  const live = ago !== null && ago < 3;
+  $('camView').classList.toggle('on', live);
+  setV('camAgo', ago === null ? '-' : ago < 1 ? '방금' : `${ago < 60 ? ago.toFixed(0) + '초' : Math.floor(ago / 60) + '분'} 전`, ago === null ? '' : ago < 3 ? 'good' : ago < 10 ? 'warn' : 'bad');
+  setV('camRate', lastFrameAt ? `${n}장 / 정상 ${EXPECT_PER_10S}장` : '-', !lastFrameAt ? '' : n >= EXPECT_PER_10S * 0.8 ? 'good' : n > 0 ? 'warn' : 'bad');
+  if (!lastFrameAt) setV('camState', bridgeOn ? '안경 사진을 기다리는 중' : '브릿지가 연결되지 않았어요', bridgeOn ? 'warn' : 'bad');
+  else if (live && n >= EXPECT_PER_10S * 0.8) setV('camState', '잘 들어오고 있어요', 'good');
+  else if (live) setV('camState', '들어오지만 느려요 (배터리나 Wi-Fi 확인)', 'warn');
+  else setV('camState', '멈췄어요 (안경 보드 확인)', 'bad');
+}
+camTick();
+setInterval(camTick, 500);
+loadFrame();   // 서버에 이미 받아 둔 사진이 있으면 바로 보여 준다
+
+// 버튼을 마우스로 누른 뒤 스페이스바를 치면 그 버튼이 또 눌리지 않게 초점을 뺀다
+document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
+fetch('/demo/scenarios').then((r) => r.json()).then((list) => {
+  scenarios = list;
+  $('scPick').innerHTML = list.map((s) => `<option value="${s.id}"></option>`).join('');
+  list.forEach((s, i) => { $('scPick').options[i].textContent = s.title; });
+  sc = list[0];
+  render();
+}).catch(() => toast('시나리오를 불러오지 못했어요', true));
+</script>
+</body>
+</html>
