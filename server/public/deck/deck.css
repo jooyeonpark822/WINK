@@ -271,7 +271,8 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .proto iframe { position: absolute; left: 0; top: 44px; width: 375px; height: 768px; border: 0; background: #FAFAFB; pointer-events: none; }
 .proto.is-live iframe { pointer-events: auto; }
 .proto .phome { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #1B1D23; z-index: 1; pointer-events: none; }
-.proto .pctl { position: absolute; left: 50%; top: 926px; translate: -50% 0; scale: 1.2; transform-origin: 50% 0; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; box-shadow: 0 6px 20px rgba(26, 28, 34, .08); white-space: nowrap; }
+/* 영상/직접하기: 폰 오른쪽 아래 옆에 세로로 붙임 (폰 아래 끝 = 903px) */
+.proto .pctl { position: absolute; left: calc(100% + 18px); bottom: 81px; scale: 1.2; transform-origin: 0 100%; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; border-radius: 28px; background: #fff; box-shadow: 0 6px 20px rgba(26, 28, 34, .08); white-space: nowrap; }
 .proto .pctl button { border: 0; background: none; padding: 8px 16px; border-radius: 999px; font: 600 16px/1.2 'Pretendard', sans-serif; color: #8E949C; cursor: pointer; transition: background .25s, color .25s; }
 .proto .pctl button.on { background: #1a1c22; color: #fff; }
 .proto .pctl button[data-m="reset"] { padding: 8px 12px; }
