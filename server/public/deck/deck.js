@@ -143,18 +143,27 @@
     el.setAttribute('data-interactive', '');
     el.innerHTML = `<div class="pdev"><div class="pscr"><div class="psb"><b>9:41</b><i class="pisl"></i><span class="plv"><span class="pcell"><i style="height:5.9px"></i><i style="height:8.1px"></i><i style="height:10.3px"></i><i style="height:12.7px"></i></span><i class="pwifi"></i><i class="pbat"></i></span></div>
       <iframe src="proto/index.html?embed" title="WINK 앱 화면" loading="eager"></iframe><i class="phome"></i></div></div>
-      <div class="pctl" role="group" aria-label="보기 방식"><button data-m="video">영상</button><button data-m="live">직접하기</button><button data-m="reset" aria-label="처음부터">↺</button></div>`;
+      <div class="pctl" role="group" aria-label="보기 방식"><button data-m="video">영상</button><button data-m="live">직접하기</button><div class="prow"><button data-m="pause" aria-label="멈춤"><svg class="i-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg><svg class="i-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.6-4.2a.6.6 0 000-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></button><button data-m="reset" aria-label="처음부터">↺</button></div></div>`;
     const fr = el.querySelector('iframe');
     el.__ready = new Promise((res) => {
       const t = setInterval(() => { try { const w = fr.contentWindow; if (w && w.WinkDirector && w.__wink) { clearInterval(t); res(w.WinkDirector); } } catch (e) {} }, 80);
     });
     el.querySelector('.pctl').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.m === 'reset') runProto(el); else setMode(b.dataset.m);
+      if (b.dataset.m === 'reset') runProto(el);
+      else if (b.dataset.m === 'pause') setPause(el, !el.classList.contains('is-paused'));
+      else setMode(b.dataset.m);
     });
   });
+  // 영상 멈춤/재생 (발표 중 설명할 때 잠깐 세워두기)
+  async function setPause(el, on) {
+    const d = await el.__ready; d.pause(on);
+    el.classList.toggle('is-paused', on);
+    el.querySelector('[data-m="pause"]').setAttribute('aria-label', on ? '재생' : '멈춤');
+  }
   async function runProto(el) {
     const d = await el.__ready;
+    el.classList.remove('is-paused'); el.querySelector('[data-m="pause"]').setAttribute('aria-label', '멈춤');
     if (!el.closest('.slide').classList.contains('is-active')) return;
     el.classList.toggle('is-live', mode === 'live');
     if (mode === 'live') d.live(el.dataset.scene); else d.play(el.dataset.scene);

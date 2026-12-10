@@ -259,7 +259,7 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .static .fdots.in .fdot { animation: none; }
 
 /* ===== [모바일 UI] 실제 프로토타입 폰 (영상 / 직접하기) ===== */
-.proto { position: absolute; width: 431px; height: 984px; margin: -82px 0 0 -36px; } /* 폰 크기 1.2배: 예전 자리(left 1170 top 140)의 가운데를 그대로 두고 키움 */
+.proto { position: absolute; width: 431px; height: 984px; margin: -10px 0 0 -36px; } /* 장표 위쪽 메뉴와 겹치지 않게 한 단 내림(폰 위 130px) */ /* 폰 크기 1.2배: 예전 자리(left 1170 top 140)의 가운데를 그대로 두고 키움 */
 .proto .pdev { position: absolute; left: 0; top: 0; width: 399px; height: 836px; padding: 12px; border-radius: 62px; background: #fff;
   box-shadow: 0 30px 60px rgba(26, 28, 34, .10), 0 0 0 1px rgba(26, 28, 34, .04); transform: scale(1.08); transform-origin: 0 0; }
 .proto .pscr { position: relative; width: 375px; height: 812px; border-radius: 50px; overflow: hidden; background: #FAFAFB; }
@@ -274,15 +274,22 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .proto .psb .pwifi { width: 18px; height: 13.4px; --m: url(assets/common/sb-wifi.svg); }
 .proto .psb .pbat { width: 27.4px; height: 12.75px; --m: url(assets/common/sb-battery.svg); }
 .proto .psb.dark { color: #fff; }
-.proto iframe { position: absolute; left: 0; top: 0; width: 375px; height: 812px; border: 0; background: #FAFAFB; pointer-events: none; }
+/* 앱은 Figma 원본 크기(아이폰 16 Pro 402×870)로 그리고 폰 화면(375)에 맞게 줄인다 */
+.proto iframe { position: absolute; left: 0; top: 0; width: 402px; height: 870px; transform: scale(.93284); transform-origin: 0 0; border: 0; background: #FAFAFB; pointer-events: none; }
 .proto.is-live iframe { pointer-events: auto; }
 .proto .phome { position: absolute; left: 50%; bottom: 7px; width: 134px; height: 4.6px; margin-left: -67px; border-radius: 3px; background: #1B1D23; z-index: 1; pointer-events: none; }
 /* 영상/직접하기: 폰 오른쪽 아래 옆에 세로로 붙임 (폰 아래 끝 = 903px) */
-.proto .pctl { position: absolute; left: calc(100% + 24px); bottom: 81px; scale: 1.2; transform-origin: 0 100%; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; border-radius: 32px; background: #fff; box-shadow: 0 6px 20px rgba(26, 28, 34, .08); white-space: nowrap; }
-.proto .pctl button { border: 0; background: none; padding: 12px 20px; border-radius: 999px; font: 600 16px/1.2 'Pretendard', sans-serif; color: #8E949C; cursor: pointer; transition: background .25s, color .25s; }
-.proto .pctl button.on { background: #1a1c22; color: #fff; }
-.proto .pctl button[data-m="reset"] { padding: 10px 12px; }
-.proto .pctl button:hover:not(.on) { color: #1a1c22; }
+.proto .pctl { position: absolute; left: calc(100% + 24px); bottom: 81px; scale: 1.2; transform-origin: 0 100%; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; border-radius: 32px; background: rgba(255, 255, 255, .7); box-shadow: 0 2px 10px rgba(26, 28, 34, .04); white-space: nowrap; }
+/* 발표자용 조작이라 눈에 띄지 않게: 옅은 회색만 */
+.proto .pctl button { border: 0; background: none; padding: 12px 20px; border-radius: 999px; font: 600 16px/1.2 'Pretendard', sans-serif; color: #B4B9C0; cursor: pointer; transition: background .25s, color .25s; }
+.proto .pctl button.on { background: #EEF0F3; color: #6B7280; }
+.proto .pctl .prow { display: flex; justify-content: center; gap: 2px; }
+.proto .pctl .prow button { padding: 8px 10px; display: flex; align-items: center; justify-content: center; }
+.proto .pctl button[data-m="pause"] svg { display: block; }
+.proto .pctl .i-play, .proto.is-paused .pctl .i-pause { display: none !important; }
+.proto.is-paused .pctl .i-play { display: block !important; }
+html[data-mode="live"] .proto .pctl button[data-m="pause"] { display: none; }
+.proto .pctl button:hover:not(.on) { color: #6B7280; }
 .proto:hover { translate: none; }
 .proto.is-live .pdev { box-shadow: 0 30px 70px rgba(255, 84, 169, .16), 0 0 0 1px rgba(26, 28, 34, .04); } /* 직접하기: 연핑크 그림자만 살짝 */
 

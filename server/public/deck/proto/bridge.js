@@ -15,7 +15,9 @@
  */
 (function () {
   const app = () => window.__wink;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // 영상 멈춤: 멈춰 있는 동안은 대본의 기다림(sleep)이 끝나지 않는다
+  let paused = false;
+  const sleep = async (ms) => { let left = ms; while (left > 0 || paused) { await new Promise((r) => setTimeout(r, 50)); if (!paused) left -= 50; } };
   let token = 0;
 
   // ---- 장면 대본 (각 플로우 슬라이드에 맞는 부분만) ----
@@ -82,8 +84,9 @@
   .wd-ripple{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #FF54A9;z-index:9998;pointer-events:none;animation:wdR .5s ease-out forwards}
   @keyframes wdR{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.9)}}
   html.wd-video .app *{cursor:default!important}
+  html.wd-paused *, html.wd-paused *::before, html.wd-paused *::after{animation-play-state:paused!important}
   html.wd-live, html.wd-live *{cursor:none!important}
-  html.wd-embed{--sat:54px;--sab:32px} html.wd-embed .tabbar{left:20px;right:20px;height:58px;padding:4px} html.wd-embed,html.wd-embed body{background:#FAFAFB} html.wd-embed .app{max-width:none}`;
+  html.wd-embed{--sat:60px;--sab:34px} html.wd-embed .link{font-weight:500} html.wd-embed .chip{height:43px} html.wd-embed [data-scr=style] h1{margin-top:0!important} html.wd-embed [data-scr=style] .body>div{margin-top:45px!important} html.wd-embed [data-scr=wc] .body.mid:before{flex:0 0 6px} html.wd-embed [data-scr=wc] h1{margin-top:6px!important} html.wd-embed [data-scr=wc] .wc{margin-top:40px} html.wd-embed [data-scr=wc] .wcard{gap:24px} html.wd-embed [data-scr=meggi] .body{transform:translateY(-54px)} html.wd-embed [data-scr=meggi] .body>div.t-15{margin-top:47px!important;gap:16px!important} html.wd-embed [data-scr=ready] .foot{gap:5px!important} html.wd-embed [data-scr=ready] .foot .btn{margin-top:16px} html.wd-embed .vopt{font-size:14px} html.wd-embed .vopt.on{font-weight:500} html.wd-embed [data-scr=voice] .body>div:last-child{margin-bottom:30px} html.wd-embed [data-scr=secret] .body{transform:translateY(-89px)} html.wd-embed [data-scr=secret] h1{margin-top:56px!important} html.wd-embed [data-scr=secret] .foot{padding-bottom:111px} html.wd-embed [data-scr=report] .rtabs{margin-top:9px} html.wd-embed [data-scr=report] .body:has(.ddays){padding-top:63px!important} html.wd-embed .foot{padding-bottom:52px} html.wd-embed .vs{font-size:12px} html.wd-embed [data-scr=gwGuess] .body>p:first-child{font-size:12px} html.wd-embed [data-scr=wingSearch] .body{transform:translateY(-33px)} html.wd-embed [data-scr=ready] .body{transform:translateY(-11px)} html.wd-embed [data-scr=voice] .body.mid:before,html.wd-embed [data-scr=voice] .body.mid:after{flex:0 0 0} html.wd-embed [data-scr=voice] h1{margin-top:6px!important} html.wd-embed [data-scr=voice] .body>div:last-child{margin-top:auto!important} html.wd-embed [data-scr=group] .body{transform:translateY(38px)} html.wd-embed [data-scr=group] .foot{padding-bottom:108px!important} html.wd-embed [data-scr=gwGuess] .body.mid:before{flex:0 0 14px} html.wd-embed [data-scr=gwGuess] .body>div:last-child{margin-top:auto!important} html.wd-embed .tabbar{left:21px;right:21px;height:62px;padding:4px} html.wd-embed,html.wd-embed body{background:#FAFAFB} html.wd-embed .app{max-width:none}`;
   document.head.appendChild(st);
   if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('wd-embed');
 
@@ -201,9 +204,10 @@
   let initial = null;
   window.WinkDirector = {
     scenes: Object.keys(SCENES),
-    play(name) { const t = ++token; document.documentElement.classList.remove('wd-live'); document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); run(name, t); },
+    play(name) { paused = false; document.documentElement.classList.remove('wd-paused'); const t = ++token; document.documentElement.classList.remove('wd-live'); document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); run(name, t); },
     live(name) { ++token; finger.classList.remove('on', 'press', 'drag'); document.documentElement.classList.remove('wd-video'); document.documentElement.classList.add('wd-live'); if (!initial) initial = JSON.stringify(app().state); restore(); reset(SCENES[name] || { start: {} }); },
-    stop() { ++token; document.documentElement.classList.remove('wd-live'); const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press', 'drag'); }
+    pause(on) { paused = on; document.documentElement.classList.toggle('wd-paused', on); },
+    stop() { paused = false; document.documentElement.classList.remove('wd-paused'); ++token; document.documentElement.classList.remove('wd-live'); const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press', 'drag'); }
   };
   function restore() { const a = app(); if (a && initial) { a.clearAll(); a.setState(JSON.parse(initial)); } }
   // 장표에 넣을 때는 시작 스플래시 자동 이동을 막는다
