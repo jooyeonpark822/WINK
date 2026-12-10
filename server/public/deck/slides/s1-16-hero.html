@@ -1,4 +1,19 @@
-<!-- Figma: 10 · 경험 전환 (node 1898:16558) · 섹션 1 -->
-<section class="slide" data-id="s1-16 주인공" data-figma="1898:16558">
-  <p class="t-center" style="top:470px; font-size:48px; line-height:1.45;">연프를 지켜보며 느끼던 대리 설렘,<br>윙크를 통해 직접 그 <span style="background:linear-gradient(78deg, #ff54a9 22%, #ffa5d2 100%); -webkit-background-clip:text; background-clip:text; color:transparent;">주인공</span>이 되어 보세요.</p>
+<!-- Figma: 19 · 경험 전환 (node 1898:16558) · 섹션 1 · 초대장(편지지) 그래픽 -->
+<!-- [모션] 앞 장에서 넘어오면: 봉투가 올라오고 → 덮개가 열리고 → 편지지가 봉투에서 올라온다 (deck.css의 [편지지 장])
+     다음 장으로 넘어가면: 편지지 속으로 확대되며 들어간 뒤 다음 장이 나타난다 (deck.js 맨 아래의 [편지지 장]) -->
+<section class="slide" data-id="s1-16 주인공" data-figma="1898:16558" data-letter>
+  <div class="env-zoom" data-motion="fade">
+    <img class="env-glow" src="assets/s1-16/glow.svg" alt="">
+    <div class="env">
+      <img class="env-flap" src="assets/s1-16/flap-open.svg" alt="">
+      <div class="env-back"></div>
+      <div class="env-letter">
+        <img class="env-logo" src="assets/s1-16/wink-logo.svg" alt="WINK">
+        <p class="env-text"><span class="l1">연프를 지켜보며 느끼던 대리 설렘,</span><br><span class="l2">윙크를 통해 직접 그 <span class="env-hl">주인공</span>이 되어 보세요.</span></p>
+      </div>
+      <img class="env-pocket" src="assets/s1-16/pocket-front.svg" alt="">
+      <img class="env-bottom" src="assets/s1-16/flap-bottom.svg" alt="">
+      <img class="env-flap-closed" src="assets/s1-16/flap-closed.svg" alt="">
+    </div>
+  </div>
 </section>

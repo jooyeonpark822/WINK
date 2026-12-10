@@ -434,3 +434,19 @@
   const start = parseInt(location.hash.slice(1), 10);
   go(Number.isFinite(start) ? start - 1 : 0);
 })();
+
+// ---- [편지지 장] 19장(s1-16 주인공)에서 다음 장으로 넘어갈 때 편지지 속으로 들어가는 전환 (deck.css의 [편지지 장]) ----
+// slide:leave는 장에서만 일어나는 이벤트라, 문서에서 capture로 받는다. 뒤로 갈 때(html.back)는 보통 전환 그대로.
+document.addEventListener('slide:leave', (e) => {
+  const s = e.target;
+  if (!s.hasAttribute || !s.hasAttribute('data-letter')) return;
+  const html = document.documentElement;
+  if (html.classList.contains('back')) return;
+  html.classList.add('letter-zoom');
+  clearTimeout(window.__letterT1); clearTimeout(window.__letterT2);
+  window.__letterT2 = setTimeout(() => html.classList.remove('letter-zoom'), 1400);
+}, true);
+// 확대 중에 다른 장으로 또 넘기면 바로 정리한다
+document.addEventListener('slide:enter', (e) => {
+  if (e.target.hasAttribute && e.target.hasAttribute('data-letter')) document.documentElement.classList.remove('letter-zoom', 'letter-hold');
+}, true);
