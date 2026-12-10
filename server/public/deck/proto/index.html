@@ -470,11 +470,9 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 @keyframes gUp{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
 [data-scr=group] .body:has(.qgrid){cursor:pointer}
 /* 52 데이트 신청/수락 후 피드 하단 토스트 (원본 UI 없음 · 앱 스타일에 맞춤) */
-.wtoast{position:absolute;left:24px;right:24px;bottom:calc(var(--sab,34px) + 84px);z-index:40;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:20px;background:rgba(26,28,34,.94);color:#fff;box-shadow:0 12px 30px rgba(26,28,34,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:wtIn .45s cubic-bezier(.2,.9,.3,1.2) both,wtOut .35s ease-in 2.85s both;pointer-events:none}
-.wtoast .wtic{flex:none;width:28px;height:28px;border-radius:50%;background:#FF54A9;display:flex;align-items:center;justify-content:center}
-.wtoast .wtx{display:flex;flex-direction:column;gap:2px;min-width:0}
-.wtoast b{font-size:14px;line-height:21px;font-weight:600}
-.wtoast .wtx span{font-size:12px;line-height:18px;font-weight:300;color:#C9CDD3}
+.wtoast{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 48px);bottom:calc(var(--sab,34px) + 84px);z-index:40;display:flex;align-items:center;gap:10px;padding:12px 18px 12px 14px;border-radius:999px;background:rgba(26,28,34,.94);color:#fff;box-shadow:0 12px 30px rgba(26,28,34,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:wtIn .45s cubic-bezier(.2,.9,.3,1.2) both,wtOut .35s ease-in 2.85s both;pointer-events:none}
+.wtoast .wtic{flex:none;width:24px;height:24px;border-radius:50%;background:#FF54A9;display:flex;align-items:center;justify-content:center}
+.wtoast b{font-size:14px;line-height:21px;font-weight:600;white-space:nowrap}
 [data-scr=feed] .fab{transition:opacity .3s,scale .3s} #root:has(.wtoast) [data-scr=feed] .fab{opacity:0;scale:.8}
 @keyframes wtIn{from{opacity:0;translate:0 24px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
 @keyframes wtOut{to{opacity:0;translate:0 12px}}
@@ -1223,7 +1221,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 </nav>
 </sc-if>
 <sc-if value="{{ toastOn }}">
-<div class="wtoast" role="status"><span class="wtic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="wtx"><b>{{ tst.t }}</b><span>{{ tst.s }}</span></span></div>
+<div class="wtoast" role="status"><span class="wtic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><b class="wtx">{{ tst.t }}</b></div>
 </sc-if>
 <sc-if value="{{ ticketOn }}">
 <div class="tkov"><button class="dim" onClick="{{ closeTicket }}" aria-label="닫기"></button>
@@ -1520,7 +1518,7 @@ class Component extends DCLogic {
   }
   componentDidMount() { window.__wink = this; this.later(1600, () => { if (this.state.screen === 'splash') this.go('nick'); }); }
   componentWillUnmount() { this.clearAll(); }
-  toast(t, sub) { this.setState({ toast: { t: t, s: sub, k: Date.now() } }); clearTimeout(this._tt); this._tt = this.later(3200, () => this.setState({ toast: null })); }
+  toast(t) { this.setState({ toast: { t: t, k: Date.now() } }); clearTimeout(this._tt); this._tt = this.later(3200, () => this.setState({ toast: null })); }
   later(ms, fn) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
   clearAll() { this.timers.forEach((t) => clearTimeout(t)); this.timers = []; if (this.iv) { clearInterval(this.iv); this.iv = null; } }
   enter(name) {
@@ -1763,9 +1761,9 @@ class Component extends DCLogic {
       reqList: [['서진', 'f4sjav', '아직 10분 대화 전이에요'], ['강현', 'f4khav', '호감 투표에서 서로를 골랐어요'], ['민준', 'f5mjav', '메기 · 1:1 대화를 나눴어요']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.reqPick === n ? 'on' : '', pick: () => self.setState({ reqPick: n }) })),
       pickList2: [['강현', 'f4khav', '한강 노을 산책 코스'], ['민준', 'f5mjav', 'LP 바와 파스타 간술 코스']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.pickReq === n ? 'on' : '', pick: () => self.setState({ pickReq: n }) })),
       reqBtn: st.reqPick + '님에게 데이트 신청하기', pickBtn: st.pickReq + '님의 신청 받기',
-      sendReq: () => { self.setState({ reqs: false, ticket: false, meggi: false, day: 4, detail: null }); self.go('feed'); self.toast(st.reqPick + '님께 데이트를 신청했어요', '답장이 오면 바로 알려드릴게요'); },
-      acceptReq: () => { self.setState({ reqs: false }); self.go('feed'); self.toast(st.pickReq + '님의 신청을 받았어요', '윙맨이 데이트 코스를 준비할게요'); },
-      toastOn: st.screen === 'feed' && !!st.toast, tst: st.toast || { t: '', s: '' },
+      sendReq: () => { self.setState({ reqs: false, ticket: false, meggi: false, day: 4, detail: null }); self.go('feed'); self.toast(st.reqPick + '님께 데이트를 신청했어요'); },
+      acceptReq: () => { self.setState({ reqs: false }); self.go('feed'); self.toast(st.pickReq + '님의 신청을 받았어요'); },
+      toastOn: st.screen === 'feed' && !!st.toast, tst: st.toast || { t: '' },
       mr: st.mrMeggi ? { cls: 'dark', me: IMG.f4heav, av: IMG.f4khav, mission: '아영님을 설레게 하기', reward: '메기 리워드', sub: '다음 그룹에서 원하는 사람과 데이트해요' } : { cls: '', me: IMG.f4meav, av: 'img/tk_kh.jpg', mission: '아영님을 3번 웃게 만들기', reward: '우선권 획득', sub: '원하는 사람에게 사용해보세요!' },
       mrOk: () => { if (st.mrMeggi) self.setState({ ticket: true, meggi: true, day: 4, detail: null }); else self.setState({ ticket: true, meggi: false, day: 4, detail: null }); self.go('feed'); },
       ticketOn: st.screen === 'feed' && st.ticket, closeTicket: () => self.setState({ ticket: false }), useTicket: () => { self.setState({ ticket: false }); self.go('dreq'); },

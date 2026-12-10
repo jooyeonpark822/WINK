@@ -5,3 +5,6 @@ node_modules/
 .vscode/
 __pycache__/
 wink_persona.json
+
+# 발표 영상은 용량이 커서 Git에 올리지 않음 (노트북 media/ 폴더에만 둠)
+server/public/deck/media/*.mp4
