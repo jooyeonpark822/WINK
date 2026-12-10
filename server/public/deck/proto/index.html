@@ -400,6 +400,21 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 .tktip:after{content:'';position:absolute;right:-6px;top:28px;width:17px;height:17px;border-radius:2px;background:#fff;transform:rotate(45deg)}
 .tktip b{display:block;font-size:14px;line-height:20px;font-weight:600;letter-spacing:-0.01em}
 .tktip span{display:block;margin-top:4px;font-size:12px;line-height:17px;font-weight:300;color:#656C76}
+/* 06-2 · 06-4 데이트 신청 / 받을 사람 선택 (Figma 2082:8621 · 2082:8746) · ×1.34 */
+[data-scr=dreq] .mrt,[data-scr=dpick] .mrt{margin-top:24px;font-size:28px;line-height:42px;font-weight:300;letter-spacing:-0.025em;text-align:center}
+.rqlist{margin-top:40px;padding:0 24px;display:flex;flex-direction:column;gap:8px}
+.rqc{height:64px;display:flex;align-items:center;gap:16px;padding:0 16px;border-radius:20px;background:#fff;border:1.5px solid transparent;width:100%;text-align:left;color:#1A1C22;transition:border-color .2s}
+.rqc.on{border-color:#FF54A9}
+.rqc img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}
+.rqc .tx{flex:1;display:flex;flex-direction:column}
+.rqc .tx b{font-size:14px;line-height:22px;font-weight:600;letter-spacing:-0.01em}
+.rqc .tx span{font-size:12px;line-height:19px;font-weight:300;color:#656C76;letter-spacing:-0.005em}
+.rqc .rq-off{width:24px;height:24px;border-radius:50%;border:1.5px solid #CCD0D5;flex:none;box-sizing:border-box}
+.rqc .rq-on{width:24px;height:24px;border-radius:50%;background:#FF54A9;display:none;align-items:center;justify-content:center;flex:none}
+.rqc.on .rq-on{display:flex}.rqc.on .rq-off{display:none}
+.rqfoot{margin-top:auto;padding:0 24px 42px}
+.rqfoot .btn{background:#FF54A9}
+.banner .rqav{display:flex;flex:none}.banner .rqav img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-sizing:border-box}.banner .rqav img+img{margin-left:-8px}
 </style>
 </head>
 <body>
@@ -737,6 +752,9 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <sc-if value="{{ showCourse }}">
 <button class="banner" onClick="{{ go.course }}"><img src="img/wink-char.webp" alt="" aria-hidden="true"><span class="t-15m" style="flex: 1"><span class="c-pink">{{ pn.name }}</span>님과의<br>데이트 코스가 도착했어요</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
 </sc-if>
+<sc-if value="{{ showReqs }}">
+<button class="banner" onClick="{{ go.dpick }}"><img src="img/wink-char.webp" alt="" aria-hidden="true"><span class="t-15m" style="flex: 1">2건의 데이트 신청!<br><span class="t-13r c-gray">한 명을 골라보세요.</span></span><span class="rqav"><img src="{{ IMGkh }}" alt=""><img src="{{ IMGsj }}" alt=""></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</sc-if>
 <div class="grid2">
 <sc-for list="{{ posts }}" as="p" hint-placeholder-count="6">
 <div class="pwrap"><sc-if value="{{ p.multi }}"><img class="pback" src="{{ p.back }}" alt="" aria-hidden="true"></sc-if><button class="post {{ p.pcls }}" onClick="{{ p.open }}" aria-label="{{ p.name }}의 사진 보기"><sc-if value="{{ p.hasImg }}"><img class="ph" src="{{ p.img }}" alt=""></sc-if><sc-if value="{{ p.blank }}"><span class="ph empty-ph" aria-hidden="true"></span></sc-if>
@@ -988,7 +1006,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <div style="text-align: center; margin-top: 8px"><span class="wchip"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"></path></svg>WINK 추천 코스</span></div>
 <h1 class="t-title" style="margin-top: calc(14px * var(--vs))">두 사람의 첫 데이트,<br>이렇게 어때요?</h1>
 <div class="tk">
-<div style="display: flex; align-items: center; gap: 8px"><span style="display: flex"><img class="av" src="img/tk_me.jpg" alt="" style="width: 24px; height: 24px"><img class="av" src="{{ pn.tk }}" alt="" style="width: 24px; height: 24px; margin-left: -6px"></span><span class="t-15m">나 × {{ pn.name }}</span></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: flex"><img class="av" src="{{ tkMe }}" alt="" style="width: 24px; height: 24px"><img class="av" src="{{ pn.tk }}" alt="" style="width: 24px; height: 24px; margin-left: -6px"></span><span class="t-15m">나 × {{ pn.name }}</span></div>
 <p class="t-13" style="margin-top: calc(16px * var(--vs)); color: #A2A8B0">11월 21일 토요일</p>
 <p style="margin-top: 2px; font-size: clamp(34px, 10.3vw, 41.5px); line-height: 1.2; font-weight: 300">16:00 – 20:00</p>
 <div style="display: flex; align-items: center; gap: 12px; background: #2C2C2E; border-radius: 14px; padding: 10px 14px; margin-top: calc(14px * var(--vs))"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #A2A8B0">만나는 곳</span><span class="t-15m">망원역 2번 출구</span></span></div>
@@ -1042,12 +1060,32 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 </section>
 </sc-if>
 
+<!-- 06-2 데이트 우선권 · 데이트 신청 -->
+<sc-if value="{{ s.dreq }}">
+<section data-scr="dreq" class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span></span></div>
+<h1 class="mrt">누구에게<br>데이트를 신청할까요?</h1>
+<div class="rqlist"><sc-for list="{{ reqList }}" as="r" hint-placeholder-count="3"><button class="rqc {{ r.cls }}" onClick="{{ r.pick }}"><img src="{{ r.av }}" alt=""><span class="tx"><b>{{ r.name }}</b><span>{{ r.sub }}</span></span><span class="rq-off"></span><span class="rq-on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button></sc-for></div>
+<div class="rqfoot"><button class="btn" onClick="{{ sendReq }}">{{ reqBtn }}</button></div>
+</section>
+</sc-if>
+
+<!-- 06-4 데이트 신청 · 받을 사람 선택 -->
+<sc-if value="{{ s.dpick }}">
+<section data-scr="dpick" class="scr">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span></span></div>
+<h1 class="mrt">누구의 신청을<br>받을까요?</h1>
+<div class="rqlist"><sc-for list="{{ pickList2 }}" as="r" hint-placeholder-count="3"><button class="rqc {{ r.cls }}" onClick="{{ r.pick }}"><img src="{{ r.av }}" alt=""><span class="tx"><b>{{ r.name }}</b><span>{{ r.sub }}</span></span><span class="rq-off"></span><span class="rq-on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button></sc-for></div>
+<div class="rqfoot"><button class="btn" onClick="{{ acceptReq }}">{{ pickBtn }}</button></div>
+</section>
+</sc-if>
+
 <!-- 06-0 데이트 미션 결과 (일반 / 메기) -->
 <sc-if value="{{ s.mresult }}">
 <section data-scr="mresult" class="scr {{ mr.cls }}">
 <div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span></span></div>
 <h1 class="mrt">데이트 미션<br>결과가 나왔어요</h1>
-<div class="mrdate"><span style="display: flex"><img src="{{ mr.av }}" alt=""><img src="img/tk_me.jpg" alt=""></span><span><b>아영</b>님과의 데이트</span></div>
+<div class="mrdate"><span style="display: flex"><img src="{{ tkMe }}" alt=""><img src="{{ mr.av }}" alt=""></span><span><b>아영</b>님과의 데이트</span></div>
 <div class="mrbody">
 <div class="mrcard"><div style="display: flex; flex-direction: column; align-items: center"><p>{{ mr.mission }}</p><div class="mrhearts"><i><svg width="28" height="28" viewBox="0 0 24 24" fill="#FF54A9" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-8.9C1.3 8.3 3.3 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.7 4.2 7C19.3 16 12 20.5 12 20.5z"></path></svg></i><i><svg width="28" height="28" viewBox="0 0 24 24" fill="#FF54A9" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-8.9C1.3 8.3 3.3 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.7 4.2 7C19.3 16 12 20.5 12 20.5z"></path></svg></i><i><svg width="28" height="28" viewBox="0 0 24 24" fill="#FF54A9" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-8.9C1.3 8.3 3.3 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.7 4.2 7C19.3 16 12 20.5 12 20.5z"></path></svg></i></div></div><span class="mrok">미션 성공</span></div>
 <div class="mrtk"><i class="gl g1"></i><i class="gl g2"></i><i class="gl g3"></i><div class="tkc"><span class="tx"><b>{{ mr.reward }}</b><span>{{ mr.sub }}</span></span><i class="cut"></i><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FF54A9" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-8.9C1.3 8.3 3.3 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.7 4.2 7C19.3 16 12 20.5 12 20.5z"></path></svg></div></div>
@@ -1298,12 +1336,12 @@ const IMG = {
   p18: B('0faae43e2162a34420a92c2faf95c70d'), p24: B('dc9b9359cde75122c33c9430dad829be'), p25: B('2997defdd98a6ab3eabc8341ad5d8e9b'),
   p26: B('25813aa3b4f651ab429aaab053e57f60'), p27: B('4c77916cadeb4764a316aabe6af53373'), p28: B('a00934f7471b30d5542edef757ce0e4c'),
   p29: B('11ca792398fea021267c721d1dd8f690'),
-  f4khcard: 'img/f4_kh_card.jpg', f4khback: 'img/f4_kh_back.jpg', f4khav: 'img/f4_kh_av.jpg', f4hecard: 'img/f4_he_card.jpg', f4heav: 'img/f4_he_av.jpg', f4sacard: 'img/f4_sa_card.jpg', f4saback: 'img/f4_sa_back.jpg', f4saav: 'img/f4_sa_av.jpg', f4sjcard: 'img/f4_sj_card.jpg', f4sjav: 'img/f4_sj_av.jpg', f4mjcard: 'img/f4_mj_card.jpg', f4mjav: 'img/f4_mj_av.jpg', f4mecard: 'img/f4_me_card.jpg', f4meav: 'img/f4_me_av.jpg',
+  f4khcard: 'img/f4_kh_card.jpg', f5mjav: 'img/f5_mj_av.jpg', f4khback: 'img/f4_kh_back.jpg', f4khav: 'img/f4_kh_av.jpg', f4hecard: 'img/f4_he_card.jpg', f4heav: 'img/f4_he_av.jpg', f4sacard: 'img/f4_sa_card.jpg', f4saback: 'img/f4_sa_back.jpg', f4saav: 'img/f4_sa_av.jpg', f4sjcard: 'img/f4_sj_card.jpg', f4sjav: 'img/f4_sj_av.jpg', f4mjcard: 'img/f4_mj_card.jpg', f4mjav: 'img/f4_mj_av.jpg', f4mecard: 'img/f4_me_card.jpg', f4meav: 'img/f4_me_av.jpg',
   ayf: 'img/u_ayf.webp', ayb: 'img/u_ayb.webp', ayb2: 'img/u_ayb2.webp', khf: 'img/u_khf.webp', khb: 'img/u_khb.webp',
   mjf: 'img/u_mjf.webp', mjb: 'img/u_mjb.webp', sjf: 'img/u_sjf.webp', sjb: 'img/u_sjb.webp', p19: 'img/p19.webp',
   calm: B('bf1e57dc38a35abcdc0c9d52c52ae5a3'), soft: B('b88fe2a1c870779402601005d8264a00'), witty: B('25b44aaf8d2c42bda88633b416d5b440')
 };
-const SCREENS = ['splash','nick','photos','best','bestDetail','wc','wcResult','style','meggi','wingIntro','wingSearch','wingDone','voice','ready','explore','profileDetail','group','secret','feed','chat','gw1','gw2','gwQ','gwWait','gwGuess','gwAnswer','gwPick','gwAccept','gwConnect','gwCall','gwEnd','gwDone','vote','voteMatch','course','mresult','records','report','me'];
+const SCREENS = ['splash','nick','photos','best','bestDetail','wc','wcResult','style','meggi','wingIntro','wingSearch','wingDone','voice','ready','explore','profileDetail','group','secret','feed','chat','gw1','gw2','gwQ','gwWait','gwGuess','gwAnswer','gwPick','gwAccept','gwConnect','gwCall','gwEnd','gwDone','vote','voteMatch','course','mresult','dreq','dpick','records','report','me'];
 const TAB_OF = { explore: 'explore', group: 'group', feed: 'group', records: 'records', me: 'me' };
 const BESTS = [
   { k: 'job', label: '직업', icon: 1 }, { k: 'pay', label: '연봉', icon: 2 },
@@ -1399,7 +1437,7 @@ function initState() {
     songQ: '', song: null, reason: '', waitN: 3, guessR: 0, guesses: [], guessPick: null, target: null,
     callLeft: 600, callSpent: 0, vote: '강현', anon: true, partner: '강현', courseArrived: true,
     dress: 'point', editOpen: false, mood: 1, parts: ['time'], editText: '',
-    rtab: 'yeon', dday: 1, ticket: false, mrMeggi: false
+    rtab: 'yeon', dday: 1, ticket: false, mrMeggi: false, reqs: false, reqPick: '강현', pickReq: '강현'
   };
 }
 
@@ -1607,7 +1645,7 @@ class Component extends DCLogic {
 
     const voteList = GUY_NAMES.map((nm) => ({ name: nm, img: IMG[GUYS[nm]], on: st.vote === nm, cls: st.vote === nm ? 'on' : '', pick: () => self.setState({ vote: nm }) }));
     const pSong = SONGS.find((x) => x.id === SONG_OF[st.partner]);
-    const pn = { name: st.partner, img: IMG[GUYS[st.partner]], tk: st.partner === '강현' ? 'img/tk_kh.jpg' : IMG[GUYS[st.partner]], song: pSong.title, artist: pSong.artist };
+    const pn = { name: st.partner, img: IMG[GUYS[st.partner]], tk: st.partner === '강현' ? IMG.f4khav : IMG[GUYS[st.partner]], song: pSong.title, artist: pSong.artist };
     const DRESS = [{ k: 'point', title: '포인트 하나만', sub: '머플러나 가방처럼 작게' }, { k: 'main', title: '메인 컬러로', sub: '니트나 셔츠로 과감하게' }, { k: 'custom', title: '직접 입력하기', sub: '원하는 스타일을 직접 적어요' }];
     const dress = DRESS.map((d) => ({ title: d.title, sub: d.sub, on: st.dress === d.k, radio: st.dress !== d.k && d.k !== 'custom', pen: st.dress !== d.k && d.k === 'custom', pick: () => self.setState({ dress: d.k }) }));
     const ce = { open: st.editOpen,
@@ -1647,8 +1685,13 @@ class Component extends DCLogic {
       flipCls: st.mode === 'body' ? 'flipped' : '', setFace: () => self.setState({ mode: 'face' }), setBody: () => self.setState({ mode: 'body' }), pd: pd,
       grp: grp, enterGroup: () => { self.setState({ groupEntered: true }); self.go(st.meggi ? 'secret' : 'feed'); },
       days: days, posts: posts, det: det, closeDetail: () => self.setState({ detail: null }),
-      courseArrived: st.courseArrived, showCourse: st.day === 4 && !st.ticket,
-      mr: st.mrMeggi ? { cls: 'dark', av: IMG.f4mjav, mission: '아영님을 설레게 하기', reward: '메기 리워드', sub: '다음 그룹에서 원하는 사람과 데이트해요' } : { cls: '', av: IMG.f4khav, mission: '아영님을 3번 웃게 만들기', reward: '우선권 획득', sub: '원하는 사람에게 사용해보세요!' },
+      courseArrived: st.courseArrived, showCourse: st.day === 4 && !st.ticket && !st.reqs, showReqs: st.day === 4 && st.reqs, IMGkh: IMG.f4khav, IMGsj: IMG.f4sjav, tkMe: IMG.f4heav,
+      reqList: [['서진', 'f4sjav', '아직 10분 대화 전이에요'], ['강현', 'f4khav', '호감 투표에서 서로를 골랐어요'], ['민준', 'f5mjav', '메기 · 1:1 대화를 나눴어요']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.reqPick === n ? 'on' : '', pick: () => self.setState({ reqPick: n }) })),
+      pickList2: [['강현', 'f4khav', '한강 노을 산책 코스'], ['민준', 'f5mjav', 'LP 바와 파스타 간술 코스']].map(([n, a, sub]) => ({ name: n, av: IMG[a], sub: sub, cls: st.pickReq === n ? 'on' : '', pick: () => self.setState({ pickReq: n }) })),
+      reqBtn: st.reqPick + '님에게 데이트 신청하기', pickBtn: st.pickReq + '님의 신청 받기',
+      sendReq: () => { self.setState({ reqs: true, ticket: false, meggi: false, day: 4, detail: null }); self.go('feed'); },
+      acceptReq: () => { self.setState({ reqs: false }); self.go('feed'); },
+      mr: st.mrMeggi ? { cls: 'dark', av: IMG.f4khav, mission: '아영님을 설레게 하기', reward: '메기 리워드', sub: '다음 그룹에서 원하는 사람과 데이트해요' } : { cls: '', av: IMG.f4khav, mission: '아영님을 3번 웃게 만들기', reward: '우선권 획득', sub: '원하는 사람에게 사용해보세요!' },
       mrOk: () => { self.setState({ ticket: true, meggi: false, day: 4, detail: null }); self.go('feed'); },
       ticketOn: st.screen === 'feed' && st.ticket, closeTicket: () => self.setState({ ticket: false }),
       talkText: st.talkText, onTalk: (e) => self.setState({ talkText: e.target.value }), talkCls: st.talkText.trim() ? 'on' : '',

@@ -23,7 +23,7 @@
   // ---- 장면 대본 (각 플로우 슬라이드에 맞는 부분만) ----
   const BASE = { hist: [], wcPick: null, wcDone: false, styles: [], meggi: false, wingFound: false, wingConnected: false, playing: false,
     pstat: {}, interest: 2, heartOn: false, photoIdx: 0, detail: null, picker: false, picked: [], msgs: [], chatWith: null, typing: false, replyN: 0,
-    songQ: '', song: null, reason: '', guessR: 0, guesses: [], guessPick: null, editOpen: false, rtab: 'yeon', dday: 1, day: 4, ticket: false, mrMeggi: false };
+    songQ: '', song: null, reason: '', guessR: 0, guesses: [], guessPick: null, editOpen: false, rtab: 'yeon', dday: 1, day: 4, ticket: false, mrMeggi: false, reqs: false, reqPick: '강현', pickReq: '강현' };
   const SCENES = {
     // s2-03 프로필 사진: 얼굴 → 전신 → 추가 사진
     profile: { start: { screen: 'photos', photos: { face: false, body: false, extras: [], seq: 0 } }, steps: [
@@ -66,6 +66,10 @@
     // s3-16 미션 결과: 일반 결과 → 메기 결과 → 확인 → 피드에 데이트 우선권 도착
     result: { start: { screen: 'mresult', mrMeggi: false, groupMatched: true, groupEntered: true }, steps: [
       { wait: 2600 }, { set: { mrMeggi: true } }, { wait: 2600 }, { tap: '[data-scr=mresult] .btn' }, { wait: 3200 }] },
+    // s3-17 데이트 우선권 사용: 신청할 사람 고르기 → 피드에 신청 2건 → 받을 사람 고르기
+    choice: { start: { screen: 'dreq', reqs: false, reqPick: '서진', pickReq: '민준', groupMatched: true, groupEntered: true }, steps: [
+      { wait: 1200 }, { tap: '.rqc', text: '강현' }, { wait: 900 }, { tap: '[data-scr=dreq] .btn' }, { wait: 1800 },
+      { tap: '.banner', text: '데이트 신청' }, { wait: 1300 }, { tap: '.rqc', text: '강현' }, { wait: 900 }, { tap: '[data-scr=dpick] .btn' }, { wait: 1800 }] },
     // s3-18 데이팅 리포트: 기록 → 연프 리포트 → 데이트 리포트
     report: { start: { screen: 'records' }, steps: [
       { wait: 1000 }, { tap: '.season' }, { wait: 1300 }, { scroll: 420 }, { wait: 1200 }, { tap: '.rtabs button', text: '데이트 리포트' }, { wait: 1300 },
