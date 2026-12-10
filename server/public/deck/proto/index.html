@@ -249,7 +249,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 .tl .pt:before{content:'';position:absolute;left:-18px;top:12px;width:7px;height:7px;border-radius:50%;background:#8E949C}
 .tl .pt.pk:before{background:#FF54A9}
 .mission{background:#FFF0F7;border-radius:14px;padding:12px 14px;margin:2px 0 12px;display:flex;flex-direction:column;gap:3px}
-.coral{border-radius:20px;padding:18px 20px;background:linear-gradient(120deg,#F26B4B,#FF8E5E);color:#fff}
+.coral{border-radius:20px;padding:18px 20px;background:linear-gradient(-80.44deg,#FFBCA0 14.96%,#FF5B5B 105.82%);color:#fff}
 .season{position:relative;background:#fff;border-radius:24px;padding:18px 20px;border:0;width:100%;text-align:left;color:#1B1D23;box-shadow:0 12px 40px rgba(255,84,169,.14),0 20px 60px rgba(230,245,106,.25)}
 .segs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:16px}
 .segs div{height:3px;border-radius:2px;background:#E6E8EB}
@@ -941,17 +941,17 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <section data-scr="course" class="scr">
 <div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span class="ttl" style="display: flex; flex-direction: column"><span class="t-17m c-ink">{{ pn.name }}님과의 첫 데이트</span><span class="t-13 c-gray">11월 21일 토요일 · D-1</span></span></div>
 <div class="body">
-<div style="text-align: center; margin-top: 8px"><span class="wchip"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"></path></svg>WINK의 데이트 코스</span></div>
-<h1 class="t-title" style="margin-top: calc(14px * var(--vs))">{{ pn.name }}님과의<br>데이트 코스가 도착했어요</h1>
+<div style="text-align: center; margin-top: 8px"><span class="wchip"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"></path></svg>WINK 추천 코스</span></div>
+<h1 class="t-title" style="margin-top: calc(14px * var(--vs))">두 사람의 첫 데이트,<br>이렇게 어때요?</h1>
 <div class="tk">
-<div style="display: flex; align-items: center; gap: 8px"><span style="display: flex"><img class="av" src="img/tk_me.jpg" alt="" style="width: 24px; height: 24px"><img class="av" src="{{ pn.tk }}" alt="" style="width: 24px; height: 24px; margin-left: -6px"></span><span class="t-15m">나 × {{ pn.name }}</span><span class="t-13" style="margin-left: auto; color: #A2A8B0">장소 3곳</span></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: flex"><img class="av" src="img/tk_me.jpg" alt="" style="width: 24px; height: 24px"><img class="av" src="{{ pn.tk }}" alt="" style="width: 24px; height: 24px; margin-left: -6px"></span><span class="t-15m">나 × {{ pn.name }}</span></div>
 <p class="t-13" style="margin-top: calc(16px * var(--vs)); color: #A2A8B0">11월 21일 토요일</p>
 <p style="margin-top: 2px; font-size: clamp(34px, 10.3vw, 41.5px); line-height: 1.2; font-weight: 300">16:00 – 20:00</p>
 <div style="display: flex; align-items: center; gap: 12px; background: #2C2C2E; border-radius: 14px; padding: 10px 14px; margin-top: calc(14px * var(--vs))"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #A2A8B0">만나는 곳</span><span class="t-15m">망원역 2번 출구</span></span></div>
 <div class="perf"></div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))"><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #A2A8B0">16:00</span><span class="t-15m">레코드숍</span></span><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #E6F56A">17:00</span><span class="t-15m">한강 노을</span></span><span style="display: flex; flex-direction: column"><span class="t-13" style="color: #A2A8B0">18:30</span><span class="t-15m">비스트로</span></span></div>
 </div>
-<div style="display: flex; justify-content: space-between; align-items: center; margin: 26px 0 10px"><span class="t-17m">이 코스의 재료</span><span class="t-13r c-gray2">겹친 취향 3개</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; margin: 26px 0 10px"><span class="t-17m">이 코스에 담긴 취향</span><span class="t-13r c-gray2">공통 취향 3가지</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div class="rowc"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span><span class="rt"><span class="t-15m">{{ pn.artist }} · {{ pn.song }}</span><span class="t-13 c-gray">GUESS WHO에서 {{ pn.name }}님이 고른 노래</span></span></div>
 <div class="rowc"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.6A8 8 0 1121 12z"></path></svg></span><span class="rt"><span class="t-15m">“해 질 때 걷는 걸 좋아해요”</span><span class="t-13 c-gray">10분 통화 · {{ pn.name }}님 03:12</span></span></div>
