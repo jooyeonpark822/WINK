@@ -356,6 +356,50 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 .post.blankpost{cursor:default}
 .empty-ph{display:block;width:100%;height:100%;background:#E9EBEE}
 .dark .empty-ph{background:#232428}
+/* 06-0 데이트 미션 결과 (Figma 2082:8437 일반 / 2082:8488 메기) · Figma 300px 폭 ×1.34 */
+[data-scr=mresult] .top{height:64px}
+[data-scr=mresult] .mrt{margin-top:16px;font-size:28px;line-height:42px;font-weight:300;letter-spacing:-0.025em;text-align:center}
+[data-scr=mresult] .mrdate{align-self:center;margin-top:16px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 8px;border-radius:999px;background:#fff;font-size:12px;line-height:19px;color:#656C76;font-weight:300}
+[data-scr=mresult] .mrdate b{font-weight:600}
+[data-scr=mresult] .mrdate img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#F3F4F6}
+[data-scr=mresult] .mrdate img+img{margin-left:-8px}
+[data-scr=mresult] .mrbody{flex:1;min-height:0;display:flex;flex-direction:column;padding:40px 24px 42px}
+[data-scr=mresult] .mrcard{background:#fff;border-radius:28px;padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:32px}
+[data-scr=mresult] .mrcard p{font-size:20px;line-height:28px;font-weight:500;letter-spacing:-0.01em;text-align:center}
+[data-scr=mresult] .mrhearts{margin-top:20px;display:flex;gap:12px}
+[data-scr=mresult] .mrhearts i{width:44px;height:44px;border-radius:24px;background:rgba(255,84,169,.2);display:flex;align-items:center;justify-content:center;animation:pop .35s both}
+[data-scr=mresult] .mrhearts i:nth-child(2){animation-delay:.12s}[data-scr=mresult] .mrhearts i:nth-child(3){animation-delay:.24s}
+[data-scr=mresult] .mrok{font-size:22px;line-height:31px;font-weight:500;color:#FF54A9}
+[data-scr=mresult] .mrtk{position:relative;margin-top:auto}
+[data-scr=mresult] .mrtk .gl{position:absolute;top:-11px;height:127px;border-radius:50%;opacity:.3;filter:blur(60px);pointer-events:none}
+[data-scr=mresult] .mrtk .g1{left:15px;width:114px;background:#FF97AA}[data-scr=mresult] .mrtk .g2{left:47px;width:216px;background:#FF6DD3}[data-scr=mresult] .mrtk .g3{left:215px;top:16px;width:149px;height:73px;background:#E2FF92;filter:blur(100px)}
+[data-scr=mresult] .tkc{position:relative;height:104px;border-radius:26px;background:#fff;display:flex;align-items:center;padding:0 24px;overflow:hidden}
+[data-scr=mresult] .tkc:before,[data-scr=mresult] .tkc:after{content:'';position:absolute;top:42px;width:20px;height:20px;border-radius:50%;background:#FAFAFB}
+[data-scr=mresult] .tkc:before{left:-10px}[data-scr=mresult] .tkc:after{right:-10px}
+[data-scr=mresult] .tkc .tx{flex:1;display:flex;flex-direction:column;gap:4px}
+[data-scr=mresult] .tkc .tx b{font-size:28px;line-height:42px;font-weight:300;letter-spacing:-0.025em}
+[data-scr=mresult] .tkc .tx span{font-size:12px;line-height:19px;font-weight:300;color:#484E57;letter-spacing:-0.005em}
+[data-scr=mresult] .tkc .cut{position:absolute;left:262px;top:16px;bottom:16px;border-left:1.5px dashed #E6E8EB}
+[data-scr=mresult] .tkc svg{position:absolute;right:23px;top:36px}
+[data-scr=mresult] .btn{margin-top:24px}
+[data-scr=mresult].dark{background:#000;color:#fff}
+[data-scr=mresult].dark .back{background:#1A1C22}
+[data-scr=mresult].dark .mrdate{background:#1A1C22;color:#A5ABB3}
+[data-scr=mresult].dark .mrdate img{border-color:#1A1C22}
+[data-scr=mresult].dark .mrcard,[data-scr=mresult].dark .tkc{background:#1A1C22}
+[data-scr=mresult].dark .tkc:before,[data-scr=mresult].dark .tkc:after{background:#000}
+[data-scr=mresult].dark .tkc .cut{border-left:1.5px solid rgba(58,62,71,.5)}
+[data-scr=mresult].dark .tkc .tx span{color:#C6CCD4}
+[data-scr=mresult].dark .btn{background:#E6E8EB;color:#1A1C22}
+/* 06-1 그룹 피드 · 데이트 우선권 도착 (Figma 2082:8539) */
+.tkov{position:absolute;inset:0;z-index:40}
+.tkov .dim{z-index:0}
+.tkfab{position:absolute;right:20px;bottom:calc(max(14px,var(--sab, env(safe-area-inset-bottom))) + 78px + 64px);width:56px;height:56px;border-radius:50%;border:0;padding:0;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;animation:pop .35s both}
+.tkfab:after{content:'';position:absolute;right:3px;top:2px;width:12px;height:12px;border-radius:50%;background:#FF54A9;border:1.5px solid #fff;box-sizing:border-box}
+.tktip{position:absolute;right:94px;bottom:calc(max(14px,var(--sab, env(safe-area-inset-bottom))) + 78px + 64px - 22px);width:199px;padding:14px 16px 13px;border-radius:16px;background:#fff;animation:fadeIn .3s .15s both;color:#1A1C22}
+.tktip:after{content:'';position:absolute;right:-6px;top:28px;width:17px;height:17px;border-radius:2px;background:#fff;transform:rotate(45deg)}
+.tktip b{display:block;font-size:14px;line-height:20px;font-weight:600;letter-spacing:-0.01em}
+.tktip span{display:block;margin-top:4px;font-size:12px;line-height:17px;font-weight:300;color:#656C76}
 </style>
 </head>
 <body>
@@ -998,6 +1042,20 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 </section>
 </sc-if>
 
+<!-- 06-0 데이트 미션 결과 (일반 / 메기) -->
+<sc-if value="{{ s.mresult }}">
+<section data-scr="mresult" class="scr {{ mr.cls }}">
+<div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><span></span></div>
+<h1 class="mrt">데이트 미션<br>결과가 나왔어요</h1>
+<div class="mrdate"><span style="display: flex"><img src="{{ mr.av }}" alt=""><img src="img/tk_me.jpg" alt=""></span><span><b>아영</b>님과의 데이트</span></div>
+<div class="mrbody">
+<div class="mrcard"><div style="display: flex; flex-direction: column; align-items: center"><p>{{ mr.mission }}</p><div class="mrhearts"><i><svg width="28" height="28" viewBox="0 0 24 24" fill="#FF54A9" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-8.9C1.3 8.3 3.3 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.7 4.2 7C19.3 16 12 20.5 12 20.5z"></path></svg></i><i><svg width="28" height="28" viewBox="0 0 24 24" fill="#FF54A9" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-8.9C1.3 8.3 3.3 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.7 4.2 7C19.3 16 12 20.5 12 20.5z"></path></svg></i><i><svg width="28" height="28" viewBox="0 0 24 24" fill="#FF54A9" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-8.9C1.3 8.3 3.3 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.7 4.2 7C19.3 16 12 20.5 12 20.5z"></path></svg></i></div></div><span class="mrok">미션 성공</span></div>
+<div class="mrtk"><i class="gl g1"></i><i class="gl g2"></i><i class="gl g3"></i><div class="tkc"><span class="tx"><b>{{ mr.reward }}</b><span>{{ mr.sub }}</span></span><i class="cut"></i><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FF54A9" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.3-4.5-9.3-8.9C1.3 8.3 3.3 4.6 6.9 4.6c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.7 4.2 7C19.3 16 12 20.5 12 20.5z"></path></svg></div></div>
+<button class="btn" onClick="{{ mrOk }}">확인</button>
+</div>
+</section>
+</sc-if>
+
 <!-- 05 리포트 -->
 <sc-if value="{{ s.report }}">
 <section data-scr="report" class="scr">
@@ -1061,6 +1119,12 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <button class="tab {{ tabs.records }}" onClick="{{ tab.records }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="3"></rect><path d="M4 16V6a3 3 0 013-3h10M11 15l2-2 2 2 2-3"></path></svg>기록</button>
 <button class="tab {{ tabs.me }}" onClick="{{ tab.me }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"></path></svg>프로필</button>
 </nav>
+</sc-if>
+<sc-if value="{{ ticketOn }}">
+<div class="tkov"><button class="dim" onClick="{{ closeTicket }}" aria-label="닫기"></button>
+<div class="tktip"><b>데이트 <span style="display: inline; margin: 0; font-size: inherit; line-height: inherit; font-weight: inherit; color: #FF54A9">우선권</span>이 도착했어요</b><span>여기서 원하는 사람에게<br>먼저 데이트를 신청할 수 있어요</span></div>
+<button class="tkfab" onClick="{{ closeTicket }}" aria-label="데이트 우선권"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF54A9" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6h15A1.5 1.5 0 0 1 21 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5V14a2 2 0 0 0 0-4V7.5A1.5 1.5 0 0 1 4.5 6z"></path><path d="M15 6.5v11" stroke-dasharray="1.6 2.2" stroke-linecap="round"></path></svg></button>
+</div>
 </sc-if>
 
 <!-- 피드 상세 오버레이 -->
@@ -1239,7 +1303,7 @@ const IMG = {
   mjf: 'img/u_mjf.webp', mjb: 'img/u_mjb.webp', sjf: 'img/u_sjf.webp', sjb: 'img/u_sjb.webp', p19: 'img/p19.webp',
   calm: B('bf1e57dc38a35abcdc0c9d52c52ae5a3'), soft: B('b88fe2a1c870779402601005d8264a00'), witty: B('25b44aaf8d2c42bda88633b416d5b440')
 };
-const SCREENS = ['splash','nick','photos','best','bestDetail','wc','wcResult','style','meggi','wingIntro','wingSearch','wingDone','voice','ready','explore','profileDetail','group','secret','feed','chat','gw1','gw2','gwQ','gwWait','gwGuess','gwAnswer','gwPick','gwAccept','gwConnect','gwCall','gwEnd','gwDone','vote','voteMatch','course','records','report','me'];
+const SCREENS = ['splash','nick','photos','best','bestDetail','wc','wcResult','style','meggi','wingIntro','wingSearch','wingDone','voice','ready','explore','profileDetail','group','secret','feed','chat','gw1','gw2','gwQ','gwWait','gwGuess','gwAnswer','gwPick','gwAccept','gwConnect','gwCall','gwEnd','gwDone','vote','voteMatch','course','mresult','records','report','me'];
 const TAB_OF = { explore: 'explore', group: 'group', feed: 'group', records: 'records', me: 'me' };
 const BESTS = [
   { k: 'job', label: '직업', icon: 1 }, { k: 'pay', label: '연봉', icon: 2 },
@@ -1335,7 +1399,7 @@ function initState() {
     songQ: '', song: null, reason: '', waitN: 3, guessR: 0, guesses: [], guessPick: null, target: null,
     callLeft: 600, callSpent: 0, vote: '강현', anon: true, partner: '강현', courseArrived: true,
     dress: 'point', editOpen: false, mood: 1, parts: ['time'], editText: '',
-    rtab: 'yeon', dday: 1
+    rtab: 'yeon', dday: 1, ticket: false, mrMeggi: false
   };
 }
 
@@ -1583,7 +1647,10 @@ class Component extends DCLogic {
       flipCls: st.mode === 'body' ? 'flipped' : '', setFace: () => self.setState({ mode: 'face' }), setBody: () => self.setState({ mode: 'body' }), pd: pd,
       grp: grp, enterGroup: () => { self.setState({ groupEntered: true }); self.go(st.meggi ? 'secret' : 'feed'); },
       days: days, posts: posts, det: det, closeDetail: () => self.setState({ detail: null }),
-      courseArrived: st.courseArrived, showCourse: st.day === 4,
+      courseArrived: st.courseArrived, showCourse: st.day === 4 && !st.ticket,
+      mr: st.mrMeggi ? { cls: 'dark', av: IMG.f4mjav, mission: '아영님을 설레게 하기', reward: '메기 리워드', sub: '다음 그룹에서 원하는 사람과 데이트해요' } : { cls: '', av: IMG.f4khav, mission: '아영님을 3번 웃게 만들기', reward: '우선권 획득', sub: '원하는 사람에게 사용해보세요!' },
+      mrOk: () => { self.setState({ ticket: true, meggi: false, day: 4, detail: null }); self.go('feed'); },
+      ticketOn: st.screen === 'feed' && st.ticket, closeTicket: () => self.setState({ ticket: false }),
       talkText: st.talkText, onTalk: (e) => self.setState({ talkText: e.target.value }), talkCls: st.talkText.trim() ? 'on' : '',
       talkKey: (e) => { if (e.key === 'Enter' && !(e.isComposing || (e.nativeEvent && e.nativeEvent.isComposing))) self.sendTalk(); }, sendTalk: () => self.sendTalk(),
       chat: chat, chatText: st.chatText, onChatText: (e) => self.setState({ chatText: e.target.value }), chatSendCls: st.chatText.trim() ? 'on' : '',
