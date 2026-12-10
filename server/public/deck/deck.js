@@ -265,14 +265,19 @@
     s.querySelectorAll('[data-motion]').forEach((el) => { el.style.animationName = 'none'; void el.offsetWidth; el.style.animationName = ''; });
   }
 
+  // 키보드: 클릭과 똑같이 앞뒤 이동. 버튼을 누른 뒤나 영상이 열려 있을 때도 방향키가 먹도록 맨 먼저(capture) 받는다
   addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
-    if (vidFull.isOpen()) { vidFull.key(e); return; }
     const k = e.key;
-    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(cur + 1); }
-    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
-    else if (k === 'ArrowDown') { e.preventDefault(); jumpChapter(1); }
-    else if (k === 'ArrowUp') { e.preventDefault(); jumpChapter(-1); }
+    if (vidFull.isOpen()) {
+      if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'PageDown' || k === 'PageUp') { e.preventDefault(); vidFull.close(); go(cur + (k === 'ArrowRight' || k === 'PageDown' ? 1 : -1)); }
+      else vidFull.key(e);
+      return;
+    }
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); go(cur + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); go(cur - 1); }
+    else if (k === 'ArrowDown') { e.preventDefault(); if (!jumpChapter(1)) go(cur + 1); }
+    else if (k === 'ArrowUp') { e.preventDefault(); if (!jumpChapter(-1)) go(cur - 1); }
     else if (/^[1-4]$/.test(k) && slides[cur].__flow) nav.children[+k - 1].click();
     else if (k === 'Home') go(0);
     else if (k === 'End') go(slides.length - 1);
@@ -281,7 +286,10 @@
     else if (k === 'm' || k === 'M') setMode(mode === 'video' ? 'live' : 'video');
     else if (k === 'g' || k === 'G') secnav.classList.toggle('pin');
     else if (k === 'r' || k === 'R') { const s = slides[cur]; s.classList.remove('is-active'); void s.offsetWidth; enter(s); }
-  });
+  }, true);
+  // 탭·점·버튼을 누른 뒤 포커스가 남아 있으면 스페이스·엔터가 그 버튼을 또 누르므로 바로 풀어 준다
+  addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) setTimeout(() => b.blur(), 0); }, true);
+  window.focus();
   stage.addEventListener('click', (e) => {
     const v = e.target.closest('.vid');
     if (v) { vidFull.open(v); return; }

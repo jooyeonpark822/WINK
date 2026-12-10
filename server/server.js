@@ -312,7 +312,7 @@ const server = http.createServer((req, res) => {
         res.writeHead(206, { 'Content-Type': type, 'Content-Length': end - start + 1, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes' });
         return fs.createReadStream(file, { start, end }).pipe(res);
       }
-      res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes' });
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' });  // 장표를 고치면 새로고침만으로 바로 보이게
       fs.createReadStream(file).pipe(res);
     });
   }
