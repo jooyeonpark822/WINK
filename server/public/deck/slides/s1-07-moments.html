@@ -3,8 +3,19 @@
   <img class="abs" src="assets/s1-07/a8e26dec2f357e9c.svg" style="left:-133px; top:-120px; width:1328px; height:1328px;" alt="">
   <img class="abs" src="assets/s1-07/9df6fdf0d07848a1.svg" style="left:725px; top:-105px; width:1328px; height:1328px;" alt="">
   <img class="abs" src="assets/s1-07/d03f6385589d0df1.svg" style="left:-148px; top:-120px; width:2172px; height:1328px;" alt="">
-  <div class="mcards" style="left:296px; top:220px;">
-    <div class="mcard"><p>사람들이 처음 만나서<br>대화하고 알아가는 순간</p><img class="ic-people" src="assets/s1-07/d394c2f1f00d79d8.svg" alt=""></div>
-    <div class="mcard"><img class="ic-spark" src="assets/s1-07/3ab7008c6764908e.svg" alt=""><p>감정적인 긴밀한 대화,<br>상호작용이 일어나는 순간</p></div>
+  <!-- [모션] 카드 두 장이 아래에서 한 바퀴 빙글 돌며 올라온다(왼쪽 먼저) -->
+  <style>
+    [data-id^="s1-07"] [data-motion="in"] { opacity: 1; }
+    [data-id^="s1-07"] .mcards { perspective: 1600px; }
+    .slide.is-active[data-id^="s1-07"] [data-motion="spin-up"] { animation: s107Spin 1.15s cubic-bezier(.2, .75, .25, 1) both; }
+    @keyframes s107Spin {
+      0%   { opacity: 0; transform: translateY(260px) rotateY(-360deg) scale(.85); }
+      25%  { opacity: 1; }
+      100% { opacity: 1; transform: none; }
+    }
+  </style>
+  <div class="mcards" data-motion="in" style="left:296px; top:220px;">
+    <div class="mcard" data-motion="spin-up" style="animation-delay:.35s;"><p data-motion="in">사람들이 처음 만나서<br>대화하고 알아가는 순간</p><img class="ic-people" data-motion="in" src="assets/s1-07/d394c2f1f00d79d8.svg" alt=""></div>
+    <div class="mcard" data-motion="spin-up" style="animation-delay:.6s;"><img class="ic-spark" data-motion="in" src="assets/s1-07/3ab7008c6764908e.svg" alt=""><p data-motion="in">감정적인 긴밀한 대화,<br>상호작용이 일어나는 순간</p></div>
   </div>
 </section>
