@@ -1,0 +1,205 @@
+/* WINK 장표 ↔ 모바일 프로토타입 연결
+ * 원본: https://wink-ui-wheat.vercel.app (화면·동작은 그대로, 장표 안에서만 쓰는 장치를 덧붙임)
+ *
+ * 장표(deck.js)가 iframe 안의 window.WinkDirector 를 직접 부른다.
+ *   play(scene)  : [영상] 모드. 가상 손가락이 장면 대본대로 눌러 보이며 반복 재생
+ *   live(scene)  : [직접하기] 모드. 장면 첫 화면에서 멈춰 두고 사람이 직접 누른다
+ *   stop()       : 재생 멈춤
+ * 장면 대본은 아래 SCENES 에 있다. 한 단계 형식:
+ *   { set: {...} }              상태를 바로 바꿈 (화면 이동 포함: { screen: 'feed' })
+ *   { tap: '선택자', text }      손가락이 가서 누름 (text가 있으면 그 글자가 들어간 요소)
+ *   { type: '선택자', text }     글자를 한 자씩 입력
+ *   { drag: '선택자', to: '선택자' } 끌어서 놓기 (지도 탐색)
+ *   { scroll: 위치px }           화면 본문 스크롤
+ *   { wait: ms }
+ */
+(function () {
+  const app = () => window.__wink;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let token = 0;
+
+  // ---- 장면 대본 (각 플로우 슬라이드에 맞는 부분만) ----
+  const BASE = { hist: [], wcPick: null, wcDone: false, styles: [], meggi: false, wingFound: false, wingConnected: false, playing: false,
+    pstat: {}, interest: 2, heartOn: false, photoIdx: 0, detail: null, picker: false, picked: [], msgs: [], chatWith: null, typing: false, replyN: 0,
+    songQ: '', song: null, reason: '', guessR: 0, guesses: [], guessPick: null, editOpen: false, rtab: 'yeon', dday: 1, day: 4 };
+  const SCENES = {
+    // s2-03 프로필 사진: 얼굴 → 전신 → 추가 사진
+    profile: { start: { screen: 'photos', photos: { face: false, body: false, extras: [], seq: 0 } }, steps: [
+      { wait: 700 }, { tap: '.slot.empty' }, { wait: 500 }, { tap: '.slot.empty' }, { wait: 500 }, { tap: '.mini:not(.x)' }, { wait: 700 },
+      { tap: '.btn' }, { wait: 600 }, { tap: '.best', text: '직업' }, { wait: 400 }, { tap: '.btn' }, { wait: 1600 }] },
+    // s2-04 밸런스 게임 → 결과 → 만남 성향 → 메기 제안
+    balance: { start: { screen: 'wc' }, steps: [
+      { wait: 900 }, { tap: '.wcard', text: '10분' }, { wait: 1900 }, { tap: '.btn' }, { wait: 600 },
+      { tap: '.chip', text: '즉흥적인 만남' }, { tap: '.chip', text: '장난스러운 대화' }, { tap: '.chip', text: '분위기 메이커' }, { wait: 500 },
+      { tap: '.btn' }, { wait: 2600 }] },
+    // s2-05 윙맨 연동 → 보이스톤
+    wing: { start: { screen: 'wingIntro' }, steps: [
+      { wait: 900 }, { tap: '.btn' }, { wait: 2900 }, { tap: '.rowc' }, { wait: 1300 }, { tap: '.btn' }, { wait: 700 },
+      { tap: '.vopt', text: '재치' }, { wait: 300 }, { tap: '.circ' }, { wait: 1900 }, { tap: '.btn' }, { wait: 2200 }] },
+    // s2-08 반경 탐색: 얼굴/몸 사진 전환 → 프로필 → 관심 → 끌어서 관심 영역에 담기
+    explore: { start: { screen: 'explore', mode: 'face' }, steps: [
+      { wait: 1200 }, { tap: '.seg button', text: '몸' }, { wait: 1300 }, { tap: '.seg button', text: '얼굴' }, { wait: 800 },
+      { tap: '.bub[data-pid="jy"]' }, { wait: 1000 }, { tap: '.pcard' }, { wait: 900 }, { tap: '.btn.pink' }, { wait: 1500 },
+      { drag: '.bub[data-pid="c"]', to: '.heart' }, { wait: 2000 }] },
+    // s2-09 3:3 매칭: 매칭 전 → 매칭됨 → 그룹 입장
+    match: { start: { screen: 'group', groupMatched: false, groupEntered: false }, steps: [
+      { wait: 2000 }, { set: { groupMatched: true } }, { wait: 2200 }, { tap: '.btn' }, { wait: 2200 }] },
+    // s2-11 일상 공유: 사진 올리기 → 사진 보고 말 걸기 → 1:1 대화
+    feed: { start: { screen: 'feed', groupMatched: true, groupEntered: true, courseArrived: false, dayPosts: null }, steps: [
+      { wait: 1000 }, { tap: '.fab' }, { wait: 700 }, { tap: '.pitem' }, { tap: '.pitem:nth-child(4)' }, { wait: 400 }, { tap: '[aria-label="올리기"]' }, { wait: 1300 },
+      { tap: '.post', text: '강현' }, { wait: 1000 }, { type: '[aria-label="이 사진으로 말 걸기"]', text: '사진 분위기 너무 좋아요!' }, { tap: '.send' }, { wait: 3400 }] },
+    // s2-12 밤 이벤트 GUESS WHO
+    guess: { start: { screen: 'gw1' }, steps: [
+      { wait: 1200 }, { tap: '.btn' }, { wait: 1300 }, { tap: '.btn' }, { wait: 600 },
+      { type: '[aria-label="노래 검색"]', text: '잔나비' }, { wait: 300 }, { tap: '.res' }, { wait: 300 },
+      { type: '[aria-label="이유 한 줄"]', text: '퇴근길에 꼭 들어요' }, { tap: '.btn' }, { wait: 2600 }, { tap: '.btn' }, { wait: 900 },
+      { tap: '.who', text: '강현' }, { wait: 1000 }, { tap: '.who', text: '서진' }, { wait: 1000 }, { tap: '.who', text: '민준' }, { wait: 2600 }] },
+    // s3-02 데이트 준비: 코스 도착 알림 → 코스·드레스코드
+    course: { start: { screen: 'feed', groupMatched: true, groupEntered: true, courseArrived: true, partner: '강현', dress: 'point' }, steps: [
+      { wait: 1200 }, { tap: '.banner' }, { wait: 1400 }, { scroll: 380 }, { wait: 900 }, { scroll: 820 }, { wait: 700 },
+      { tap: '.rowc', text: '메인 컬러' }, { wait: 1800 }] },
+    // s3-11 메기 등장: 메기 제안 → 비밀 역할 카드 → 어두운 피드
+    meggi: { start: { screen: 'meggi', meggi: false, groupMatched: true, groupEntered: true }, steps: [
+      { wait: 1600 }, { tap: '.btn.pink' }, { set: { screen: 'secret', meggi: true } }, { wait: 2400 }, { tap: '.btn.pink' }, { wait: 2400 }] },
+    // s3-18 데이팅 리포트: 기록 → 연프 리포트 → 데이트 리포트
+    report: { start: { screen: 'records' }, steps: [
+      { wait: 1000 }, { tap: '.season' }, { wait: 1300 }, { scroll: 420 }, { wait: 1200 }, { tap: '.rtabs button', text: '데이트 리포트' }, { wait: 1300 },
+      { tap: '.ddays button', text: '3' }, { wait: 1200 }, { scroll: 360 }, { wait: 1600 }] }
+  };
+
+  // ---- 가상 손가락 ----
+  const finger = document.createElement('div');
+  finger.id = 'wd-finger';
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(finger));
+  if (document.body) document.body.appendChild(finger);
+  const st = document.createElement('style');
+  st.textContent = `
+  #wd-finger{position:fixed;left:50%;top:110%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;z-index:9999;pointer-events:none;
+    background:rgba(255,84,169,.28);border:2px solid rgba(255,255,255,.95);box-shadow:0 4px 18px rgba(255,84,169,.35);opacity:0;
+    transition:left .55s cubic-bezier(.3,.7,.2,1),top .55s cubic-bezier(.3,.7,.2,1),opacity .3s,transform .16s}
+  #wd-finger.on{opacity:1} #wd-finger.press{transform:scale(.78);background:rgba(255,84,169,.5)}
+  #wd-finger.drag{transition:opacity .3s,transform .16s}
+  .wd-ripple{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #FF54A9;z-index:9998;pointer-events:none;animation:wdR .5s ease-out forwards}
+  @keyframes wdR{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.9)}}
+  html.wd-video .app *{cursor:default!important}
+  html.wd-embed,html.wd-embed body{background:#FAFAFB} html.wd-embed .app{max-width:none}`;
+  document.head.appendChild(st);
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('wd-embed');
+
+  const alive = (t) => { if (t !== token) throw new Error('stopped'); };
+  function find(sel, text, within) {
+    const root = document.querySelector(within ? '#root ' + within : '#root') || document;
+    const list = [...root.querySelectorAll(sel)].filter((e) => e.offsetParent !== null || e.getClientRects().length);
+    return text ? list.find((e) => e.textContent.replace(/\s+/g, ' ').includes(text)) : list[0];
+  }
+  async function moveTo(el, t) {
+    const r = el.getBoundingClientRect();
+    finger.classList.add('on');
+    finger.style.left = r.left + r.width / 2 + 'px'; finger.style.top = r.top + r.height / 2 + 'px';
+    await sleep(600); alive(t);
+    return r;
+  }
+  async function tap(step, t) {
+    const el = await waitFor(step.tap, step.text, step.within, t);
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); await sleep(120);
+    const r = await moveTo(el, t);
+    finger.classList.add('press');
+    const rp = document.createElement('i'); rp.className = 'wd-ripple'; rp.style.left = r.left + r.width / 2 + 'px'; rp.style.top = r.top + r.height / 2 + 'px';
+    document.body.appendChild(rp); setTimeout(() => rp.remove(), 600);
+    await sleep(160); alive(t);
+    el.click();
+    finger.classList.remove('press');
+    await sleep(260); alive(t);
+  }
+  async function waitFor(sel, text, within, t) {
+    for (let i = 0; i < 30; i++) { const el = find(sel, text, within); if (el) return el; await sleep(100); alive(t); }
+    throw new Error('not found: ' + sel + ' ' + (text || ''));
+  }
+  async function type(step, t) {
+    const el = await waitFor(step.type, null, null, t);
+    await moveTo(el, t);
+    finger.classList.add('press'); await sleep(140); finger.classList.remove('press');
+    let v = '';
+    for (const ch of step.text) {
+      v += ch;
+      const cur = document.querySelector('#root ' + step.type) || el;
+      cur.value = v; cur.dispatchEvent(new Event('input', { bubbles: true }));
+      await sleep(70); alive(t);
+    }
+    await sleep(250);
+  }
+  async function drag(step, t) {
+    const el = await waitFor(step.drag, null, null, t), to = await waitFor(step.to, null, null, t);
+    const a = await moveTo(el, t), b = to.getBoundingClientRect();
+    const ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2;
+    const ev = (type, x, y, tg) => tg.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, isPrimary: true, pointerType: 'touch' }));
+    finger.classList.add('press', 'drag');
+    ev('pointerdown', ax, ay, el);
+    const N = 26;
+    for (let i = 1; i <= N; i++) {
+      const k = i / N, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const x = ax + (bx - ax) * e, y = ay + (by - ay) * e;
+      finger.style.left = x + 'px'; finger.style.top = y + 'px';
+      ev('pointermove', x, y, document); await sleep(24); alive(t);
+    }
+    ev('pointerup', bx, by, document);
+    finger.classList.remove('press', 'drag');
+    await sleep(300);
+  }
+  async function scroll(step, t) {
+    const b = [...document.querySelectorAll('#root .body')].find((e) => e.offsetParent !== null);
+    if (b) b.scrollTo({ top: step.scroll, behavior: 'smooth' });
+    await sleep(700); alive(t);
+  }
+  function reset(scene) {
+    const a = app(); if (!a) return;
+    a.clearAll();
+    const init = Object.assign({}, BASE, scene.start);
+    if (init.dayPosts === null) delete init.dayPosts;
+    a.setState(init);
+    a.enter && a.enter(init.screen);
+    document.querySelectorAll('#root .body').forEach((b) => b.scrollTo(0, 0));
+    finger.classList.remove('on', 'press');
+    finger.style.left = '50%'; finger.style.top = '110%';
+  }
+  async function run(name, t) {
+    const scene = SCENES[name]; if (!scene) return;
+    for (;;) {
+      reset(scene); await sleep(50);
+      try {
+        for (const s of scene.steps) {
+          alive(t);
+          if (s.wait) await sleep(s.wait);
+          else if (s.set) app().setState(s.set), s.set.screen && app().enter(s.set.screen);
+          else if (s.tap) await tap(s, t);
+          else if (s.type) await type(s, t);
+          else if (s.drag) await drag(s, t);
+          else if (s.scroll !== undefined) await scroll(s, t);
+          alive(t);
+        }
+      } catch (e) { if (t !== token) return; console.warn('[WinkDirector]', name, e.message); await sleep(800); }
+      finger.classList.remove('on');
+      await sleep(900); if (t !== token) return;
+    }
+  }
+  // 원본 앱의 초기 상태 복원용
+  let initial = null;
+  window.WinkDirector = {
+    scenes: Object.keys(SCENES),
+    play(name) { const t = ++token; document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); run(name, t); },
+    live(name) { ++token; document.documentElement.classList.remove('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); reset(SCENES[name] || { start: {} }); },
+    stop() { ++token; const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press'); }
+  };
+  function restore() { const a = app(); if (a && initial) { a.clearAll(); a.setState(JSON.parse(initial)); } }
+  // 장표에 넣을 때는 시작 스플래시 자동 이동을 막는다
+  if (document.documentElement.classList.contains('wd-embed')) {
+    const wait = setInterval(() => { if (app()) { clearInterval(wait); app().clearAll(); if (!initial) initial = JSON.stringify(app().state); window.dispatchEvent(new Event('wink-ready')); } }, 30);
+  }
+})();
+
+// 직접하기 모드에서 폰 안을 누른 뒤에도 장표 키(→ ← M G 등)가 먹도록 바깥 장표로 넘겨준다
+document.addEventListener('keydown', (e) => {
+  if (window.parent === window || (e.target.closest && e.target.closest('input, textarea'))) return;
+  e.preventDefault();
+  window.parent.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, shiftKey: e.shiftKey }));
+});

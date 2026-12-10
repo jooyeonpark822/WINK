@@ -1,7 +1,7 @@
 // WINK 발표 장표 엔진
 // 슬라이드 순서: slides/manifest.json  ->  ["s02-explore.html", ...]
 // 키: → / Space / PageDown 다음, ← / PageUp 이전, ↓/↑ 다음·이전 챕터(플로우), 1~4 탭 이동,
-//     Home 처음, F 전체화면, H 발표자 표시, R 현재 슬라이드 모션 다시
+//     M 모바일 UI 영상/직접하기 전환, G 구간 이동 막대 고정, Home 처음, F 전체화면, H 발표자 표시, R 현재 슬라이드 모션 다시
 (async function () {
   const stage = document.getElementById('stage');
   const hud = document.getElementById('hud');
@@ -131,10 +131,67 @@
   }
 
   // ======================================================================
+  // [모바일 UI] 실제 프로토타입(proto/, 원본 wink-ui)을 폰 프레임에 띄운다.
+  //  <div class="proto" data-scene="장면이름" style="left:..;top:.."></div>
+  //  영상 모드  : 가상 손가락이 장면 대본대로 눌러 보이며 반복 재생 (proto/bridge.js 의 SCENES)
+  //  직접하기 모드: 장면 첫 화면에서 사람이 직접 누른다
+  //  모드는 모든 폰에 공통 · 폰 아래 버튼 또는 M 키로 전환 · 브라우저에 기억
+  // ======================================================================
+  let mode = localStorage.getItem('wink-mode') === 'live' ? 'live' : 'video';
+  const protos = [...stage.querySelectorAll('.proto')];
+  protos.forEach((el) => {
+    el.setAttribute('data-interactive', '');
+    el.innerHTML = `<div class="pdev"><div class="pscr"><div class="psb"><b>9:41</b><i class="pisl"></i><span class="psig"></span></div>
+      <iframe src="proto/index.html?embed" title="WINK 앱 화면" loading="eager"></iframe><i class="phome"></i></div></div>
+      <div class="pctl" role="group" aria-label="보기 방식"><button data-m="video">영상</button><button data-m="live">직접하기</button><button data-m="reset" aria-label="처음부터">↺</button></div>`;
+    const fr = el.querySelector('iframe');
+    el.__ready = new Promise((res) => {
+      const t = setInterval(() => { try { const w = fr.contentWindow; if (w && w.WinkDirector && w.__wink) { clearInterval(t); res(w.WinkDirector); } } catch (e) {} }, 80);
+    });
+    el.querySelector('.pctl').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m === 'reset') runProto(el); else setMode(b.dataset.m);
+    });
+  });
+  async function runProto(el) {
+    const d = await el.__ready;
+    if (!el.closest('.slide').classList.contains('is-active')) return;
+    el.classList.toggle('is-live', mode === 'live');
+    if (mode === 'live') d.live(el.dataset.scene); else d.play(el.dataset.scene);
+  }
+  async function stopProto(el) { const d = await el.__ready; d.stop(); }
+  function syncModeUI() {
+    document.documentElement.dataset.mode = mode;
+    protos.forEach((el) => el.querySelectorAll('.pctl [data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === mode)));
+  }
+  function setMode(m) {
+    mode = m; localStorage.setItem('wink-mode', m); syncModeUI();
+    slides[cur] && slides[cur].querySelectorAll('.proto').forEach(runProto);
+  }
+  syncModeUI();
+
+  // ======================================================================
+  // [구간 이동] 인트로 · 리서치 · WINK 소개 · 서비스 플로우 · 마무리
+  //  화면 위쪽에 마우스를 가져가면 나타나고, G 키로 고정/해제. 누르면 그 구간 첫 장으로.
+  // ======================================================================
+  const SECTIONS = [['인트로', 'i-'], ['리서치', 's1-'], ['WINK 소개', 's2-01'], ['서비스 플로우', 's2-03'], ['마무리', 's3-20']];
+  const secStart = SECTIONS.map(([name, pre]) => ({ name, at: slides.findIndex((s) => (s.dataset.id || '').startsWith(pre)) })).filter((x) => x.at >= 0);
+  const secOf = (i) => { let k = 0; secStart.forEach((x, j) => { if (i >= x.at) k = j; }); return k; };
+  const secnav = document.createElement('nav');
+  secnav.id = 'secnav';
+  secnav.innerHTML = secStart.map((x, j) => `<button data-i="${j}">${x.name}</button>`).join('');
+  secnav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(secStart[+b.dataset.i].at); });
+  stage.appendChild(secnav);
+  const peek = (on) => secnav.classList.toggle('peek', on);
+  stage.addEventListener('mousemove', (e) => { const sr = stageRect(); peek((e.clientY - sr.top) / (sr.height / H) < 110); });
+  stage.addEventListener('mouseleave', () => peek(false));
+  function updateSecnav() { const k = secOf(cur); [...secnav.children].forEach((b, j) => b.classList.toggle('on', j === k)); }
+
+  // ======================================================================
   // [모션] 자동 등장 모션: data-motion이 없는 글·박스에 읽는 순서대로 시차를 줘서 붙인다.
   //  글 → fade-up, 박스·이미지·폰 → rise, 형광펜(.mark) → wipe
   // ======================================================================
-  const SKIP = 'style, script, .rail, .rail-now, .rail-dot, .steps, .glow';
+  const SKIP = 'style, script, .rail, .rail-now, .rail-dot, .steps, .glow, .pctl';
   const isText = (el) => /^(P|H\d|SPAN|SMALL)$/.test(el.tagName) || el.matches('.t-title, .t-center, .lbl, .h48, .b24, .t-msg');
   function pieces(parent) {
     const out = [];
@@ -183,6 +240,7 @@
     cur = i;
     enter(slides[cur]);
     updateFlow(slides[cur]);
+    updateSecnav();
     history.replaceState(null, '', `#${cur + 1}`);
     hud.querySelector('#hud-page').textContent = `${cur + 1} / ${slides.length} · ${slides[cur].dataset.id || ''}`;
   }
@@ -193,11 +251,13 @@
     s.querySelectorAll('video[data-video]').forEach((v) => { v.currentTime = 0; v.play().catch(() => {}); });
     // [esp카메라] 들어오자마자 최신 사진 받기
     s.querySelectorAll('[data-esp]').forEach((el) => el.__esp && el.__esp.load());
+    s.querySelectorAll('.proto').forEach(runProto);
     s.dispatchEvent(new CustomEvent('slide:enter'));
   }
   function leave(s) {
     s.classList.remove('is-active');
     s.querySelectorAll('video[data-video]').forEach((v) => v.pause());
+    s.querySelectorAll('.proto').forEach(stopProto);
     s.dispatchEvent(new CustomEvent('slide:leave'));
   }
   // [모션] 다시 들어올 때마다 처음부터 재생되게 애니메이션을 리셋한다
@@ -218,6 +278,8 @@
     else if (k === 'End') go(slides.length - 1);
     else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
     else if (k === 'h' || k === 'H') hud.hidden = !hud.hidden;
+    else if (k === 'm' || k === 'M') setMode(mode === 'video' ? 'live' : 'video');
+    else if (k === 'g' || k === 'G') secnav.classList.toggle('pin');
     else if (k === 'r' || k === 'R') { const s = slides[cur]; s.classList.remove('is-active'); void s.offsetWidth; enter(s); }
   });
   stage.addEventListener('click', (e) => {
