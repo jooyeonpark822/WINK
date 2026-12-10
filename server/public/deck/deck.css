@@ -102,3 +102,34 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
   display: flex; gap: 12px; padding: 6px 12px; border-radius: 8px;
   background: rgba(0, 0, 0, .6); color: #fff; font: 12px/1.4 system-ui, sans-serif;
 }
+
+/* ===== 섹션 1~3 공통 (Figma 장표보드 1898:19695) ===== */
+.slide { letter-spacing: -.02em; }
+.pk { color: var(--pink); }
+.t-title { position: absolute; left: 100px; width: 1720px; top: 120px; text-align: center; font-size: 48px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.t-center { position: absolute; left: 100px; width: 1720px; text-align: center; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.img-box { position: absolute; overflow: hidden; }
+.img-box > img { position: absolute; max-width: none; object-fit: cover; pointer-events: none; }
+/* 화면 왼쪽 세로선 + 위쪽 단계 탭 (섹션 2·3) */
+.rail { position: absolute; left: 120px; top: 0; width: 4px; height: 1080px; background: linear-gradient(180deg, rgba(237,241,248,0) 0%, #edf1f8 20%, #edf1f8 80%, rgba(237,241,248,0) 100%); }
+.rail-dot { position: absolute; left: 114px; width: 16px; height: 16px; border-radius: 50%; background: #e6ebf2; }
+.rail-now { position: absolute; left: 112px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,84,169,.12), 0 0 16px 4px rgba(255,84,169,.35); }
+.steps { position: absolute; left: 168px; top: 24px; display: flex; gap: 24px; align-items: flex-end; }
+.steps span { padding: 16px 8px; font-size: 20px; font-weight: 600; line-height: 1.4; color: #a5abb3; white-space: pre; }
+.steps span b { font-weight: 500; }
+.steps span.on { color: #30343c; border-bottom: 1.5px solid #818892; }
+/* 왼쪽 글 묶음: 분홍 소제목 + 제목 + 본문 */
+.lead { position: absolute; left: 172px; width: 680px; top: 540px; transform: translateY(-50%); display: flex; flex-direction: column; gap: 40px; }
+.lead .sub { padding-left: 4px; font-size: 28px; font-weight: 600; line-height: 1.4; color: var(--pink); margin-bottom: 16px; }
+.lead h2 { font-size: 48px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.lead p { font-size: 24px; line-height: 35px; color: var(--ink); }
+/* [영상] 자리: 클릭하면 전체화면 재생 (deck.js 참고) */
+.vid { position: absolute; overflow: hidden; cursor: zoom-in; }
+.vid > video, .vid > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vid .vid-play { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; background: rgba(26,28,34,.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.vid .vid-play::after { content: ''; position: absolute; left: 38px; top: 30px; border-style: solid; border-width: 18px 0 18px 30px; border-color: transparent transparent transparent #fff; }
+.vid-empty { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: #fff; color: #a5abb3; font-size: 22px; text-align: center; }
+#vid-full { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .35s ease; }
+#vid-full.on { opacity: 1; }
+#vid-full video { width: 100%; height: 100%; object-fit: contain; transform: scale(.92); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+#vid-full.on video { transform: none; }
