@@ -16,7 +16,10 @@ constexpr uint16_t BRIDGE_PORT = 8080;
 constexpr uint32_t BRIDGE_RETRY_MS = 1000;
 constexpr int CAMERA_FLIP_V = 1;  // 1이면 사진 위아래를 뒤집는다 (카메라가 거꾸로 달려 있어서)
 constexpr int CAMERA_FLIP_H = 1;  // 1이면 사진 좌우를 뒤집는다 (위와 같이 켜면 180도 회전)
-constexpr uint32_t FRAME_INTERVAL_MS = 500;   // 0.5초에 1프레임 (발표 장표에 카메라를 더 자주 띄우려고 2초 -> 1초 -> 0.5초로 줄임. 소리가 밀리면 다시 늘린다)
+constexpr uint32_t FRAME_INTERVAL_MS = 1000;  // 1초에 1프레임. 배터리로 켜면 1분 안에 꺼져서 0.5초 -> 1초로 되돌림 (카메라와 전송이 전기를 덜 쓰게)
+// Wi-Fi 보내는 세기. 기본(최대 19.5dBm)이면 보낼 때마다 순간 전류가 커서 배터리 전압이 떨어진다.
+// 브릿지와 가까우면(신호 -30 근처) 11dBm으로도 충분하다. 멀리서 끊기면 WIFI_POWER_15dBm 등으로 올린다.
+constexpr wifi_power_t WIFI_TX_POWER = WIFI_POWER_11dBm;
 constexpr uint32_t WIFI_RECONNECT_MS = 5000;  // 이 시간 넘게 Wi-Fi가 안 붙으면 접속을 처음부터 다시 시도한다
 constexpr uint32_t CAMERA_RETRY_MS = 5000;
 
@@ -801,7 +804,8 @@ void setup() {
     }
   }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.begin(AP_SSID, AP_PASSWORD);
-  Serial.printf("Wi-Fi connecting to %s...\n", AP_SSID);
+  WiFi.setTxPower(WIFI_TX_POWER);  // begin 뒤에 정해야 적용된다
+  Serial.printf("Wi-Fi connecting to %s... (tx power %.1f dBm)\n", AP_SSID, WiFi.getTxPower() / 4.0f);
 }
 
 // 10초마다: 마이크가 모은 양 vs 실제로 보낸 양. 둘 다 정상이면 안경 쪽은 문제없다.
@@ -846,6 +850,7 @@ void loop() {
       downSinceMs = millis();
       WiFi.disconnect();
       WiFi.begin(AP_SSID, AP_PASSWORD);
+      WiFi.setTxPower(WIFI_TX_POWER);
     }
     if (millis() - lastBlinkMs >= BLINK_HALF_PERIOD_MS) {
       lastBlinkMs = millis();
