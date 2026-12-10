@@ -258,6 +258,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 .segl .done{color:#1B1D23}
 .mos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#fff;border-radius:16px;padding:6px}
 .mos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+.mos1{gap:4px;padding:4px;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.05)} .mos1 img{border-radius:14px}
 .rtabs{display:flex;gap:20px;border-bottom:1px solid #E6E8EB;padding:0 24px;flex:none}
 .rtabs button{border:0;background:none;height:44px;color:#8E949C;position:relative;padding:0;font-size:16px;font-weight:500}
 .rtabs button.on{color:#1B1D23}
@@ -337,7 +338,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 .sglow i{position:absolute;border-radius:50%;filter:blur(30px);will-change:transform;pointer-events:none}
 .sglow .s1{left:5.4%;top:20px;width:43.2%;height:120px;background:#FFDEE4;animation:orbB 8s ease-in-out infinite}
 .sglow .s2{left:48.6%;top:0;width:51.4%;height:130px;background:#FFE2FA;animation:orbC 9s ease-in-out infinite}
-.sglow .s3{left:29.7%;top:80px;width:48.6%;height:120px;background:#F1FFCC;animation:orbA 7s ease-in-out infinite}
+.sglow .s3{display:none}
 .season{border-radius:32px;box-shadow:0 16px 40px rgba(255,84,169,.08)}
 /* 연프 리포트 수치 카드 (원본: 높이 100, 상하 25) */
 .rstats{padding:25px 0;margin-top:calc(40px * var(--vs))}
@@ -1113,11 +1114,8 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <span class="segs"><div class="done"></div><div class="done"></div><div class="done"></div><div class="cur"></div><div></div><div></div><div></div></span>
 <span class="segl"><span class="done">1일차</span><span class="done">2일차</span><span class="done">3일차</span><span class="done">4일차</span><span>5일차</span><span>6일차</span><span>7일차</span></span>
 </button></div>
-<p class="t-17" style="margin: 30px 0 12px; font-weight: 500">지난 시즌 <span style="color: #8E949C">2</span></p>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-<div><div class="mos"><img src="img/p3.webp" alt=""><img src="img/p5.webp" alt=""><img src="img/p4.webp" alt=""><img src="img/p10.webp" alt=""><img src="img/p15.webp" alt=""><img src="img/p9.webp" alt=""></div><p class="t-15m" style="margin-top: 10px">10월 21일 – 10월 27일</p><p class="t-13" style="margin-top: 2px; color: #8E949C">종료 · 매칭 1</p></div>
-<div><div class="mos"><img src="img/p11.webp" alt=""><img src="img/p4.webp" alt=""><img src="img/p3.webp" alt=""><img src="img/p16.webp" alt=""><img src="img/p17.webp" alt=""><img src="img/p6.webp" alt=""></div><p class="t-15m" style="margin-top: 10px">9월 9일 – 9월 15일</p><p class="t-13" style="margin-top: 2px; color: #8E949C">종료</p></div>
-</div>
+<p class="t-17" style="margin: 30px 0 12px; font-weight: 500">지난 시즌 <span style="color: #8E949C">1</span></p>
+<div><div class="mos mos1"><img src="img/ls_0.jpg" alt=""><img src="img/ls_1.jpg" alt=""><img src="img/ls_2.jpg" alt=""><img src="img/ls_3.jpg" alt=""><img src="img/ls_4.jpg" alt=""><img src="img/ls_5.jpg" alt=""></div><p class="t-15m" style="margin-top: 12px">10월 21일 – 10월 27일</p><p class="t-13" style="margin-top: 2px; color: #8E949C">종료 · 매칭 1</p></div>
 </div>
 </section>
 </sc-if>
