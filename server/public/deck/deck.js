@@ -218,12 +218,32 @@
       return ra !== rb ? ra - rb : a.b.x - b.b.x;
     });
     bg.forEach((p) => { p.el.dataset.motion = 'fade'; p.el.style.animationDelay = '0s'; p.el.dataset.auto = ''; });
-    rest.forEach((p, i) => {
+    const delay = new Map();
+    // 단계가 이어지는 장(data-steps="단계가 시작되는 y")은 제목 다음에 단계 하나씩(그 단계의 글·그림·화살표를 같이) 왼쪽부터 차례로
+    const stepsY = s.dataset.steps ? +s.dataset.steps : null;
+    if (stepsY != null) {
+      const isHead = (p) => p.b.y < stepsY || p.b.w > 1000;  // 화면을 가로지르는 선은 제목과 같이
+      const head = rest.filter(isHead), body = rest.filter((p) => !isHead(p));
+      head.forEach((p, i) => delay.set(p, 0.12 + i * 0.1));
+      const cols = [];
+      body.sort((a, b) => a.b.x - b.b.x).forEach((p) => {
+        const c = cols[cols.length - 1];
+        if (c && p.b.x < c.right - 20) { c.items.push(p); c.right = Math.max(c.right, p.b.x + p.b.w); }
+        else cols.push({ items: [p], right: p.b.x + p.b.w });
+      });
+      let t = 0.12 + head.length * 0.1 + 0.2;
+      cols.forEach((c) => {
+        c.items.sort((a, b) => a.b.y - b.b.y).forEach((p, j) => delay.set(p, t + j * 0.08));
+        t += c.items[0].b.w < 200 && c.items.length === 1 ? 0.2 : 0.45;  // 화살표·선은 짧게, 단계는 길게
+      });
+    } else rest.forEach((p, i) => delay.set(p, Math.min(0.12 + i * 0.1, 1.3)));
+    const last = Math.max(0, ...delay.values());
+    rest.forEach((p) => {
       p.el.dataset.motion = isText(p.el) ? 'fade-up' : 'rise';
       p.el.dataset.auto = '';
-      p.el.style.animationDelay = Math.min(0.12 + i * 0.1, 1.3).toFixed(2) + 's';
+      p.el.style.animationDelay = delay.get(p).toFixed(2) + 's';
     });
-    marks.forEach((p) => { p.el.dataset.motion = 'wipe'; p.el.style.animationDelay = (0.12 + rest.length * 0.1 + 0.15).toFixed(2) + 's'; });
+    marks.forEach((p) => { p.el.dataset.motion = 'wipe'; p.el.style.animationDelay = (last + 0.25).toFixed(2) + 's'; });
   });
 
   // ---- 이동 ----
