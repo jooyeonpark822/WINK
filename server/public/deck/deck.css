@@ -287,11 +287,24 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .slide.is-active [data-motion="bubble"] { animation: mBubble .7s cubic-bezier(.2, .8, .25, 1) both; }
 @keyframes mBubble { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: none; } }
 
-/* [모션] 빛이 쏘아나가듯: 한 점에서 번쩍이며 바깥으로 퍼진 뒤 자리 잡음 (transform-origin = 빛의 중심) */
-.slide.is-active [data-motion="burst"] { animation: mBurst 1.4s cubic-bezier(.12, .8, .2, 1) both; }
-@keyframes mBurst {
-  0%   { opacity: 0; scale: .08; filter: brightness(1.8) saturate(1.4) blur(30px); }
-  25%  { opacity: 1; filter: brightness(1.6) saturate(1.3) blur(10px); }
-  60%  { scale: 1.06; filter: brightness(1.15) blur(0); }
-  100% { opacity: 1; scale: 1; filter: none; }
+/* [모션] 빛 쏘기(손전등): 시작점(transform-origin)에서 오른쪽으로 한 번에 슈욱 뻗어 나감.
+   그림은 PNG로 써야 매끄럽다(흐림 효과가 든 SVG는 움직일 때 끊김) */
+.slide.is-active [data-motion="beam"] {
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
+  -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  will-change: opacity, scale, mask-position;
+  animation: mBeam 1.1s cubic-bezier(.16, .84, .3, 1) both;
 }
+@keyframes mBeam {
+  from { opacity: 0; scale: .35 .7; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  12%  { opacity: 1; }
+  to   { opacity: 1; scale: 1 1; -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+.static [data-motion="beam"] { -webkit-mask-image: none; mask-image: none; }
+
+/* [모션] 휙: 왼쪽에서 빠르게 미끄러져 들어옴 */
+.slide.is-active [data-motion="whoosh"] { animation: mWhoosh .55s cubic-bezier(.2, .9, .25, 1) both; }
+@keyframes mWhoosh { from { opacity: 0; translate: -70px 0; filter: blur(4px); } to { opacity: 1; translate: none; filter: none; } }
+/* [모션] 퐁: 작게 시작해 살짝 튀며 커짐 */
+.slide.is-active [data-motion="pop"] { animation: mPop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes mPop { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
