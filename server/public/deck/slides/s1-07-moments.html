@@ -3,16 +3,20 @@
   <img class="abs" src="assets/s1-07/a8e26dec2f357e9c.svg" style="left:-133px; top:-120px; width:1328px; height:1328px;" alt="">
   <img class="abs" src="assets/s1-07/9df6fdf0d07848a1.svg" style="left:725px; top:-105px; width:1328px; height:1328px;" alt="">
   <img class="abs" src="assets/s1-07/d03f6385589d0df1.svg" style="left:-148px; top:-120px; width:2172px; height:1328px;" alt="">
-  <!-- [모션] 카드 두 장이 아래에서 한 바퀴 빙글 돌며 올라온다(왼쪽 먼저) -->
+  <!-- [모션] 카드 두 장이 아래에서 반 바퀴 돌며 올라온다(왼쪽 먼저). 도는 동안 보이는 뒷면은 흰색 -->
   <style>
     [data-id^="s1-07"] [data-motion="in"] { opacity: 1; }
     [data-id^="s1-07"] .mcards { perspective: 1600px; }
-    .slide.is-active[data-id^="s1-07"] [data-motion="spin-up"] { animation: s107Spin 1.15s cubic-bezier(.2, .75, .25, 1) both; }
+    .slide.is-active[data-id^="s1-07"] [data-motion="spin-up"] { animation: s107Spin 1s both; }
+    /* 앞 절반(뒷면이 보이는 동안)은 글·그림을 숨겨 흰 카드만 보이고, 정확히 옆으로 선 순간(50%)부터 앞면 내용이 보인다 */
+    .slide.is-active[data-id^="s1-07"] [data-motion="spin-up"] > * { animation: s107Face 1s both; animation-delay: inherit; }
     @keyframes s107Spin {
-      0%   { opacity: 0; transform: translateY(260px) rotateY(-360deg) scale(.85); }
-      25%  { opacity: 1; }
+      0%   { opacity: 0; transform: translateY(260px) rotateY(-180deg) scale(.85); animation-timing-function: cubic-bezier(.3, .4, .7, 1); }
+      18%  { opacity: 1; }
+      50%  { transform: translateY(70px) rotateY(-90deg) scale(.95); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
       100% { opacity: 1; transform: none; }
     }
+    @keyframes s107Face { 0%, 49.9% { visibility: hidden; } 50%, 100% { visibility: visible; } }
   </style>
   <div class="mcards" data-motion="in" style="left:296px; top:220px;">
     <div class="mcard" data-motion="spin-up" style="animation-delay:.35s;"><p data-motion="in">사람들이 처음 만나서<br>대화하고 알아가는 순간</p><img class="ic-people" data-motion="in" src="assets/s1-07/d394c2f1f00d79d8.svg" alt=""></div>

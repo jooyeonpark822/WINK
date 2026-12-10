@@ -5,6 +5,13 @@
   font-weight: 45 920;
   font-display: block;
 }
+/* 나눔스퀘어 네오(영문 글자만 담은 가벼운 버전). Figma에서 이 글꼴을 쓴 영문 제목에만 쓴다. 굵기 주의: Figma ExtraBold = 700, Bold = 500 */
+@font-face {
+  font-family: 'NanumSquare Neo';
+  src: url('fonts/NanumSquareNeo-Latin.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-display: block;
+}
 :root {
   --ink: #1a1c22;
   --gray: #656c76;
