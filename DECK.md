@@ -64,6 +64,8 @@ node server/deck-bundle.js http://192.168.145.140:3000 WINK-장표.html
 |---|---|
 | → / Space / PageDown / 화면 클릭 | 다음 |
 | ← / PageUp | 이전 |
+| ↓ / ↑ | 다음 / 이전 챕터 (플로우 구간, 왼쪽 점 하나 = 챕터 하나) |
+| 1~4 | 플로우 탭 이동 (00 프로필 만들기 ~ 03 직접 만나기) |
 | Home / End | 처음 / 끝 |
 | F | 전체화면 |
 | H | 발표자 표시(페이지 번호, 서버 연결 상태) 보이기/숨기기 |
@@ -141,7 +143,10 @@ Figma에서 요소에 어노테이션을 달 때 태그를 맨 앞에 쓴다. �
 | `[esp카메라]` | 그 자리(크기·모서리 그대로)에 안경 실시간 시야. 새 사진을 미리 받아 둔 뒤 번쩍임 없이 바로 교체, 왼쪽 위 `LIVE · 윙맨 시야` 표시. 8초 넘게 새 사진이 없으면 표시가 회색으로 바뀌고, 대비 영상을 지정했다면 그 영상으로 바뀐다 | `<div class="esp-cam" data-esp data-fallback="media/대비영상.mp4" style="left:..;top:..;width:..;height:..;"></div>` |
 | `[모션]` | 슬라이드에 들어올 때마다 재생. 기본 프리셋: `fade`, `fade-up`, `scale-in`. 순서는 `animation-delay`로. 프리셋으로 안 되는 모션은 해당 슬라이드 파일 안에 `<style>`/`<script>`로 따로 만든다 (`slide:enter` 이벤트 사용) | `<h1 data-motion="fade-up" style="animation-delay:.2s">` |
 | `[영상]` | 슬라이드에 들어오면 처음부터 자동 재생, 나가면 멈춤. 파일은 `media/`에 | `<video data-video src="media/파일.mp4" muted playsinline></video>` |
-| (태그 없음) | 정적 요소. 슬라이드 전환은 공통으로 0.5초 크로스페이드 | — |
+| `[영상]` 클릭형 ([일괄] 규칙) | 클릭하면 그 자리에서 화면 가득(라운딩 없이) 커지며 재생. 스페이스·클릭 멈춤/재생, ESC로 닫으면 제자리로 줄어든다. 포스터는 모서리 없는 원본 프레임을 쓴다 | `<div class="vid" data-src="media/파일.mp4" style="left:..;top:..;width:..;height:..;border-radius:30px;"><img src="포스터.jpg"><i class="vid-play"></i></div>` |
+| (태그 없음) | **자동 등장 모션**: `data-motion`이 없는 글은 `fade-up`, 박스·이미지·폰은 `rise`, 형광펜(`.mark`)은 `wipe`로 읽는 순서대로 0.1초씩 시차를 두고 등장한다 (`deck.js`가 자동으로 붙임). 뒤로 가면 위에서 내려온다 | — |
+
+**플로우 구간 (상단 탭 + 왼쪽 점 캐러셀)**: 슬라이드에 `.steps`(현재 탭에 `class="on"`)만 넣으면 `deck.js`가 탭 바와 왼쪽 점을 하나로 띄워 둔다. 점 개수·위치는 자동 계산 — 같은 탭에서 소제목(`.lbl`)이 같은 연속 슬라이드가 점 하나, 현재 점은 소제목 줄 가운데에 맞춰진다. 소제목이 달라도 같은 점으로 묶고 싶으면 `<section data-chapter="메기 등장">`. 탭·점은 클릭하면 해당 위치로 이동한다.
 
 **상태·자막** (어노테이션에 "자막"이나 "상태"가 적혀 있으면):
 ```html

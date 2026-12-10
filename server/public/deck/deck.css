@@ -175,3 +175,77 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .vid.vid-empty .vid-play { background: rgba(26,28,34,.18); }
 .t-msg { position: absolute; font-size: 44px; font-weight: 600; line-height: 1.35; text-align: center; color: var(--ink); }
 .t-msg { left: 0 !important; width: 1920px !important; white-space: nowrap; }
+
+/* =====================================================================
+   웹 인터랙션 (자동 모션 · 플로우 탭/캐러셀 · 영상 전체화면)
+   ===================================================================== */
+/* 모션: transform 대신 translate/scale 속성을 써서 요소 원래 transform(가운데 정렬 등)과 겹치지 않게 */
+@keyframes mFadeUp { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: none; } }
+@keyframes mFadeDown { from { opacity: 0; translate: 0 -28px; } to { opacity: 1; translate: none; } }
+@keyframes mScale { from { opacity: 0; scale: .96; } to { opacity: 1; scale: none; } }
+@keyframes mRise { from { opacity: 0; translate: 0 40px; scale: .97; } to { opacity: 1; translate: none; scale: none; } }
+@keyframes mWipe { from { opacity: 1; scale: 0 1; } to { opacity: 1; scale: 1 1; } }
+.slide.is-active [data-motion="rise"] { animation: mRise .9s cubic-bezier(.2, .7, .2, 1) both; }
+.slide.is-active [data-motion="wipe"] { transform-origin: 0 50%; animation: mWipe .55s cubic-bezier(.6, 0, .2, 1) both; }
+/* 뒤로 갈 때는 위에서 내려오며 등장 (캐러셀 방향감) */
+.back .slide.is-active [data-motion="fade-up"] { animation-name: mFadeDown; }
+/* 같은 탭 안 이동은 슬라이드 전체 전환을 짧게 */
+.same-tab .slide { transition-duration: .3s; }
+/* 막대그래프 채우기 */
+@keyframes mBar { from { width: 0; } }
+.slide.is-active[data-id="s1-12 연애 예능 2030"] .row i::after { animation: mBar 1.1s cubic-bezier(.2, .7, .2, 1) both; }
+.slide.is-active[data-id="s1-12 연애 예능 2030"] .row:nth-child(2) i::after { animation-delay: .1s; }
+.slide.is-active[data-id="s1-12 연애 예능 2030"] .row:nth-child(3) i::after { animation-delay: .2s; }
+.slide.is-active[data-id="s1-12 연애 예능 2030"] .row:nth-child(4) i::after { animation-delay: .3s; }
+
+/* 호버 반응 */
+.phone, .phones { transition: translate .4s cubic-bezier(.2, .7, .2, 1); }
+.phone:hover, .phones:hover { translate: 0 -8px; }
+.vid > img { transition: scale .6s cubic-bezier(.2, .7, .2, 1); }
+.vid:hover > img { scale: 1.03; }
+.vid .vid-play { transition: scale .3s cubic-bezier(.2, .7, .2, 1), background .3s; }
+.vid:hover .vid-play { scale: 1.12; background: rgba(255, 84, 169, .75); }
+.vid.vid-hidden { visibility: hidden; }
+.quote, .card2, .mcard { transition: translate .4s cubic-bezier(.2, .7, .2, 1), box-shadow .4s; }
+.quote:hover, .card2:hover, .mcard:hover { translate: 0 -6px; box-shadow: 0 18px 40px rgba(26, 28, 34, .06); }
+
+/* ---- 플로우 공통 틀 (한 번만 띄워 두고 슬라이드가 바뀌어도 유지) ---- */
+#flow { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+#flow.on { opacity: 1; }
+#flow.on .steps, #flow.on .fdot { pointer-events: auto; }
+#flow .steps { position: absolute; left: 168px; top: 24px; display: flex; gap: 24px; align-items: flex-end; }
+#flow .steps button { position: relative; padding: 16px 8px; border: 0; background: none; font: 600 20px/1.4 'Pretendard', sans-serif; letter-spacing: -.02em; color: #a5abb3; white-space: pre; cursor: pointer; transition: color .3s; }
+#flow .steps button b { font-weight: 500; }
+#flow .steps button:hover { color: #6b7280; }
+#flow .steps button.on { color: #30343c; }
+#flow .steps-bar { position: absolute; bottom: 0; height: 1.5px; background: #818892; transition: left .45s cubic-bezier(.2, .7, .2, 1), width .45s cubic-bezier(.2, .7, .2, 1); }
+.fdots.in .fdot { animation: mFade .5s ease both; }
+.fdot { position: absolute; left: 105px; width: 34px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; transition: top .6s cubic-bezier(.2, .7, .2, 1); }
+.fdot i { position: absolute; left: 9px; top: 9px; width: 16px; height: 16px; border-radius: 50%; background: #e4eaf2; transition: all .45s cubic-bezier(.2, .7, .2, 1); }
+.fdot.on i { left: 7px; top: 7px; width: 20px; height: 20px; background: #fff; box-shadow: 0 0 24px rgba(255, 56, 155, .3); }
+.fdot:hover i { background: #ffb3d6; }
+.fdot.on:hover i { background: #fff; }
+.fdot::after { content: attr(data-tip); position: absolute; left: 44px; top: 50%; translate: -6px -50%; padding: 6px 12px; border-radius: 999px; background: #1a1c22; color: #fff; font: 500 16px/1.4 'Pretendard', sans-serif; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s; }
+.fdot:hover::after { opacity: 1; translate: 0 -50%; }
+.fdot.on::after { content: none; }
+
+/* ---- 영상 전체화면: 박스 자리에서 화면 가득(라운딩 0)으로 커진다 ---- */
+#vid-full { position: fixed; inset: auto; z-index: 20; display: block; opacity: 1; overflow: hidden; background: #000; cursor: pointer;
+  transition: left .55s cubic-bezier(.3, .7, .1, 1), top .55s cubic-bezier(.3, .7, .1, 1), width .55s cubic-bezier(.3, .7, .1, 1), height .55s cubic-bezier(.3, .7, .1, 1), border-radius .55s cubic-bezier(.3, .7, .1, 1); }
+#vid-full video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: none; transition: none; }
+#vid-full .vf-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .15); z-index: 1; opacity: 0; transition: opacity .3s .3s; }
+#vid-full .vf-bar i { display: block; height: 100%; width: 0; background: var(--pink); }
+#vid-full .vf-hint { position: absolute; right: 24px; top: 20px; z-index: 1; padding: 6px 12px; border-radius: 999px; background: rgba(0, 0, 0, .45); color: rgba(255, 255, 255, .85); font: 500 14px/1.4 'Pretendard', sans-serif; opacity: 0; transition: opacity .3s .4s; }
+#vid-full.on .vf-bar, #vid-full.on .vf-hint { opacity: 1; }
+#vid-full.on .vf-hint { animation: vfHide 1s ease 3s forwards; }
+@keyframes vfHide { to { opacity: 0; } }
+#vid-full .vf-icon { position: absolute; left: 50%; top: 50%; z-index: 1; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; }
+#vid-full .vf-icon.play, #vid-full .vf-icon.pause { animation: vfFlash .7s ease forwards; }
+#vid-full .vf-icon.play::after { content: ''; position: absolute; left: 38px; top: 30px; border-style: solid; border-width: 18px 0 18px 30px; border-color: transparent transparent transparent #fff; }
+#vid-full .vf-icon.pause::before, #vid-full .vf-icon.pause::after { content: ''; position: absolute; top: 30px; width: 10px; height: 36px; background: #fff; border-radius: 2px; }
+#vid-full .vf-icon.pause::before { left: 33px; } #vid-full .vf-icon.pause::after { left: 53px; }
+@keyframes vfFlash { 0% { opacity: 1; scale: .8; } 60% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.15; } }
+
+.static #flow { transition: none; }
+.static .fdot, .static .fdot i, .static #flow .steps-bar, .static #flow .steps button { transition: none; }
+.static .fdots.in .fdot { animation: none; }
