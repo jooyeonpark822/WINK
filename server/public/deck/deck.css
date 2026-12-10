@@ -144,7 +144,7 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 .mcard p { position: absolute; left: 320px; top: 120px; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; font-size: 40px; font-weight: 600; line-height: 1.4; color: #30343c; }
 .mcard .ic-people { position: absolute; left: 176px; top: 257px; width: 288px; height: 288px; }
 .mcard .ic-spark { position: absolute; left: 170px; top: 247px; width: 300px; height: 300px; }
-.grad-pk { background: linear-gradient(59.55deg, #ff54a9 52.376%, #ffa5d2 59.843%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grad-pk { background: linear-gradient(80deg, #ff54a9 50%, #ffa5d2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* 섹션 1: 흰 카드 두 장, 인용 말풍선 */
 .card2 { position: absolute; top: 330px; width: 820px; height: 670px; padding: 48px 64px; background: #fff; border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; gap: 40px; align-items: center; justify-content: center; }
 .card2 > h3 { font-size: 36px; font-weight: 600; line-height: 1.4; text-align: center; white-space: nowrap; }
@@ -322,8 +322,8 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
   animation: mBeamIn 1.6s both;
 }
 @keyframes mBeamIn {
-  0%   { opacity: 0;  scale: .15 .85; -webkit-mask-position: 100% 0; mask-position: 100% 0; animation-timing-function: cubic-bezier(.75, 0, .95, .35); }
-  30%  { opacity: .8; scale: .32 .92; -webkit-mask-position: 85% 0;  mask-position: 85% 0;  animation-timing-function: cubic-bezier(.16, .84, .3, 1); }
+  0%   { opacity: 0;  scale: 1 .85; -webkit-mask-position: 100% 0; mask-position: 100% 0; animation-timing-function: cubic-bezier(.75, 0, .95, .35); }
+  30%  { opacity: .8; scale: 1 .92; -webkit-mask-position: 85% 0;  mask-position: 85% 0;  animation-timing-function: cubic-bezier(.16, .84, .3, 1); }
   100% { opacity: 1;  scale: 1 1;     -webkit-mask-position: 0 0;    mask-position: 0 0; }
 }
 .static [data-motion="beam-in"] { -webkit-mask-image: none; mask-image: none; }
