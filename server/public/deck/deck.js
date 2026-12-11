@@ -299,6 +299,8 @@
   function go(i) {
     i = Math.max(0, Math.min(slides.length - 1, i));
     // [건너뛰기] data-skip 장은 번호(=Figma 프레임 번호)는 그대로 두고, 넘길 때 건너뛴다
+    // [터치 후 공개] data-hold 장은 처음 '다음'을 누르면 넘어가지 않고 숨겨둔 글(.tap-reveal)을 띄운다
+    if (i === cur + 1 && slides[cur] && slides[cur].hasAttribute('data-hold') && !slides[cur].classList.contains('revealed')) { slides[cur].classList.add('revealed'); return; }
     const dir = i < cur ? -1 : 1;
     while (slides[i] && slides[i].hasAttribute('data-skip')) { const j = i + dir; if (j < 0 || j >= slides.length) break; i = j; }
     if (i === cur) return;
@@ -329,7 +331,7 @@
     s.dispatchEvent(new CustomEvent('slide:enter'));
   }
   function leave(s) {
-    s.classList.remove('is-active');
+    s.classList.remove('is-active', 'revealed');
     s.querySelectorAll('video[data-video]').forEach((v) => v.pause());
     s.querySelectorAll('.proto').forEach(stopProto);
     s.dispatchEvent(new CustomEvent('slide:leave'));

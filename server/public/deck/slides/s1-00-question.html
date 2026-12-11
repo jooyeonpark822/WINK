@@ -1,12 +1,14 @@
 <!-- Figma: 03 (node 2056:21204) · 섹션 1 · 리서치 첫 질문 -->
 <!-- [그림] 뒤 색 번짐 5개와 남녀 실루엣 2개는 Figma가 직접 그린 그림(블러 포함)을 Figma 위치 그대로 둠 -->
-<!-- [모션] 실루엣은 처음부터 있고, 뒤 색 번짐이 하나씩 피어나듯 생겨난다 → 잠깐 뒤 첫 줄 → 둘째 줄 -->
+<!-- [모션] 실루엣은 처음부터 있고, 뒤 색 번짐이 하나씩 피어나듯 생겨난다. 글은 한 번 누르면(클릭·→·스페이스) 첫 줄 → 둘째 줄 (data-hold) -->
 <style>
   [data-id^="s1-00"] [data-motion="still"] { opacity: 1; }
   .slide.is-active[data-id^="s1-00"] [data-motion="bloom"] { animation: s100Bloom 1.6s cubic-bezier(.25,.6,.3,1) both; }
+  .slide[data-hold]:not(.revealed) .tap-reveal > * { animation: none !important; opacity: 0; }
+  .static .slide[data-hold] .tap-reveal > * { opacity: 1; }
   @keyframes s100Bloom { from { opacity: 0; scale: .55; } to { opacity: 1; scale: 1; } }
 </style>
-<section class="slide" data-id="s1-00 질문" data-figma="2056:21204">
+<section class="slide" data-hold data-id="s1-00 질문" data-figma="2056:21204">
   <img class="abs" data-motion="bloom" src="assets/s1-00/e161.png" style="animation-delay:.05s; left:0.0px; top:0.0px; width:1277.0px; height:1080.7px;" alt="">
   <img class="abs" data-motion="bloom" src="assets/s1-00/e162.png" style="animation-delay:.45s; left:794.6px; top:0.0px; width:1125.7px; height:1080.7px;" alt="">
   <img class="abs" data-motion="bloom" src="assets/s1-00/e163.png" style="animation-delay:.25s; left:0.0px; top:152.5px; width:1308.0px; height:928.4px;" alt="">
@@ -14,8 +16,8 @@
   <img class="abs" data-motion="bloom" src="assets/s1-00/e165.png" style="animation-delay:.6s; left:630.4px; top:271.3px; width:1031.6px; height:809.2px;" alt="">
   <img class="abs" data-motion="still" src="assets/s1-00/man.png" style="left:221.2px; top:70.6px; width:783.2px; height:1009.5px;" alt="">
   <img class="abs" data-motion="still" src="assets/s1-00/woman.png" style="left:909.6px; top:229.1px; width:797.2px; height:851.3px;" alt="">
-  <div class="t-center" style="top:476px; font-size:44px; line-height:1.45; color:#1a1c22;">
-    <p data-motion="fade-up" style="animation-delay:1s;">사람과 사람은 어떻게 만날까요?</p>
-    <p data-motion="fade-up" style="animation-delay:2.2s;">어떻게 감정을 나누고, 또 어떻게 관계를 맺어갈까요?</p>
+  <div class="t-center tap-reveal" style="top:476px; font-size:44px; line-height:1.45; color:#1a1c22;">
+    <p data-motion="fade-up" style="animation-delay:.1s;">사람과 사람은 어떻게 만날까요?</p>
+    <p data-motion="fade-up" style="animation-delay:1.3s;">어떻게 감정을 나누고, 또 어떻게 관계를 맺어갈까요?</p>
   </div>
 </section>
