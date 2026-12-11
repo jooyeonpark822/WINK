@@ -1,0 +1,14 @@
+<svg width="1071.97" height="452.4" viewBox="0 0 1071.97 452.4" fill="none" overflow="visible" xmlns="http://www.w3.org/2000/svg">
+<!-- 닫힌 봉투 덮개: 긴 열린 덮개(flap-open.svg)를 위아래로 뒤집은 모양. 윗변(y=0)이 봉투 윗변(봉투 기준 280.18)과 같고,
+     위 모서리는 봉투 뒷면처럼 반지름 10으로 둥글다. -->
+<defs>
+<linearGradient id="g" x1="535.987" y1="0" x2="535.987" y2="452.4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFC9E3"/>
+<stop offset="1" stop-color="#FFE3F0"/>
+</linearGradient>
+<filter id="s" x="-5%" y="-10%" width="110%" height="130%" color-interpolation-filters="sRGB">
+<feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#EC318E" flood-opacity=".12"/>
+</filter>
+</defs>
+<path d="M0 9.89Q0 0 10 0H1061.97Q1071.97 0 1071.97 9.89L550.605 445.07C540.859 452.39 531.114 452.39 521.369 445.07L0 9.89Z" fill="url(#g)" filter="url(#s)"/>
+</svg>

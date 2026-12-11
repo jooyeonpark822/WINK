@@ -98,3 +98,15 @@ window.WinkEspPanel = function mountEspPanel(el) {
   el.__esp = api;
   return api;
 };
+
+// ---- [사진 ↔ 카메라] 버튼: <div class="cam-swap"> 안의 사진과 안경 카메라 화면(.esp-cam)을 바꾼다 (41, 43, 44장) ----
+// 버튼은 <button>이라 눌러도 다음 장으로 넘어가지 않는다 (deck.js의 클릭 처리).
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.cam-swap-btn');
+  if (!btn) return;
+  const box = btn.closest('.cam-swap');
+  const live = box.classList.toggle('is-live');
+  btn.querySelector('span').textContent = live ? 'LIVE · 윙맨 시야' : 'LIVE · 윙맨 시야로 전환';
+  if (live) { const p = box.querySelector('[data-esp]'); if (p && p.__esp) p.__esp.load(); }   // 바로 최신 사진을 받아 온다
+  btn.blur();   // 스페이스바로 장을 넘길 때 버튼이 다시 눌리지 않게
+});

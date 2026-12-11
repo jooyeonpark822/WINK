@@ -277,12 +277,71 @@ bridge = startBridgeSerial({
   onSpeaking: (on) => {
     if (!bridge) return;
     if (Date.now() < sfxQuietUntil) return;   // 효과음이 나오는 동안은 말하는 모터 동작을 시작하거나 멈추지 않는다
-    console.log(on ? '대답 소리가 안경 스피커로 나가기 시작 -> 모터 시작 (TALK, WING SWING)' : '대답 소리 재생이 끝남 -> 모터 정지 (STOP, WING STOP)');
+    console.log(on ? '대답 소리가 스피커로 나가기 시작 -> 모터 시작 (TALK, WING SWING)' : '대답 소리 재생이 끝남 -> 모터 정지 (STOP, WING STOP)');
     stopMotion();  // 시험 버튼으로 움직이던 동작은 멈춘다
     if (on) { bridge.sendCommand('TALK'); bridge.sendCommand('WING SWING'); }  // 팬·틸트 흔들기 + 날개 오가기
     else { bridge.sendCommand('STOP'); bridge.sendCommand('WING STOP'); pose = { pan: PAN_HOME, tilt: TILT_HOME }; }      // 팬·틸트 영점 + 날개는 그 자리에 멈춤
   },
 });
+
+// ---- 시연 시나리오 (웹 화면 /demo) ----
+// WINK 대사는 Gemini에게 "그대로 말해 줘"로 지금 윙맨 목소리를 만들고, 한 번 만든 소리는 기억해 둔다(발표 때 바로 나오게).
+// 윙맨 성격을 바꾸면 그 성격 목소리로 새로 만든다. 서버를 다시 켜면 다시 만든다.
+const { SCENARIOS: DEMO_SCENARIOS, REACTIONS: DEMO_REACTIONS } = require('./demoScenarios');
+// 시연 02 반응의 실제 동작. 브릿지가 없어도 효과음과 목소리는 노트북에서 나온다(모터와 눈 보드 명령은 브릿지가 있을 때만 간다).
+const DEMO_REACTIONS_RUN = {
+  heart: () => SCENARIOS.hearts.run(),   // 하트 눈 + 효과음 + 빠른 날갯짓 3초 (시나리오별 버튼 "하트 날리기"와 같음)
+  shy: () => {                           // 부끄러운 눈 + 효과음 + 빠른 날갯짓 2.5초
+    playSfx('shy');
+    bridge.sendCommand('EYE SHY');
+    bridge.sendCommand(`WING SPEED ${WING_FAST}`); bridge.sendCommand('WING SWING');
+    setTimeout(() => bridge && bridge.sendCommand('WING STOP'), 2500);
+  },
+  wink: () => SCENARIOS.wink.run(),      // 윙크 눈 + 효과음 + 고개 살짝 갸웃 (시나리오별 버튼 "윙크"와 같음)
+};
+const TEMPO_RATIO = Number(process.env.SPEECH_TEMPO || 1.2);
+const demoVoiceCache = new Map();  // 키: 시나리오:줄:성격 -> Promise<{ pcm, said }>
+function demoVoice(sc, i) {
+  const p = winkPersonas.getCurrent();
+  const key = `${sc.id}:${i}:${p.id}`;
+  if (!demoVoiceCache.has(key)) {
+    const job = (async () => {
+      // Gemini가 짧은 대사를 제 말로 바꿔 말할 때가 있다(예: "오케이~ 확인했어!" -> "응! 알겠어~").
+      // 받아쓴 글을 대본과 비교해서(띄어쓰기·문장부호는 무시) 다르면 최대 3번까지 다시 만든다.
+      const norm = (t) => String(t).replace(/[\s~!?.,'"“”‘’…·]/g, '');
+      const want = sc.lines[i].text;
+      let best = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        const chunks = []; let said = '';
+        try {
+          await askGemini(GEMINI_API_KEY, { text: `다음 문장을 한 글자도 바꾸지 말고 그대로 한 번만 말해줘: ${want}`, persona: p },
+            { onOutputAudio: (pcm) => chunks.push(pcm), onOutputText: (t) => { said += t; } });
+        } catch (e) { if (attempt === 3 && !best) throw e; continue; }
+        const pcm = Buffer.concat(chunks);
+        if (!pcm.length) continue;
+        const same = norm(said) === norm(want);
+        console.log(`시연 대사 목소리 준비 (${sc.id} ${i + 1}번째 줄, ${(pcm.length / 48000).toFixed(1)}초${same ? '' : `, 대본과 달라서 다시 만듦 ${attempt}/3`}): ${said.trim()}`);
+        best = { pcm, said: said.trim() };
+        if (same) return best;
+      }
+      if (!best) throw new Error('Gemini가 목소리를 만들지 않았어요.');
+      return best;   // 3번 모두 달랐으면 마지막 것을 쓴다 (서버 기록에 남는다)
+    })();
+    job.catch(() => demoVoiceCache.delete(key));  // 실패하면 다음에 다시 만든다
+    demoVoiceCache.set(key, job);
+  }
+  return demoVoiceCache.get(key);
+}
+// 대사를 스피커로 내보내고, 장표(/deck)와 컨트롤보드에도 "답하는 중" 상태와 자막을 보낸다
+function speakDemo(text, pcm) {
+  emit('state', { state: 'answering', source: 'scenario' });
+  emit('caption', { source: 'scenario', role: 'wink', text, done: false });
+  if (bridge) speechTempo.write(pcm);
+  setTimeout(() => {
+    emit('caption', { source: 'scenario', role: 'wink', text: '', done: true });
+    emit('state', { state: 'idle', source: 'scenario' });
+  }, pcm.length / 48 / TEMPO_RATIO + 300);
+}
 
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
@@ -290,6 +349,65 @@ const server = http.createServer((req, res) => {
   if (url === '/' || url === '/index.html') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);
+  }
+
+  // 발표 시연 페이지: 모터 움직여 보기 + 눈 그래픽 보기 (server/public/demo.html)
+  if (url === '/demo' || url === '/demo/') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return fs.createReadStream(path.join(__dirname, 'public', 'demo.html')).pipe(res);
+  }
+  // 시연 시나리오: GET /demo/scenarios (대본), POST /demo/say?id=s01&line=0 (WINK 대사를 말하기), POST /demo/prepare?id=s01 (WINK 대사 목소리를 미리 만들기)
+  if (url === '/demo/scenarios' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify(DEMO_SCENARIOS));
+  }
+  // 시연 02 반응: GET /demo/reactions (목록), POST /demo/react?id=heart|shy|away|wink
+  if (url === '/demo/reactions' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify(DEMO_REACTIONS));
+  }
+  if (url === '/demo/react' && req.method === 'POST') {
+    const id = new URL(req.url, 'http://x').searchParams.get('id');
+    const item = DEMO_REACTIONS.items.find((r) => r.id === id);
+    const json = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+    if (!item || !DEMO_REACTIONS_RUN[id]) return json(400, { ok: false, error: '알 수 없는 반응입니다.' });
+    if (item.say && session.getState() !== 'idle') return json(409, { ok: false, error: 'WINK가 듣거나 답하는 중이에요. 끝난 뒤에 눌러 주세요.' });
+    Promise.resolve(DEMO_REACTIONS_RUN[id](item))
+      .then(() => json(200, { ok: true, motors: !!bridgeStatus.serial }))
+      .catch((err) => json(502, { ok: false, error: err.message }));
+    return;
+  }
+  if ((url === '/demo/say' || url === '/demo/prepare') && req.method === 'POST') {
+    const q = new URL(req.url, 'http://x').searchParams;
+    const sc = DEMO_SCENARIOS.find((s) => s.id === q.get('id'));
+    const json = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+    if (!sc) return json(400, { ok: false, error: '알 수 없는 시나리오입니다.' });
+    if (url === '/demo/prepare') {
+      const idx = sc.lines.map((l, i) => (l.who === 'wink' ? i : -1)).filter((i) => i >= 0);
+      // 시연 02에서 말하는 반응(자리 비움 알림)도 같이 준비한다
+      const extra = DEMO_REACTIONS.items.filter((r) => r.say).map((r) => ({ id: `react-${r.id}`, lines: [{ text: r.say }] }));
+      (async () => { for (const i of idx) await demoVoice(sc, i); for (const e of extra) await demoVoice(e, 0); })()
+        .then(() => json(200, { ok: true, count: idx.length }))
+        .catch((err) => json(502, { ok: false, error: err.message }));
+      return;
+    }
+    const i = Number(q.get('line'));
+    if (!sc.lines[i] || sc.lines[i].who !== 'wink') return json(400, { ok: false, error: 'WINK 대사가 아닙니다.' });
+    if (session.getState() !== 'idle') return json(409, { ok: false, error: 'WINK가 듣거나 답하는 중이에요. 끝난 뒤에 눌러 주세요.' });
+    demoVoice(sc, i).then((v) => { speakDemo(sc.lines[i].text, v.pcm); json(200, { ok: true, ms: Math.round(v.pcm.length / 48 / TEMPO_RATIO) }); })
+      .catch((err) => json(502, { ok: false, error: err.message }));
+    return;
+  }
+
+  // 시연 페이지의 눈 그림: 눈 보드 SD 카드용 그림을 그대로 쓴다. 새로 만든 그림(firmware/eyes/sd_images/eyes)을 먼저 찾고,
+  // 없으면 팀 보정판 그림(저장소 맨 위의 eyes/, git에는 올리지 않음)에서 찾는다. 예) /demo/eyes/open_L.png
+  const eyeImg = url.match(/^\/demo\/eyes\/([a-z0-9_]+)\.png$/i);
+  if (eyeImg) {
+    const dirs = [path.join(__dirname, '..', 'firmware', 'eyes', 'sd_images', 'eyes'), path.join(__dirname, '..', 'eyes')];
+    const file = dirs.map((d) => path.join(d, `${eyeImg[1]}.png`)).find((f) => fs.existsSync(f));
+    if (!file) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=3600' });
+    return fs.createReadStream(file).pipe(res);
   }
 
   // 발표 장표: server/public/deck/ 안의 파일을 /deck/... 로 보여준다 (컨트롤보드 '/'와는 별개 페이지)

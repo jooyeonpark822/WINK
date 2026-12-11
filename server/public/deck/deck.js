@@ -138,11 +138,13 @@
   //  모드는 모든 폰에 공통 · 폰 아래 버튼 또는 M 키로 전환 · 브라우저에 기억
   // ======================================================================
   let mode = localStorage.getItem('wink-mode') === 'live' ? 'live' : 'video';
+  // 폰 화면(iframe)을 열 때마다 새로 받아오게: 예전 화면이 브라우저에 남아 바뀐 사진이 안 보이는 일을 막는다
+  const PROTO_V = Date.now();
   const protos = [...stage.querySelectorAll('.proto')];
   protos.forEach((el) => {
     el.setAttribute('data-interactive', '');
     el.innerHTML = `<div class="pdev"><div class="pscr"><div class="psb"><b>9:41</b><i class="pisl"></i><span class="plv"><span class="pcell"><i style="height:5.9px"></i><i style="height:8.1px"></i><i style="height:10.3px"></i><i style="height:12.7px"></i></span><i class="pwifi"></i><i class="pbat"></i></span></div>
-      <iframe src="proto/index.html?embed" title="WINK 앱 화면" loading="eager"></iframe><i class="phome"></i></div></div>
+      <iframe src="proto/index.html?embed&v=${PROTO_V}" title="WINK 앱 화면" loading="eager"></iframe><i class="phome"></i></div></div>
       <div class="pctl" role="group" aria-label="보기 방식"><button data-m="video">영상</button><button data-m="live">직접하기</button><div class="prow"><button data-m="pause" aria-label="멈춤"><svg class="i-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg><svg class="i-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.6-4.2a.6.6 0 000-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg></button><button data-m="reset" aria-label="처음부터">↺</button></div></div>`;
     const fr = el.querySelector('iframe');
     el.__ready = new Promise((res) => {
@@ -439,3 +441,19 @@
   const start = parseInt(location.hash.slice(1), 10);
   go(Number.isFinite(start) ? start - 1 : 0);
 })();
+
+// ---- [편지지 장] 19장(s1-16 주인공)에서 다음 장으로 넘어갈 때 편지지 속으로 들어가는 전환 (deck.css의 [편지지 장]) ----
+// slide:leave는 장에서만 일어나는 이벤트라, 문서에서 capture로 받는다. 뒤로 갈 때(html.back)는 보통 전환 그대로.
+document.addEventListener('slide:leave', (e) => {
+  const s = e.target;
+  if (!s.hasAttribute || !s.hasAttribute('data-letter')) return;
+  const html = document.documentElement;
+  if (html.classList.contains('back')) return;
+  html.classList.add('letter-zoom');
+  clearTimeout(window.__letterT1); clearTimeout(window.__letterT2);
+  window.__letterT2 = setTimeout(() => html.classList.remove('letter-zoom'), 1400);
+}, true);
+// 확대 중에 다른 장으로 또 넘기면 바로 정리한다
+document.addEventListener('slide:enter', (e) => {
+  if (e.target.hasAttribute && e.target.hasAttribute('data-letter')) document.documentElement.classList.remove('letter-zoom', 'letter-hold');
+}, true);

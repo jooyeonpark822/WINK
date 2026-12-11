@@ -61,6 +61,7 @@ body { font-family: 'Pretendard', system-ui, sans-serif; color: var(--ink); -web
 }
 .esp-cam img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transform: rotate(180deg);  /* 안경 카메라가 거꾸로 달려 있어서 화면에서 바로 세운다 (demo.html, index.html도 같음) */
   opacity: 0;  /* 새 사진은 미리 다 받아 둔 뒤 즉시 바꾼다 (흐려지며 겹치면 흰 배경이 비쳐 번쩍임) */
 }
 .esp-cam img.is-shown { opacity: 1; }
@@ -364,3 +365,85 @@ html[data-mode="live"] .proto .pctl button[data-m="pause"] { display: none; }
 /* 39 인터랙션 인풋/아웃풋 (Figma 2148:10972) */
 .mm-in { position: absolute; margin: 0; translate: -50% 0; font-size: 20px; line-height: 35px; font-weight: 600; letter-spacing: -0.4px; color: #a5abb3; white-space: nowrap; }
 .mm-pill { position: absolute; margin: 0; padding: 14px 30px; border-radius: 100px; background: var(--pink); color: #fff; font-size: 24px; line-height: 35px; font-weight: 600; letter-spacing: -0.48px; text-align: center; white-space: nowrap; }
+
+/* [사진 ↔ 카메라] 41, 43, 44장: 평소에는 사진, 왼쪽 위 버튼을 누르면 안경 카메라 실시간 화면으로 바뀐다 (live.js의 버튼 처리) */
+.cam-swap { position: absolute; overflow: hidden; background: #fff; }
+.cam-swap-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-swap .esp-cam { inset: 0; width: 100%; height: 100%; border-radius: inherit; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+.cam-swap.is-live .esp-cam { opacity: 1; }
+.cam-swap .esp-badge { display: none; }   /* 이 칸에서는 아래 버튼이 LIVE 표시를 대신한다 */
+.cam-swap-btn {
+  position: absolute; left: 24px; top: 24px; z-index: 3; cursor: pointer; border: 0;
+  display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px;
+  border-radius: 999px; background: rgba(26, 28, 34, .55);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  color: #fff; font: 600 18px/1 'Pretendard', sans-serif; letter-spacing: -.01em;
+  transition: background .2s ease;
+}
+.cam-swap-btn:hover { background: rgba(26, 28, 34, .72); }
+.cam-swap-btn i { width: 10px; height: 10px; border-radius: 50%; background: #c9ced5; }
+.cam-swap.is-live .cam-swap-btn i { background: #ff3b5c; animation: espPulse 1.6s ease-in-out infinite; }
+
+/* ===== [편지지 장] 19장 s1-16 주인공 (Figma 1898:16558 · 초대장 그래픽) =====
+   들어올 때: 봉투가 올라오고(0~0.8초) → 덮개가 뒤로 열리고(0.55~1.25초) → 편지지가 봉투에서 올라온다(1.15~2.05초)
+   다음 장으로 나갈 때: html.letter-zoom 동안 편지지 글자 쪽으로 확대되며 하얗게 채운 뒤 다음 장이 나타난다 (deck.js) */
+.slide[data-letter] { isolation: isolate; }   /* 봉투 파츠의 쌓는 순서(z-index)가 이 장 밖으로 새어 다음 장을 덮지 않게 */
+[data-letter] .env-zoom { position: absolute; inset: 0; }
+[data-letter] .env-glow { position: absolute; left: -44.58px; top: -105px; width: 2006.01px; height: 1447.48px; transform: rotate(180deg); pointer-events: none; }
+[data-letter] .env { position: absolute; left: 423.02px; top: 280.61px; width: 1071.974px; height: 962.34px; }
+[data-letter] .env > * { position: absolute; }
+[data-letter] .env-flap { left: 0; top: -160.52px; width: 1071.97px; height: 460.52px; transform-origin: 50% 95.7%; z-index: 0; }   /* Figma의 긴 덮개. 펼쳐지는 기준선 = 봉투 윗변(y=280.18) */
+[data-letter] .env-flap-closed { left: 0; top: 280.18px; width: 1071.97px; height: 452.4px; transform-origin: 50% 0; transform: scaleY(0); z-index: 6; }   /* 닫힌 덮개: 윗변이 봉투 윗변과 같다. 평소(열린 뒤)에는 접혀서 안 보임 */
+[data-letter] .env-back { left: 0; top: 280.18px; width: 1071.977px; height: 682.165px; border-radius: 10px 10px 0 0;   /* Figma처럼 둥근 윗모서리 (덮개·앞주머니의 둥근 모서리 안쪽에 들어가서 안 보인다) */
+  background: linear-gradient(180deg, #ffd9ec, #ffcce4); z-index: 1; }
+[data-letter] .env-letter { left: 73.09px; top: 24.36px; width: 925.795px; height: 779.617px; border-radius: 29.236px; background: #fff;
+  box-shadow: 0 9.745px 29.236px 0 rgba(255, 84, 169, .06), 0 29.236px 73.089px 0 rgba(26, 28, 34, .08); z-index: 2; }
+[data-letter] .env-logo { position: absolute; left: 359.77px; top: 53.9px; width: 206.261px; height: 53.688px; }
+[data-letter] .env-text { position: absolute; left: 0; right: 0; top: 148.95px; margin: 0; text-align: center; white-space: nowrap;
+  font-family: 'Pretendard', sans-serif; font-weight: 600; font-size: 47.927px; line-height: 1.45; letter-spacing: -.9585px; color: #1a1c22; }
+[data-letter] .env-hl { background: linear-gradient(19.23deg, #ff54a9 44.252%, #ffa5d2 62.137%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-letter] .env-pocket { left: -36.56px; top: 231.42px; width: 1145.06px; height: 755.28px; z-index: 3; }
+[data-letter] .env-bottom { left: -29.26px; top: 544.2px; width: 1130.44px; height: 449.83px; z-index: 4; }
+
+/* --- 들어올 때: 쏴악 올라와서 → 덮개가 열리고 → 편지지가 톡 올라오고 → 로고·첫 줄·둘째 줄이 차례로 --- */
+[data-letter] .env-letter > * { will-change: auto; }
+.slide.is-active[data-letter] .env-glow { animation: mFade 1s ease both; }
+.slide.is-active[data-letter] .env { animation: envUp .8s cubic-bezier(.16, 1, .3, 1) both, envNudge .5s cubic-bezier(.3, 0, .3, 1) 1.08s; }
+.slide.is-active[data-letter] .env-flap-closed { animation: envFlapFold .3s cubic-bezier(.55, 0, .9, .5) .45s both; }    /* 닫힌 덮개가 윗변 쪽으로 접혀 올라가고 */
+.slide.is-active[data-letter] .env-flap { animation: envFlapUnfold .42s cubic-bezier(.1, .5, .3, 1) .75s both; }         /* 이어서 열린 덮개가 같은 윗변에서 위로 펼쳐진다 */
+.slide.is-active[data-letter] .env-letter { animation: envLetterUp .95s cubic-bezier(.16, 1, .3, 1) 1s both; }
+.slide.is-active[data-letter] .env-logo { animation: envBeat .6s cubic-bezier(.2, .8, .2, 1) 1.32s both; }
+.slide.is-active[data-letter] .env-text .l1 { animation: envBeat .6s cubic-bezier(.2, .8, .2, 1) 1.44s both; }
+.slide.is-active[data-letter] .env-text .l2 { animation: envBeat .6s cubic-bezier(.2, .8, .2, 1) 1.56s both; }
+@keyframes envUp { 0% { transform: translateY(360px) scale(.96); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes envNudge { 0%, 100% { transform: none; } 40% { transform: translateY(10px); } }   /* 편지지가 튀어나올 때 봉투가 살짝 눌렸다 돌아온다 */
+/* 덮개 열기: 3D 회전 대신 접기(scaleY 1→0)와 펼치기(0→1). 두 덮개가 같은 윗변을 쓰니 이음새가 어긋나지 않는다 */
+@keyframes envFlapFold { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes envFlapUnfold { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes envLetterUp { 0% { transform: translateY(580px); opacity: 0; } 12% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes envBeat { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+[data-letter] .env-text span.l1, [data-letter] .env-text span.l2 { display: inline-block; }
+
+/* --- 다음 장으로: 편지지 속으로 들어가기 (html.letter-zoom은 deck.js가 약 1.3초 동안 붙인다) ---
+   봉투 파츠는 아래로 빠지며 사라지고, 편지지는 그림을 키우는 게 아니라 크기 자체가 화면 전체로 커진다(글자·모서리가 깨지지 않게).
+   편지지 색이 다음 장 배경색이 되면 다음 장 내용이 그 위로 올라온다. */
+.letter-zoom .slide[data-letter] { visibility: visible; opacity: 1; transition: visibility 0s linear 1.1s; }
+.letter-zoom .slide[data-letter] .env-zoom { opacity: 1; }
+.letter-zoom .slide[data-letter] .env-glow { opacity: 0; transition: opacity .4s ease; }
+.letter-zoom .slide[data-letter] .env-flap,
+.letter-zoom .slide[data-letter] .env-back,
+.letter-zoom .slide[data-letter] .env-pocket,
+.letter-zoom .slide[data-letter] .env-bottom { transform: translateY(620px); opacity: 0; transition: transform .55s cubic-bezier(.55, 0, .75, .25), opacity .45s ease .05s; }
+.letter-zoom .slide[data-letter] .env-pocket { transition-delay: .03s, .08s; }
+.letter-zoom .slide[data-letter] .env-bottom { transition-delay: .06s, .11s; }
+.letter-zoom .slide[data-letter] .env-letter {
+  left: -423.02px; top: -280.61px; width: 1920px; height: 1080px; border-radius: 0; background: var(--bg);
+  box-shadow: 0 0 0 0 rgba(255, 84, 169, 0), 0 0 0 0 rgba(26, 28, 34, 0);
+  transition: left .75s cubic-bezier(.7, 0, .2, 1) .08s, top .75s cubic-bezier(.7, 0, .2, 1) .08s, width .75s cubic-bezier(.7, 0, .2, 1) .08s, height .75s cubic-bezier(.7, 0, .2, 1) .08s,
+              border-radius .75s cubic-bezier(.7, 0, .2, 1) .08s, background .5s ease .35s, box-shadow .5s ease .2s;
+}
+.letter-zoom .slide[data-letter] .env-logo,
+.letter-zoom .slide[data-letter] .env-text { opacity: 0; transform: translateY(-24px); transition: opacity .3s ease, transform .45s cubic-bezier(.55, 0, .75, .25); }
+.letter-zoom .slide.is-active:not([data-letter]) { transition: opacity .4s ease .3s, visibility 0s; }   /* 다음 장은 편지지가 화면을 다 채운 뒤 나타난다 */
+.static [data-letter] .env, .static [data-letter] .env-flap, .static [data-letter] .env-flap-closed, .static [data-letter] .env-letter, .static [data-letter] .env-glow,
+.static [data-letter] .env-logo, .static [data-letter] .env-text span { animation: none !important; }
