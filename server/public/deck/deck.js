@@ -298,6 +298,9 @@
   let cur = -1;
   function go(i) {
     i = Math.max(0, Math.min(slides.length - 1, i));
+    // [건너뛰기] data-skip 장은 번호(=Figma 프레임 번호)는 그대로 두고, 넘길 때 건너뛴다
+    const dir = i < cur ? -1 : 1;
+    while (slides[i] && slides[i].hasAttribute('data-skip')) { const j = i + dir; if (j < 0 || j >= slides.length) break; i = j; }
     if (i === cur) return;
     document.documentElement.classList.toggle('back', i < cur);
     // 같은 탭 안 이동이면 왼쪽 글이 캐러셀처럼 짧게 넘어간다

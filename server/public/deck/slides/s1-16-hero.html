@@ -1,4 +1,30 @@
-<!-- Figma: 10 · 경험 전환 (node 1898:16558) · 섹션 1 -->
+<!-- Figma: 19 · 경험 전환 (node 1898:16558) · 섹션 1 -->
+<!-- [모션] 봉투가 아래에서 올라오고, 편지지가 봉투에서 쑥 올라오며 문장이 나온다 -->
 <section class="slide" data-id="s1-16 주인공" data-figma="1898:16558">
-  <p class="t-center" style="top:470px; font-size:48px; line-height:1.45;">연프를 지켜보며 느끼던 대리 설렘,<br>윙크를 통해 직접 그 <span style="background:linear-gradient(78deg, #ff54a9 22%, #ffa5d2 100%); -webkit-background-clip:text; background-clip:text; color:transparent;">주인공</span>이 되어 보세요.</p>
+  <style>
+    [data-id="s1-16 주인공"] .glow { position:absolute; left:56px; top:120px; width:1806px; height:1247px; border-radius:50%; background:radial-gradient(closest-side, rgba(255,150,200,.45), rgba(255,200,225,.18) 60%, rgba(255,255,255,0)); filter:blur(100px); opacity:.6; pointer-events:none; }
+    [data-id="s1-16 주인공"] .env { position:absolute; left:423px; top:280px; width:1072px; height:962px; }
+    [data-id="s1-16 주인공"] .env > * { position:absolute; }
+    [data-id="s1-16 주인공"] .letter { left:73.09px; top:44.36px; width:925.8px; height:779.6px; border-radius:29.24px; background:#fff; box-shadow:0 9.745px 29.236px rgba(255,84,169,.06), 0 29.236px 73.089px rgba(26,28,34,.08); }
+    [data-id="s1-16 주인공"] .letter img { position:absolute; left:50%; top:64px; width:206.26px; height:53.69px; translate:-50% 0; }
+    [data-id="s1-16 주인공"] .letter p { position:absolute; left:50%; top:158.1px; translate:-50% 0; margin:0; white-space:nowrap; text-align:center; font-size:47.93px; line-height:1.45; font-weight:600; letter-spacing:-.9585px; color:#1a1c22; }
+    [data-id="s1-16 주인공"] .letter .pk2 { background:linear-gradient(19.23deg, #ff54a9 44.25%, #ffa5d2 62.14%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .slide.is-active[data-id="s1-16 주인공"] .env { animation: s116Env .9s cubic-bezier(.2,.8,.2,1) both .1s; }
+    .slide.is-active[data-id="s1-16 주인공"] .letter { animation: s116Letter 1s cubic-bezier(.2,.9,.25,1.05) both .75s; }
+    .slide.is-active[data-id="s1-16 주인공"] .letter > * { animation: s116Fade .6s ease-out both 1.45s; }
+    @keyframes s116Env { from { opacity:0; translate:0 240px; } to { opacity:1; translate:0 0; } }
+    @keyframes s116Letter { from { translate:0 330px; } to { translate:0 0; } }
+    @keyframes s116Fade { from { opacity:0; } to { opacity:1; } }
+  </style>
+  <div class="glow" data-motion="fade"></div>
+  <div class="env">
+    <img src="assets/s1-16/e71226e4455105ba.svg" style="left:0; top:-120.4px; width:1072px; height:450.4px;" alt="">
+    <div style="left:0; top:280.18px; width:1072px; height:682.17px; border-radius:10px 10px 0 0; background:linear-gradient(#ffd9ec, #ffcce4);"></div>
+    <div class="letter">
+      <img src="assets/s1-16/a2f7ac4a55519fb1.svg" alt="WINK">
+      <p>연프를 지켜보며 느끼던 대리 설렘,<br>윙크를 통해 직접 그 <span class="pk2">주인공</span>이 되어 보세요.</p>
+    </div>
+    <img src="assets/s1-16/fcd95bca1036332f.svg" style="left:-64px; top:247.3px; width:1200px; height:806.8px;" alt="">
+    <img src="assets/s1-16/7680e63578a8714b.svg" style="left:0; top:622.9px; width:1072px; height:391.2px;" alt="">
+  </div>
 </section>
