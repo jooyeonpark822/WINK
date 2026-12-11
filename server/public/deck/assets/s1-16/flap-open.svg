@@ -1,9 +1,13 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1071.97" height="202.379" viewBox="0 0 1071.97 202.379" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path id="&#235;&#180;&#137;&#237;&#136;&#172; &#194;&#183; &#236;&#151;&#180;&#235;&#166;&#176; &#235;&#141;&#174;&#234;&#176;&#156;" d="M0 202.379L521.369 2.46804C531.114 -0.822679 540.859 -0.822679 550.605 2.46804L1071.97 202.379H0Z" fill="url(#paint0_linear_0_7)"/>
+<svg width="1071.97" height="460.52" viewBox="0 0 1071.97 460.52" fill="none" overflow="visible" xmlns="http://www.w3.org/2000/svg">
+<!-- 열린 덮개 (Figma 2200:7981 · 높이 450.56의 긴 덮개). 맨 위(y=0)가 봉투 기준 y=-160.52.
+     바깥 모서리는 왼쪽 변 y=450.59(봉투 기준 290.07)에서 덮개 사선을 따라 반지름 16으로 둥글게 꺾인다.
+     앞주머니(pocket-front.svg) 모서리도 같은 점에서 아래로 둥글게 꺾여서, 두 모서리가 한 점에서 Y자로 만난다.
+     밑부분(y 450.59~460.52)은 앞주머니 뒤에 가려지는 여유분. -->
 <defs>
-<linearGradient id="paint0_linear_0_7" x1="535.987" y1="5.96046e-08" x2="535.987" y2="202.379" gradientUnits="userSpaceOnUse">
+<linearGradient id="g" x1="535.987" y1="0" x2="535.987" y2="450.563" gradientUnits="userSpaceOnUse">
 <stop stop-color="#FFEAF4"/>
 <stop offset="1" stop-color="#FFC3E0"/>
 </linearGradient>
 </defs>
+<path d="M0 460.52V450.59Q0 434.59 12.35 424.42L521.369 5.49466C531.114 -1.83155 540.859 -1.83155 550.605 5.49466L1059.62 424.42Q1071.97 434.59 1071.97 450.59V460.52H0Z" fill="url(#g)"/>
 </svg>
