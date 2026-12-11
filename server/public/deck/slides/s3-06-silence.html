@@ -1,10 +1,16 @@
 <!-- Figma: 어색한 침묵 (node 1986:12990) · 섹션 3 · 어노테이션: 윙맨 페어링 실물 시연 후보 -->
 <section class="slide" data-chapter="데이트 중" data-id="s3-06 어색한 침묵" data-figma="1986:12990">
   <div class="rail"></div>
-  <div class="demo-box"><b style="top:312px;">이미지</b><span style="top:365px;">아영과 강현이 이동하는 이미지을 띄워놓고 시연</span></div>
+  <!-- [사진 ↔ 카메라] 평소에는 사진, 왼쪽 위 버튼을 누르면 안경 카메라 실시간 화면(LIVE · 윙맨 시야)으로 바뀐다 -->
+  <div class="cam-swap" style="left:804px; top:221px; width:996px; height:737.778px; border-radius:30px;">
+    <!-- Figma의 GIF(귓속말조언, 30MB)를 같은 움직임의 mp4로 바꿔 넣었다. 이 장에 들어오면 처음부터 재생, 나가면 멈춤 (deck.js의 data-video) -->
+    <video class="cam-swap-photo" data-video src="assets/s3-06/whisper.mp4" poster="assets/s3-06/whisper-poster.jpg" muted loop playsinline autoplay preload="auto" aria-label="어깨 위 윙맨이 아영에게 귓속말로 조언하는 장면" style="inset:auto; left:-44px; top:-338px; width:1085px; height:1446px; pointer-events:none;"></video>
+    <div class="esp-cam" data-esp></div>
+    <button class="cam-swap-btn" type="button" title="사진과 안경 카메라 화면을 바꿔요"><i></i><span>LIVE · 윙맨 시야로 전환</span></button>
+  </div>
   <p class="lbl" style="top:358px;">어색한 침묵</p>
   <p class="h48" style="top:413px;">대화가 끊길 때 필요한<br>윙맨의 센스있는 가이드</p>
-  <p class="b24" style="top:583px;">대화가 20초 넘게 끊기자 윙맨이 고개를 흔들었어요.<br>그리고 "스위스 여행, 야구 가을 리그, 최근에 본 영화"처럼<br>대화 주제를 짧게 귓속말로 알려줬어요.<br>아영은 야구 가을 리그 이야기로 대화를 다시 이어갔어요.</p>
+  <p class="b24" style="top:583px;">대화가 10초 넘게 끊기자 윙맨이 고개를 흔들었어요.<br>그리고 "스위스 여행, 야구 가을 리그, 최근에 본 영화"처럼<br>대화 주제를 짧게 귓속말로 알려줬어요.<br>아영은 야구 가을 리그 이야기로 대화를 다시 이어갔어요.</p>
   <img class="rail-now" src="assets/common/rail-now.svg" style="top:343px;" alt="">
   <img class="rail-dot" src="assets/common/rail-dot.svg" style="top:270px;" alt="">
   <img class="rail-dot" src="assets/common/rail-dot.svg" style="top:310px;" alt="">
