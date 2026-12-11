@@ -31,8 +31,10 @@
       { tap: '.btn' }, { wait: 600 }, { tap: '.best', text: '직업' }, { wait: 400 }, { tap: '.btn' }, { wait: 1600 }] },
     // s2-04 밸런스 게임 → 결과 → 만남 성향 → 메기 제안
     balance: { start: { screen: 'wc' }, steps: [
-      { wait: 900 }, { tap: '.wcard', text: '10분' }, { wait: 1900 }, { tap: '.btn' }, { wait: 600 },
-      { tap: '.chip', text: '즉흥적인 만남' }, { tap: '.chip', text: '장난스러운 대화' }, { tap: '.chip', text: '분위기 메이커' }, { wait: 500 },
+      { wait: 900 }, { tap: '.wcard', text: '매일 데리러' }, { wait: 1900 }, { tap: '.btn' }, { wait: 600 },
+      // Figma 26장에서 진하게 고른 칩
+      { tap: '.chip', text: '즉흥적인 만남' }, { tap: '.chip', text: '예상 못 한 상황' }, { tap: '.chip', text: '분위기 메이커' },
+      { tap: '.chip', text: '익숙한 장소' }, { tap: '.chip', text: '진지한 대화' }, { tap: '.chip', text: '챙겨주는 상황' }, { wait: 500 },
       { tap: '.btn' }, { wait: 2600 }] },
     // s2-05 윙맨 연동 → 보이스톤
     wing: { start: { screen: 'wingIntro' }, steps: [
