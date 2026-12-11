@@ -392,9 +392,9 @@ html[data-mode="live"] .proto .pctl button[data-m="pause"] { display: none; }
 [data-letter] .env-glow { position: absolute; left: -44.58px; top: -105px; width: 2006.01px; height: 1447.48px; transform: rotate(180deg); pointer-events: none; }
 [data-letter] .env { position: absolute; left: 423.02px; top: 280.61px; width: 1071.974px; height: 962.34px; }
 [data-letter] .env > * { position: absolute; }
-[data-letter] .env-flap { left: 0; top: 77.8px; width: 1071.97px; height: 202.38px; transform-origin: 50% 100%; z-index: 0; }   /* 밑변을 봉투 윗변(y=280.18)에 딱 맞춤 */
-[data-letter] .env-flap-closed { left: 0; top: 280.18px; width: 1071.97px; height: 202.38px; transform-origin: 50% 0; transform: scaleY(0); z-index: 6; }   /* 닫힌 덮개: 윗변이 봉투 윗변과 같다. 평소(열린 뒤)에는 접혀서 안 보임 */
-[data-letter] .env-back { left: 0; top: 280.18px; width: 1071.977px; height: 682.165px; border-radius: 0;   /* 윗모서리를 각지게: 덮개·앞주머니 모서리와 한 점에서 만난다 */
+[data-letter] .env-flap { left: 0; top: -160.52px; width: 1071.97px; height: 460.52px; transform-origin: 50% 95.7%; z-index: 0; }   /* Figma의 긴 덮개. 펼쳐지는 기준선 = 봉투 윗변(y=280.18) */
+[data-letter] .env-flap-closed { left: 0; top: 280.18px; width: 1071.97px; height: 452.4px; transform-origin: 50% 0; transform: scaleY(0); z-index: 6; }   /* 닫힌 덮개: 윗변이 봉투 윗변과 같다. 평소(열린 뒤)에는 접혀서 안 보임 */
+[data-letter] .env-back { left: 0; top: 280.18px; width: 1071.977px; height: 682.165px; border-radius: 10px 10px 0 0;   /* Figma처럼 둥근 윗모서리 (덮개·앞주머니의 둥근 모서리 안쪽에 들어가서 안 보인다) */
   background: linear-gradient(180deg, #ffd9ec, #ffcce4); z-index: 1; }
 [data-letter] .env-letter { left: 73.09px; top: 24.36px; width: 925.795px; height: 779.617px; border-radius: 29.236px; background: #fff;
   box-shadow: 0 9.745px 29.236px 0 rgba(255, 84, 169, .06), 0 29.236px 73.089px 0 rgba(26, 28, 34, .08); z-index: 2; }
