@@ -31,10 +31,8 @@
       { tap: '.btn' }, { wait: 600 }, { tap: '.best', text: '직업' }, { wait: 400 }, { tap: '.btn' }, { wait: 1600 }] },
     // s2-04 밸런스 게임 → 결과 → 만남 성향 → 메기 제안
     balance: { start: { screen: 'wc' }, steps: [
-      { wait: 900 }, { tap: '.wcard', text: '매일 데리러' }, { wait: 1900 }, { tap: '.btn' }, { wait: 600 },
-      // Figma 26장에서 진하게 고른 칩
-      { tap: '.chip', text: '즉흥적인 만남' }, { tap: '.chip', text: '예상 못 한 상황' }, { tap: '.chip', text: '분위기 메이커' },
-      { tap: '.chip', text: '익숙한 장소' }, { tap: '.chip', text: '진지한 대화' }, { tap: '.chip', text: '챙겨주는 상황' }, { wait: 500 },
+      { wait: 900 }, { tap: '.wcard', text: '매일' }, { wait: 1900 }, { tap: '.btn' }, { wait: 600 },
+      { tap: '.chip', text: '즉흥적인 만남' }, { tap: '.chip', text: '예상 못 한 상황' }, { tap: '.chip', text: '분위기 메이커' }, { tap: '.chip', text: '익숙한 장소' }, { tap: '.chip', text: '진지한 대화' }, { tap: '.chip', text: '챙겨주는 상황' }, { wait: 500 },
       { tap: '.btn' }, { wait: 2600 }] },
     // s2-05 윙맨 연동 → 보이스톤
     wing: { start: { screen: 'wingIntro' }, steps: [
@@ -106,6 +104,39 @@
   html.wd-embed .sheet:has(textarea) .chip{height:40px;padding:8px 16px;font-size:14px;line-height:22px;font-weight:600} html.wd-embed .sheet:has(textarea) .chip[style*="20px"]{border-radius:999px!important}
   html.wd-embed .sheet:has(textarea) textarea{display:block;height:88px!important;border-radius:16px!important;padding:16px!important;font-size:14px!important;line-height:20px!important}
   html.wd-embed .sheet:has(textarea) .btn{margin-top:32px!important;height:50px;font-size:16px;font-weight:600}
+  /* 26 이상형 VS·결과·만남 성향: Figma 01e·01g·01h (×1.34) */
+  html.wd-embed [data-scr=wc] .wcstep{font-size:14px;line-height:1.55;font-weight:300;color:#656C76;margin:0}
+  html.wd-embed [data-scr=wc] .wcstep+h1{margin-top:8px!important}
+  html.wd-embed [data-scr=wc] .wc{gap:16px}
+  html.wd-embed [data-scr=wc] .wcard .ph{aspect-ratio:auto;height:240px;border-radius:28px;box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  html.wd-embed [data-scr=wc] .wcard span{font-size:14px;line-height:1.55;font-weight:500;color:#484E57}
+  html.wd-embed [data-scr=wc] .vs{top:120px;width:40px;height:40px;font-size:12px}
+  html.wd-embed [data-scr=wcResult] .body.mid:before{flex:0 0 0!important} html.wd-embed [data-scr=wcResult] h1{margin-top:14px!important}
+  html.wd-embed [data-scr=wcResult] .sub{margin-top:8px;font-size:14px;color:#656C76}
+  html.wd-embed [data-scr=style] .sub{margin-top:8px}
+  html.wd-embed [data-scr=style] .body>div{display:grid!important;grid-template-columns:1fr 1fr;gap:16px!important;max-width:none!important;margin-top:48px!important}
+  html.wd-embed [data-scr=style] .chip{height:38px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:600}
+  html.wd-embed [data-scr=style] .chip:nth-child(odd){justify-self:end} html.wd-embed [data-scr=style] .chip:nth-child(even){justify-self:start}
+  html.wd-embed [data-scr=style]:after{content:'';position:absolute;left:0;right:0;top:430px;height:311px;background:linear-gradient(rgba(250,250,251,0) 14.8%,#FAFAFB 47.4%);pointer-events:none;z-index:1}
+  html.wd-embed [data-scr=style] .foot{position:relative;z-index:2}
+  /* 27 보이스톤: Figma 01n 간격 (300→402, ×1.34) */
+  html.wd-embed [data-scr=voice] .body.mid>h1{margin-top:14px!important}
+  html.wd-embed [data-scr=voice] img.float{height:129px!important;margin:auto!important}
+  html.wd-embed [data-scr=voice] .bubble{margin-top:0;padding:24px;border-radius:26px;gap:16px}
+  html.wd-embed [data-scr=voice] .bubble:before{content:'';position:absolute;left:50%;top:-15px;translate:-50% 0;border:12px solid transparent;border-top:0;border-bottom:16px solid #fff}
+  html.wd-embed [data-scr=voice] .bubble p{font-size:16px;line-height:1.55}
+  html.wd-embed [data-scr=voice] .body .bubble+div:last-child{margin-top:24px!important} html.wd-embed [data-scr=voice] .body.mid{padding-bottom:0} html.wd-embed [data-scr=voice] .foot{padding-top:18px;padding-bottom:46px}
+  html.wd-embed [data-scr=voice] .vopt{padding:16px 0;border-radius:16px;gap:16px;font-size:14px;line-height:1.55}
+  html.wd-embed [data-scr=voice] .vopt img{height:64.5px}
+  /* 31 3:3 그룹: Figma 03·03-2 간격 */
+  html.wd-embed [data-scr=group] .body:has(.qgrid)>*{position:relative;top:-23px} html.wd-embed [data-scr=group] .qgrid{width:100%;box-sizing:border-box;padding:0 16px;column-gap:16px;row-gap:8px}
+  html.wd-embed [data-scr=group] .qgrid div{aspect-ratio:auto;height:128.6px;border-radius:28px;background:#F3F4F6;color:#A5ABB3;font-size:20px;font-weight:500}
+  html.wd-embed [data-scr=group] .qgrid+h2{margin-top:48px!important}
+  html.wd-embed [data-scr=group] .qgrid~.sub{margin-top:16px}
+  html.wd-embed [data-scr=group] .body:has(.mgrid)>*{position:relative;top:-32px} html.wd-embed [data-scr=group] .mgrid{width:100%;box-sizing:border-box;padding:0 20px;grid-template-columns:repeat(3,96px);justify-content:space-between;column-gap:0;row-gap:8px}
+  html.wd-embed [data-scr=group] .mgrid img{width:96px;aspect-ratio:3/4;border-radius:28px;box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  html.wd-embed [data-scr=group] .mgrid img:nth-child(-n+3){margin-left:-4px} html.wd-embed [data-scr=group] .mgrid img:nth-child(n+4){margin-left:4px}
+  html.wd-embed [data-scr=group] .mgrid+h2{margin-top:44px!important}
   /* 30 지도: Figma 02 지도 탐색 핀 크기(70~78)·모서리 24·관심 카드 96 */
   html.wd-embed [data-scr=explore] .bub{width:var(--s,62px);height:var(--s,62px);border-radius:24px} html.wd-embed [data-scr=explore] .bub img{border-radius:24px;box-shadow:0 6px 16px rgba(0,0,0,.08)}
   html.wd-embed [data-scr=explore] .heart{width:96px;height:96px;border-radius:28px;top:47.6%}
