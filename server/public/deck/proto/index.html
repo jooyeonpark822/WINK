@@ -873,7 +873,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
 <div class="body center">
 <div style="position: relative; display: flex; gap: 10px; align-items: center">
-<img class="tilt" src="img/u_ayf.webp" alt="" style="transform: rotate(-5deg)">
+<img class="tilt" src="img/gw_ay.jpg" alt="" style="transform: rotate(-5deg)">
 <img class="tilt" src="img/p19.webp" alt="" style="transform: rotate(5deg)">
 <div class="t-11" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 16px; background: #1B1D23; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>10분</div>
 </div>
@@ -1445,20 +1445,21 @@ const PEOPLE = [
 const ME = { name: '아영', face: 'ayf', body: 'ayb' };
 const GUYS = { 강현: 'khf', 민준: 'mjf', 서진: 'sjf' };
 const GUY_NAMES = ['강현', '민준', '서진'];
-const GW_AV = { 강현: 'img/f4_kh_av.jpg', 민준: 'img/f5_mj_av.jpg', 서진: 'img/f4_sj_av.jpg' };
+const GW_AV = { 강현: 'img/gw_kh.jpg', 민준: 'img/gw_mj.jpg', 서진: 'img/gw_sj.jpg' }; /* Figma 33 GUESS WHO 사진 */
 const SONGS = [
   { id: 'jn1', title: '주저하는 연인들을 위해', artist: '잔나비', cover: 'cv cv-jn1' },
   { id: 'sw', title: '삐그덕 (seesaw)', artist: '크러쉬 (feat. 아이유)', cover: 'cv cv-sw' },
   { id: 'jn2', title: '뜨거운 여름밤은 가고 남은 건 볼품없지만', artist: '잔나비', cover: 'c2' },
   { id: 'lauv', title: 'Paris in the Rain', artist: 'Lauv', cover: 'cv cv-lauv' },
-  { id: 'sg', title: 'Tik Tak Tok', artist: '실리카겔', cover: 'cv cv-sg' }
+  { id: 'sg', title: 'Tik Tak Tok', artist: '실리카겔', cover: 'cv cv-sg' },
+  { id: 'bs', title: '한시 오분 (1:05)', artist: '검정치마', cover: 'c2' }   /* Figma 33 정답 화면: 강현의 노래 (표지는 Figma에 없어 기본 표지) */
 ];
 const ROUNDS = [
   { song: 'sw', owner: '민준', quote: '최근 제일 많이 듣는 노래' },
-  { song: 'jn1', owner: '강현', quote: '최애 밴드' },
+  { song: 'bs', owner: '강현', quote: '최애 밴드' },
   { song: 'sg', owner: '서진', quote: '묵직한 노래 들어야 일이 잘됨' }
 ];
-const SONG_OF = { 강현: 'jn1', 서진: 'sg', 민준: 'sw' };
+const SONG_OF = { 강현: 'bs', 서진: 'sg', 민준: 'sw' };
 const GALLERY = ['al1', 'al2', 'al3', 'al4', 'al6', 'al7', 'al8', 'al9', 'al10', 'al11', 'al12', 'al13']; /* Figma 32 · 03d 사진 올리기 앨범 */
 const REPLIES = ['앗 그 사진 보셨구나! 반가워요', '다음 모임 때 더 얘기해요 :)'];
 const DREPORT = {
