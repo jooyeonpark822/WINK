@@ -477,6 +477,14 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 [data-scr=feed] .fab{transition:opacity .3s,scale .3s} #root:has(.wtoast) [data-scr=feed] .fab{opacity:0;scale:.8}
 @keyframes wtIn{from{opacity:0;translate:0 24px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
 @keyframes wtOut{to{opacity:0;translate:0 12px}}
+
+/* Figma 26장 (이상형 VS · 결과 · 만남 성향) */
+.wcard span{font-weight:700;font-size:14px;line-height:1.55;color:#484E57}
+.chips2{display:flex;flex-wrap:wrap;justify-content:center;column-gap:16px;margin:calc(34px * var(--vs)) auto 0;max-width:340px;position:relative}
+.chips2 .chip{margin:8px 0;font-weight:700;height:38px}
+.chips2 .chip.brk{flex-basis:100%;height:0;margin:0;padding:0;border:0;visibility:hidden}
+[data-scr="style"] .body{position:relative}
+[data-scr="style"] .body::after{content:'';position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(250,250,251,0) 15%,#FAFAFB 47%);pointer-events:none}
 </style>
 </head>
 <body>
@@ -577,11 +585,11 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <section data-scr="wc" class="scr">
 <div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button><button class="skip t-15m" onClick="{{ wcSkip }}">건너뛰기</button></div>
 <div class="body mid">
-<p class="t-17 c-gray" style="text-align: center; font-weight: 300">8강 1/4</p>
+<p class="t-17 c-gray" style="text-align: center; font-weight: 300">8강&nbsp;&nbsp;1 / 4</p>
 <h1 class="t-title" style="margin-top: 6px">둘 중 한 명만<br>고른다면?</h1>
 <div class="wc">
-<button class="wcard {{ wc.a.cls }}" onClick="{{ wc.a.pick }}"><div class="ph"><img src="img/p24.webp" alt="이상형 후보"></div><span class="t-15m">억대연봉 CEO&#10;연락은 하루 2~3번</span></button>
-<button class="wcard {{ wc.b.cls }}" onClick="{{ wc.b.pick }}"><div class="ph"><img src="img/p17.webp" alt="이상형 후보"></div><span class="t-15m">10분 안에 답장&#10;5년차 홈프로텍터</span></button>
+<button class="wcard {{ wc.a.cls }}" onClick="{{ wc.a.pick }}"><div class="ph"><img src="img/wc_a.jpg" alt="이상형 후보"></div><span class="t-15m">매일 데리러 오는 남자&#10;엄마 차로 옴</span></button>
+<button class="wcard {{ wc.b.cls }}" onClick="{{ wc.b.pick }}"><div class="ph"><img src="img/wc_b.jpg" alt="이상형 후보"></div><span class="t-15m">외제차 타는 남자&#10;항상 중간에서 만나자 함</span></button>
 <div class="vs" aria-hidden="true">VS</div>
 </div>
 </div>
@@ -593,9 +601,9 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <section data-scr="wcResult" class="scr">
 <div class="top"><button class="back" onClick="{{ back }}" aria-label="뒤로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
 <div class="body mid center" style="justify-content: flex-start">
-<h1 class="t-title" style="margin-top: 10px">#다정함</h1>
-<p class="sub t-15l">나만 바라보는 다정한 사람</p>
-<img src="{{ wcImg }}" alt="고른 이상형" style="width: min(64%, 240px); aspect-ratio: 3 / 3.5; max-height: 36dvh; object-fit: cover; border-radius: 26px; margin-top: calc(28px * var(--vs)); transform: rotate(-4deg); box-shadow: 0 14px 34px rgba(0,0,0,.16)">
+<h1 class="t-title" style="margin-top: 10px"># 순애 연하남</h1>
+<p class="sub t-15l">정신연령보다는 따뜻한 마음이 중요하지 ~</p>
+<img src="{{ wcImg }}" alt="고른 이상형" style="width: min(52%, 200px); aspect-ratio: 149.25 / 198.5; max-height: 36dvh; object-fit: cover; border-radius: 32px; margin-top: calc(36px * var(--vs)); box-shadow: 0 6px 16px rgba(0,0,0,.08)">
 </div>
 <div class="foot"><button class="btn" onClick="{{ go.style }}">다음</button><button class="link t-15" onClick="{{ wcRestart }}">다시 하기</button></div>
 </section>
@@ -608,8 +616,8 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <div class="body">
 <h1 class="t-title" style="margin-top: 10px">어떤 만남이<br>좋으세요?</h1>
 <p class="sub t-15l">해당하는 걸 모두 골라주세요</p>
-<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 36px auto 0; max-width: 300px">
-<sc-for list="{{ styles }}" as="t" hint-placeholder-count="6"><button class="chip {{ t.cls }}" onClick="{{ t.tog }}" aria-pressed="{{ t.on }}">{{ t.label }}</button></sc-for>
+<div class="chips2">
+<sc-for list="{{ styles }}" as="t" hint-placeholder-count="12"><button class="chip {{ t.cls }}" onClick="{{ t.tog }}" aria-pressed="{{ t.on }}" tabindex="{{ t.tab }}">{{ t.label }}</button></sc-for>
 </div>
 </div>
 <div class="foot"><button class="btn" disabled="{{ styleNo }}" onClick="{{ go.meggi }}">다음</button></div>
@@ -714,7 +722,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 </div>
 <div class="foot" style="gap: 8px">
 <sc-if value="{{ wingOn }}"><div class="rowc"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4zM14 6l3 3"></path></svg></span><span class="rt"><span class="t-15m">윙맨 연결 완료</span><span class="t-13 c-gray">W-0412 · {{ vc.desc }}</span></span><span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></div></sc-if>
-<sc-if value="{{ kwDone }}"><div class="rowc"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"></path></svg></span><span class="rt"><span class="t-15m">이상형 키워드</span><span class="t-13 c-gray">#다정함</span></span><span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></div></sc-if>
+<sc-if value="{{ kwDone }}"><div class="rowc"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"></path></svg></span><span class="rt"><span class="t-15m">이상형 키워드</span><span class="t-13 c-gray"># 순애 연하남</span></span><span class="chk"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></div></sc-if>
 <div style="height: 14px"></div>
 <button class="btn" onClick="{{ tab.explore }}">주변 사람 둘러보기</button>
 </div>
@@ -1203,7 +1211,7 @@ button.bub:active{transform:translate(-50%,-50%) scale(.94)}
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ myStyles }}" as="t" hint-placeholder-count="3"><span class="tag t-15m" style="border-radius: 12px; height: 40px">{{ t.label }}</span></sc-for></div>
 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: calc(22px * var(--vs))">
 <button class="rowc" onClick="{{ go.voice }}"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4zM14 6l3 3"></path></svg></span><span class="rt"><span class="t-15m">윙맨 · {{ vc.desc }}</span><span class="t-13 c-gray">{{ wingSub }}</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
-<button class="rowc" onClick="{{ wcRestart }}"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"></path></svg></span><span class="rt"><span class="t-15m">이상형 키워드 #다정함</span><span class="t-13 c-gray">{{ kwSub }}</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+<button class="rowc" onClick="{{ wcRestart }}"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"></path></svg></span><span class="rt"><span class="t-15m">이상형 키워드 # 순애 연하남</span><span class="t-13 c-gray">{{ kwSub }}</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E949C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
 </div>
 </div>
 </section>
@@ -1390,6 +1398,7 @@ window.__mount=function(C){comp=new C({});render();if(comp.componentDidMount)com
 
 const FN={"d12d82614cfc562ec55e457817175422": "p0.webp", "a1b5051e5792329b64d6d9dae3a8fed6": "p1.webp", "94e52eacaca31b0b87da6a21375aa5ea": "p2.webp", "6e87db032d16c1e73476adc0bf80c4f0": "p3.webp", "45d761e8122c122651e444442bb8db79": "p4.webp", "1fb798b313bd0388891a5a3bf1e47af3": "p5.webp", "28c7b59ae574a052803f3835af1e3fe7": "p6.webp", "131aab41a537894ca99850e860aebdd1": "p7.webp", "c4f3e50f828d91b6858ece97e5185ae1": "p8.webp", "09add82541fb305d995a5b8b4781d393": "p9.webp", "73272fdc6e298be8318599613d69a1a2": "p10.webp", "9dd1d67b652fa11ef73f9f281ea90efa": "p11.webp", "da21415b131be8c4660ad3566e9a8790": "p12.webp", "b896e3be230c36b8febab88c47a41c79": "p13.webp", "401b7f3b948211fc3c3a85a1e17ca424": "p14.webp", "59364345a1630c065b98301321ca8ea6": "p15.webp", "d338899b26f148369bc9e9bdcaccf119": "p16.webp", "7c55d6f1b767f387f8b5855ea849b9f1": "p17.webp", "0faae43e2162a34420a92c2faf95c70d": "p18.webp", "3ba4d0971352d1fda802bdd0431694e5": "p23.webp", "dc9b9359cde75122c33c9430dad829be": "p24.webp", "2997defdd98a6ab3eabc8341ad5d8e9b": "p25.webp", "25813aa3b4f651ab429aaab053e57f60": "p26.webp", "4c77916cadeb4764a316aabe6af53373": "p27.webp", "a00934f7471b30d5542edef757ce0e4c": "p28.webp", "11ca792398fea021267c721d1dd8f690": "p29.webp", "38cb52e679e2b07c80349a9c3e577097": "wink-char.webp", "bf1e57dc38a35abcdc0c9d52c52ae5a3": "wink-calm.webp", "b88fe2a1c870779402601005d8264a00": "wink-soft.webp", "25b44aaf8d2c42bda88633b416d5b440": "wink-witty.webp", "462ecd363ef29e266089898f70c2b87e": "wink-logo.webp", "f4279c62385f81207c51a3bc46728b60": "PretendardVariable.woff2"};const B = (id) => 'img/' + FN[id];
 const IMG = {
+  wcA: 'img/wc_a.jpg', wcB: 'img/wc_b.jpg', wcRes: 'img/wc_res.jpg',   // Figma 26장 이상형 VS 사진(Figma 자르기·뒤집기 그대로)
   me25ex: 'img/me25_extra.jpg',
   mf0: 'img/mf0.jpg', mb0: 'img/mb0.jpg', mf1: 'img/mf1.jpg', mb1: 'img/mb1.jpg', mf2: 'img/mf2.jpg', mb2: 'img/mb2.jpg', mf3: 'img/mf3.jpg', mb3: 'img/mb3.jpg', mf4: 'img/mf4.jpg', mb4: 'img/mb4.jpg', mf5: 'img/mf5.jpg', mb5: 'img/mb5.jpg', mf6: 'img/mf6.jpg', mb6: 'img/mb6.jpg',
   al1: 'img/al_1.jpg', al2: 'img/al_2.jpg', al3: 'img/al_3.jpg', al4: 'img/al_4.jpg', al6: 'img/al_6.jpg', al7: 'img/al_7.jpg', al8: 'img/al_8.jpg', al9: 'img/al_9.jpg', al10: 'img/al_10.jpg', al11: 'img/al_11.jpg', al12: 'img/al_12.jpg', al13: 'img/al_13.jpg',
@@ -1414,7 +1423,9 @@ const BESTS = [
   { k: 'face', label: '얼굴', icon: 3 }, { k: 'love', label: '연애 기간', icon: 4 },
   { k: 'edu', label: '학력', icon: 5 }, { k: 'tall', label: '키', icon: 6 }
 ];
-const STYLES = ['즉흥적인 만남', '빨리 친해지는 편', '장난스러운 대화', '예상 못 한 상황', '분위기 메이커', '특별한 역할'];
+// Figma 26장(01h 만남 성향 선택): 두 개씩 한 줄. '|'는 줄바꿈 자리
+const STYLES = ['즉흥적인 만남', '빨리 친해지는 편', '|', '장난스러운 대화', '예상 못 한 상황', '|', '분위기 메이커', '특별한 역할', '|',
+  '줄서는 맛집, 카페 투어', '익숙한 장소', '|', '진지한 대화', '친구같은 만남', '|', '챙김받는 상황', '챙겨주는 상황'];
 const VOICES = [
   { k: 'calm', label: '시원시원한', desc: '시원시원한' },
   { k: 'soft', label: '부드러운', desc: '부드럽고 세심한' },
@@ -1567,7 +1578,7 @@ class Component extends DCLogic {
   fmt(sec) { const m = Math.floor(sec / 60), s = sec % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
   wcChoose(side) {
     if (this.state.wcPick) return;
-    this.setState({ wcPick: side, wcFinal: side === 'a' ? 'p24' : 'p17' });
+    this.setState({ wcPick: side, wcFinal: side === 'a' ? 'wcRes' : 'wcB' });
     this.later(650, () => { this.setState({ wcDone: true }); this.go('wcResult'); });
   }
   curPosts() { return this.state.dayPosts[this.state.day] || []; }
@@ -1642,7 +1653,7 @@ class Component extends DCLogic {
     const bests = BESTS.map((b) => ({ label: b.label, on: st.best === b.k, cls: st.best === b.k ? 'on' : '', pick: () => self.setState({ best: b.k }),
       i1: b.icon === 1, i2: b.icon === 2, i3: b.icon === 3, i4: b.icon === 4, i5: b.icon === 5, i6: b.icon === 6 }));
     const wcSide = (side) => ({ cls: st.wcPick ? (st.wcPick === side ? 'on' : 'off') : '', pick: () => self.wcChoose(side) });
-    const styles = STYLES.map((l) => { const on = st.styles.indexOf(l) >= 0; return { label: l, on: on, cls: on ? 'on' : '',
+    const styles = STYLES.map((l) => { if (l === '|') return { label: '', on: false, cls: 'brk', tab: '-1', tog: () => {} }; const on = st.styles.indexOf(l) >= 0; return { label: l, on: on, cls: on ? 'on' : '', tab: '0',
       tog: () => self.setState({ styles: on ? st.styles.filter((x) => x !== l) : st.styles.concat(l) }) }; });
     const vSel = VOICES.find((v) => v.k === st.voice);
     const vc = { img: IMG[st.voice], label: vSel.label, desc: vSel.desc, wcls: st.playing ? 'go' : '' };
@@ -1746,7 +1757,7 @@ class Component extends DCLogic {
       togFace: tog('face'), togBody: tog('body'),
       bests: bests, bestNo: !st.best, bestNext: () => self.go(st.best === 'job' ? 'bestDetail' : 'wc'),
       job: st.job, company: st.company, onJob: (e) => self.setState({ job: e.target.value }), onCompany: (e) => self.setState({ company: e.target.value }),
-      wc: { a: wcSide('a'), b: wcSide('b') }, wcSkip: () => self.go('wcResult'), wcImg: IMG[st.wcFinal || 'p5'],
+      wc: { a: wcSide('a'), b: wcSide('b') }, wcSkip: () => self.go('wcResult'), wcImg: IMG[st.wcFinal || 'wcRes'],
       wcRestart: () => { self.setState({ wcPick: null }); self.go('wc'); },
       kwDone: true, kwSub: st.wcDone ? '다정한 집순이' : '내 이상형을 찾아보세요',
       styles: styles, styleNo: st.styles.length === 0,
