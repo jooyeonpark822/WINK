@@ -468,3 +468,11 @@ html.scroll-mode { height: auto; overflow-x: hidden; overflow-y: auto; backgroun
 .scroll-mode .vid { cursor: pointer; }
 .scroll-mode .vid.vid-playing .vid-play { opacity: 0; }
 .scroll-mode .vid:hover > video { scale: 1; }
+/* 플로우 페이지(.scrub): 스크롤에 맞춰 deck.js가 직접 움직이므로 장 전환·등장 모션은 끈다 */
+.scroll-mode .page.scrub .slide { opacity: 1; visibility: visible; transition: none; }
+.scroll-mode .page.scrub .slide [data-motion] { animation: none !important; opacity: 1; }
+.scroll-mode .page.scrub .slide > * { will-change: translate, opacity; }
+.scroll-mode .page.scrub #flow { z-index: 6; }
+/* 장마다 멈추는 자리: 가까이에서 손을 떼면 그 장에 맞춰 선다 */
+html.scroll-mode { scroll-snap-type: y proximity; }
+.scroll-mode .snap { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; pointer-events: none; }

@@ -109,21 +109,27 @@
     s.__flow = { tab, ch, lineC, bottom };
   });
 
-  const flow = document.createElement('div');
-  flow.id = 'flow';
-  flow.innerHTML = '<div class="rail"></div><div class="fdots"></div><nav class="steps"></nav>';
+  // 탭·점 UI 한 벌 만들기 (발표 모드는 하나를 띄워 두고, 세로 보기는 페이지마다 하나씩)
+  const goto = (i) => (SCROLL ? scrollToSlide : go)(i);
+  function buildFlowUI() {
+    const el = document.createElement('div');
+    el.id = 'flow';
+    el.innerHTML = '<div class="rail"></div><div class="fdots"></div><nav class="steps"></nav>';
+    const nav = el.querySelector('.steps'), dotsEl = el.querySelector('.fdots');
+    TABS.forEach((t, k) => {
+      const b = document.createElement('button');
+      b.innerHTML = `<b>0${k}</b>  ${t}`;
+      b.addEventListener('click', () => { const c = chapters.find((c) => c.tab === k); if (c) goto(c.slides[0]); });
+      nav.appendChild(b);
+    });
+    const bar = document.createElement('i'); bar.className = 'steps-bar'; nav.appendChild(bar);
+    return { el, nav, dotsEl, bar, shownTab: -1 };
+  }
+  const UI = buildFlowUI(), flow = UI.el, nav = UI.nav;
   stage.appendChild(flow);
-  const nav = flow.querySelector('.steps'), dotsEl = flow.querySelector('.fdots');
-  TABS.forEach((t, k) => {
-    const b = document.createElement('button');
-    b.innerHTML = `<b>0${k}</b>  ${t}`;
-    b.addEventListener('click', () => { const c = chapters.find((c) => c.tab === k); if (c) go(c.slides[0]); });
-    nav.appendChild(b);
-  });
-  const bar = document.createElement('i'); bar.className = 'steps-bar'; nav.appendChild(bar);
-  let shownTab = -1;
 
-  function updateFlow(s) {
+  function updateFlow(s, ui = UI) {
+    const { el: flow, nav, dotsEl, bar } = ui;
     const f = s.__flow;
     flow.classList.toggle('on', !!f);
     if (!f) return;
@@ -134,16 +140,16 @@
     // 캐러셀 점: 이 탭의 챕터들
     const list = chapters.filter((c) => c.tab === f.tab);
     const ci = list.indexOf(f.ch);
-    if (shownTab !== f.tab) {
+    if (ui.shownTab !== f.tab) {
       dotsEl.innerHTML = '';
       list.forEach((c) => {
         const d = document.createElement('button');
         d.className = 'fdot'; d.dataset.tip = c.name; d.innerHTML = '<i></i>';
-        d.addEventListener('click', () => go(c.slides[0]));
+        d.addEventListener('click', () => goto(c.slides[0]));
         dotsEl.appendChild(d);
       });
       dotsEl.classList.remove('in'); void dotsEl.offsetWidth; dotsEl.classList.add('in');
-      shownTab = f.tab;
+      ui.shownTab = f.tab;
     }
     // 위치: 위쪽 점들은 현재 점 바로 위로 40px 간격, 아래쪽 점들은 글 묶음 아래부터
     const GAP = 40, NEAR = 60;
@@ -165,8 +171,13 @@
     return true;
   }
 
-  // [세로 보기] 탭·점을 장마다 그 장 상태로 그려서 박아 둔다
-  if (SCROLL) slides.forEach((s) => { if (!s.__flow) return; shownTab = -1; updateFlow(s); const c = flow.cloneNode(true); c.classList.add('on'); s.appendChild(c); });
+  // [세로 보기] 플로우 페이지는 탭·점 UI를 페이지에 하나 두고, 스크롤에 따라 점만 옮긴다
+  if (SCROLL) pages.forEach((pg) => {
+    if (!pg.slides.some((s) => s.__flow)) return;
+    pg.scrub = true; pg.el.classList.add('scrub');
+    pg.ui = buildFlowUI(); pg.ui.el.classList.add('on'); pg.inner.appendChild(pg.ui.el);
+    updateFlow(pg.slides[0], pg.ui);
+  });
 
   // ======================================================================
   // [모바일 UI] 실제 프로토타입(proto/, 원본 wink-ui)을 폰 프레임에 띄운다.
@@ -425,13 +436,7 @@
   stage.addEventListener('click', (e) => {
     const v = e.target.closest('.vid');
     if (v) { SCROLL ? inlineVid(v) : vidFull.open(v); return; }
-    if (SCROLL) {
-      // 장마다 박아 둔 탭·점을 누르면 그 위치로 스크롤
-      const tb = e.target.closest('#flow .steps button'), dt = e.target.closest('#flow .fdot');
-      if (tb) { const k = [...tb.parentNode.children].indexOf(tb), c = chapters.find((c) => c.tab === k); if (c) scrollToSlide(c.slides[0]); }
-      else if (dt) { const sl = dt.closest('.slide'), c = chapters.filter((c) => c.tab === sl.__flow.tab)[[...dt.parentNode.children].indexOf(dt)]; if (c) scrollToSlide(c.slides[0]); }
-      return;
-    }
+    if (SCROLL) return;
     if (!e.target.closest('a, button, video, [data-interactive]')) go(cur + 1);
   });
 
@@ -521,7 +526,7 @@
     const dir = i < cur ? -1 : 1;
     while (slides[i] && slides[i].hasAttribute('data-skip') && slides[i + dir]) i += dir;
     const sl = slides[i], pg = sl.__page; if (!pg) return;
-    const top = scrollY + pg.el.getBoundingClientRect().top - stickTop + (sl.__step ? (sl.__step + 0.2) * STEP * zoom : 0);
+    const top = scrollY + pg.el.getBoundingClientRect().top - stickTop + (sl.__step ? (sl.__step + (pg.scrub ? 0 : 0.2)) * STEP * zoom : 0);
     scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
   }
   if (SCROLL) {
@@ -535,6 +540,28 @@
       prev.classList.remove('is-shown'); if (prev.classList.contains('is-active')) leave(prev);
       next.classList.add('is-shown'); pg.shown = idx;
     }
+    // [세로 보기 · 플로우 페이지] 스크롤에 맞춰 연속으로 움직인다 (등장 모션 없이):
+    //  왼쪽 글 묶음은 캐러셀처럼 위로 밀려 올라가며 사라지고 다음 글이 아래에서 올라온다. 오른쪽 그림·폰은 겹쳐 바뀐다.
+    pages.filter((pg) => pg.scrub).forEach((pg) => {
+      pg.slides.forEach((s) => {
+        s.__parts = [...s.children].filter((el) => !el.matches('style, script, .slide-no, .rail, .rail-now, .rail-dot, .steps'))
+          .map((el) => { const b = box(el); return { el, left: b.x + b.w / 2 < 860 && b.w < 1000 }; });
+      });
+      pg.near = -1;
+    });
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    function scrub(pg, pos) {
+      pg.slides.forEach((s, i) => {
+        const p = Math.max(-1, Math.min(1, pos - i)), a = Math.abs(p);
+        const oL = clamp((0.55 - a) / 0.35), oR = clamp((0.6 - a) / 0.4);
+        s.__parts.forEach(({ el, left }) => {
+          el.style.opacity = left ? oL : oR;
+          el.style.translate = left ? `0 ${(-p * 160).toFixed(1)}px` : `0 ${(-p * 40).toFixed(1)}px`;
+        });
+        s.style.visibility = a < 0.62 ? 'visible' : 'hidden';
+        s.style.pointerEvents = a < 0.5 ? '' : 'none';
+      });
+    }
     function update() {
       raf = 0;
       if (scrollY !== lastY) html.classList.toggle('back', scrollY < lastY);
@@ -544,8 +571,10 @@
       pages.forEach((pg, k) => {
         const r = pg.el.getBoundingClientRect(), ir = pg.inner.getBoundingClientRect();
         const d = Math.max(0, ir.top - r.top);
-        const idx = Math.min(pg.slides.length - 1, Math.floor(d / (STEP * zoom) + 0.35));
-        if (idx !== pg.shown) switchStep(pg, idx);
+        const pos = Math.min(pg.slides.length - 1, d / (STEP * zoom));
+        const idx = pg.scrub ? Math.round(pos) : Math.min(pg.slides.length - 1, Math.floor(pos + 0.35));
+        if (pg.scrub) scrub(pg, pos);
+        if (idx !== pg.shown) { switchStep(pg, idx); if (pg.ui) updateFlow(pg.slides[idx], pg.ui); }
         const vis = Math.max(0, Math.min(ir.bottom, vh) - Math.max(ir.top, 0)) / ir.height;
         const s = pg.slides[pg.shown];
         if (vis >= 0.25 && !s.classList.contains('is-active')) { enter(s); s.classList.add('revealed'); }
@@ -564,6 +593,10 @@
     }
     addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
     addEventListener('resize', () => { fit(); update(); });
+    // 플로우 페이지는 장마다 살짝 멈추는 자리(스냅)를 둔다
+    pages.filter((pg) => pg.scrub).forEach((pg) => pg.slides.forEach((s, i) => {
+      const m = document.createElement('i'); m.className = 'snap'; m.style.top = `calc(${i * STEP}px - var(--stick, 0px))`; pg.el.appendChild(m);
+    }));
     cur = 0; fit();
     if (Number.isFinite(start) && slides[start - 1]) scrollToSlide(start - 1, true);
     update();
