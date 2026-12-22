@@ -447,3 +447,15 @@ html[data-mode="live"] .proto .pctl button[data-m="pause"] { display: none; }
 .letter-zoom .slide.is-active:not([data-letter]) { transition: opacity .4s ease .3s, visibility 0s; }   /* 다음 장은 편지지가 화면을 다 채운 뒤 나타난다 */
 .static [data-letter] .env, .static [data-letter] .env-flap, .static [data-letter] .env-flap-closed, .static [data-letter] .env-letter, .static [data-letter] .env-glow,
 .static [data-letter] .env-logo, .static [data-letter] .env-text span { animation: none !important; }
+
+/* ===== [세로 보기] scroll.html — 모든 장을 세로로 이어 붙여 스크롤 ===== */
+html.scroll-mode, html.scroll-mode body { height: auto; overflow-x: hidden; overflow-y: auto; background: #0e0f12; }
+.scroll-mode #scroller { position: relative; }
+.scroll-mode #stage { left: 0; top: 0; height: auto; overflow: visible; background: transparent; }
+.scroll-mode .slide { position: relative; inset: auto; width: var(--stage-w); height: var(--stage-h); margin-bottom: 48px; overflow: hidden; background: var(--bg); opacity: 1; visibility: visible; transition: none; }
+.scroll-mode .slide[data-skip] { display: none; }
+.scroll-mode .slide #flow { opacity: 1; }
+.scroll-mode #stage > #flow, .scroll-mode #secnav { display: none; }
+.scroll-mode .slide-no { position: absolute; right: 28px; bottom: 20px; z-index: 9; font: 600 22px/1 'Pretendard', sans-serif; color: rgba(26, 28, 34, .35); pointer-events: none; }
+.scroll-mode .slide #flow, .scroll-mode .slide #flow * { pointer-events: none !important; }
+.scroll-mode .slide:not(.is-active) [data-motion] { opacity: 0; }

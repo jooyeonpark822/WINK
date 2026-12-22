@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko" class="scroll-mode">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WINK · 발표 장표 (세로 보기)</title>
+  <link rel="stylesheet" href="deck.css">
+</head>
+<body>
+  <!-- 세로 보기: 모든 장을 위에서 아래로 이어 붙여 스크롤로 본다. 각 장은 화면에 들어올 때 모션이 재생된다 -->
+  <div id="scroller"><main id="stage" aria-live="polite"></main></div>
+
+  <div id="hud" hidden>
+    <span id="hud-page"></span>
+    <span id="hud-server"></span>
+  </div>
+
+  <script src="live.js"></script>
+  <script src="deck.js"></script>
+</body>
+</html>

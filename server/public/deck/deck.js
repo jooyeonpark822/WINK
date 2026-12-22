@@ -8,8 +8,21 @@
   const W = 1920, H = 1080;
   // 확인·캡처용: 주소에 ?static 을 붙이면 전환·모션 없이 바로 최종 화면을 보여준다
   if (new URLSearchParams(location.search).has('static')) document.documentElement.classList.add('static');
+  // [세로 보기] scroll.html (또는 ?scroll): 모든 장을 세로로 이어 붙여 스크롤로 본다
+  if (new URLSearchParams(location.search).has('scroll')) document.documentElement.classList.add('scroll-mode');
+  const SCROLL = document.documentElement.classList.contains('scroll-mode');
+  if (SCROLL && !document.getElementById('scroller')) { const sc = document.createElement('div'); sc.id = 'scroller'; stage.before(sc); sc.appendChild(stage); }
+  const PAD = 24;
 
   function fit() {
+    if (SCROLL) {
+      const vw = document.documentElement.clientWidth;
+      const s = Math.min((vw - PAD * 2) / W, 1);
+      stage.style.transform = `scale(${s})`;
+      stage.style.left = (vw - W * s) / 2 + 'px'; stage.style.top = PAD + 'px';
+      document.getElementById('scroller').style.height = stage.offsetHeight * s + PAD * 2 + 'px';
+      return;
+    }
     const s = Math.min(innerWidth / W, innerHeight / H);
     stage.style.transform = `scale(${s}) translate(-50%, -50%)`;
   }
@@ -40,8 +53,8 @@
   // 글꼴이 다 들어온 뒤에 위치를 잰다 (자동 모션 순서, 플로우 점 위치)
   try { await document.fonts.ready; } catch (e) {}
   const stageRect = () => stage.getBoundingClientRect();
-  const box = (el) => {  // 1920x1080 무대 좌표로 변환한 위치
-    const r = el.getBoundingClientRect(), sr = stageRect(), k = sr.height / H;
+  const box = (el) => {  // 1920x1080 무대 좌표로 변환한 위치 (세로 보기에서는 그 장 기준)
+    const r = el.getBoundingClientRect(), sr = (SCROLL && el.closest('.slide') || stage).getBoundingClientRect(), k = stageRect().width / W;
     return { x: (r.left - sr.left) / k, y: (r.top - sr.top) / k, w: r.width / k, h: r.height / k };
   };
 
@@ -130,6 +143,9 @@
     return true;
   }
 
+  // [세로 보기] 탭·점을 장마다 그 장 상태로 그려서 박아 둔다
+  if (SCROLL) slides.forEach((s) => { if (!s.__flow) return; shownTab = -1; updateFlow(s); const c = flow.cloneNode(true); c.classList.add('on'); s.appendChild(c); });
+
   // ======================================================================
   // [모바일 UI] 실제 프로토타입(proto/, 원본 wink-ui)을 폰 프레임에 띄운다.
   //  <div class="proto" data-scene="장면이름" style="left:..;top:.."></div>
@@ -208,7 +224,7 @@
       el.querySelector('.psb').classList.toggle('dark', dark);
     } catch (e) {}
   }
-  setInterval(() => { slides[cur] && slides[cur].querySelectorAll('.proto').forEach(tintBar); }, 250);
+  setInterval(() => { stage.querySelectorAll('.slide.is-active .proto').forEach(tintBar); }, 250);
   async function stopProto(el) { const sl = el.closest('.slide'); if (sl) sl.__seq = (sl.__seq || 0) + 1; el.classList.remove('seq-idle'); const d = await el.__ready; d.stop(); }
   function syncModeUI() {
     document.documentElement.dataset.mode = mode;
@@ -216,7 +232,7 @@
   }
   function setMode(m) {
     mode = m; localStorage.setItem('wink-mode', m); syncModeUI();
-    slides[cur] && slides[cur].querySelectorAll('.proto').forEach(runProto);
+    stage.querySelectorAll('.slide.is-active .proto').forEach(runProto);
   }
   syncModeUI();
 
@@ -347,6 +363,15 @@
   addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
     const k = e.key;
+    if (SCROLL && !vidFull.isOpen()) {
+      if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); scrollToSlide(cur + 1); }
+      else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); scrollToSlide(cur - 1); }
+      else if (k === 'Home') { e.preventDefault(); scrollToSlide(0); }
+      else if (k === 'End') { e.preventDefault(); scrollToSlide(slides.length - 1); }
+      else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+      else if (k === 'm' || k === 'M') setMode(mode === 'video' ? 'live' : 'video');
+      return;
+    }
     if (vidFull.isOpen()) {
       if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'PageDown' || k === 'PageUp') { e.preventDefault(); vidFull.close(); go(cur + (k === 'ArrowRight' || k === 'PageDown' ? 1 : -1)); }
       else vidFull.key(e);
@@ -371,6 +396,7 @@
   stage.addEventListener('click', (e) => {
     const v = e.target.closest('.vid');
     if (v) { vidFull.open(v); return; }
+    if (SCROLL) return;
     if (!e.target.closest('a, button, video, [data-interactive]')) go(cur + 1);
   });
 
@@ -382,7 +408,7 @@
   const vidFull = (() => {
     let wrap = null, video = null, from = null, raf = 0;
     const rectOf = (el) => {
-      const r = el.getBoundingClientRect(), k = stageRect().height / H;
+      const r = el.getBoundingClientRect(), k = stageRect().width / W;
       return { l: r.left, t: r.top, w: r.width, h: r.height, rad: (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) * k };
     };
     const place = (r) => Object.assign(wrap.style, { left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: r.rad + 'px' });
@@ -439,6 +465,39 @@
   window.WinkLive.on('status', showStatus); showStatus();
 
   const start = parseInt(location.hash.slice(1), 10);
+
+  // ======================================================================
+  // [세로 보기] 화면에 25% 이상 들어온 장은 모션·영상·폰이 재생되고, 화면 밖으로 나가면 멈춘다
+  // ======================================================================
+  function scrollToSlide(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    const dir = i < cur ? -1 : 1;
+    while (slides[i] && slides[i].hasAttribute('data-skip') && slides[i + dir]) i += dir;
+    slides[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  if (SCROLL) {
+    slides.forEach((s, i) => { const n = document.createElement('span'); n.className = 'slide-no'; n.textContent = String(i + 1).padStart(2, '0'); s.appendChild(n); });
+    fit();
+    const ratio = new Map();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        const s = en.target; ratio.set(s, en.intersectionRatio);
+        if (en.intersectionRatio >= 0.25 && !s.classList.contains('is-active')) { enter(s); s.classList.add('revealed'); }
+        else if (!en.isIntersecting && s.classList.contains('is-active')) leave(s);
+      });
+      let best = cur, bv = -1;
+      slides.forEach((s, i) => { const v = ratio.get(s) || 0; if (v > bv) { bv = v; best = i; } });
+      if (best !== cur && bv > 0) {
+        cur = best;
+        history.replaceState(null, '', `#${cur + 1}`);
+        hud.querySelector('#hud-page').textContent = `${cur + 1} / ${slides.length} · ${slides[cur].dataset.id || ''}`;
+      }
+    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+    cur = 0;
+    if (Number.isFinite(start) && slides[start - 1]) slides[start - 1].scrollIntoView({ block: 'center' });
+    slides.forEach((s) => io.observe(s));
+    return;
+  }
   go(Number.isFinite(start) ? start - 1 : 0);
 })();
 
@@ -448,6 +507,7 @@ document.addEventListener('slide:leave', (e) => {
   const s = e.target;
   if (!s.hasAttribute || !s.hasAttribute('data-letter')) return;
   const html = document.documentElement;
+  if (html.classList.contains('scroll-mode')) return;
   if (html.classList.contains('back')) return;
   html.classList.add('letter-zoom');
   clearTimeout(window.__letterT1); clearTimeout(window.__letterT2);
