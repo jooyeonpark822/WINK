@@ -11,16 +11,17 @@
   // [세로 보기] scroll.html (또는 ?scroll): 모든 장을 세로로 이어 붙여 스크롤로 본다
   if (new URLSearchParams(location.search).has('scroll')) document.documentElement.classList.add('scroll-mode');
   const SCROLL = document.documentElement.classList.contains('scroll-mode');
-  if (SCROLL && !document.getElementById('scroller')) { const sc = document.createElement('div'); sc.id = 'scroller'; stage.before(sc); sc.appendChild(stage); }
-  const PAD = 24;
+  const STEP = 900;  // [세로 보기] 한 페이지 안에서 다음 장으로 넘어가는 데 필요한 스크롤 길이(무대 좌표)
+  let zoom = 1, stickTop = 0;
 
   function fit() {
     if (SCROLL) {
-      const vw = document.documentElement.clientWidth;
-      const s = Math.min((vw - PAD * 2) / W, 1);
-      stage.style.transform = `scale(${s})`;
-      stage.style.left = (vw - W * s) / 2 + 'px'; stage.style.top = PAD + 'px';
-      document.getElementById('scroller').style.height = stage.offsetHeight * s + PAD * 2 + 'px';
+      // 화면 가로에 꽉 차게 (양옆 검은 띠 없음). 장이 화면보다 높으면 가운데를 기준으로 고정
+      zoom = document.documentElement.clientWidth / W;
+      stage.style.zoom = zoom;
+      const nb = document.getElementById('navbar'); if (nb) nb.style.zoom = zoom;
+      stickTop = Math.min(0, (innerHeight - H * zoom) / 2);
+      document.documentElement.style.setProperty('--stick', stickTop / zoom + 'px');
       return;
     }
     const s = Math.min(innerWidth / W, innerHeight / H);
@@ -48,6 +49,27 @@
     }
   }
   const slides = [...stage.querySelectorAll('.slide')];
+
+  // [세로 보기] 페이지 묶기: 같은 플로우 탭의 연속된 장, 그리고 data-continue 장(앞 장에 이어짐)은 한 페이지.
+  //  페이지는 화면에 붙어(sticky) 있고, 스크롤하면 그 안에서 다음 장으로 넘어간다. 마지막 장까지 봐야 다음 페이지로 내려간다.
+  const pages = [];
+  if (SCROLL) {
+    let pg = null;
+    slides.forEach((s) => {
+      if (s.hasAttribute('data-skip')) return;
+      const st = s.querySelector('.steps');
+      const tab = st ? [...st.children].findIndex((x) => x.classList.contains('on')) : null;
+      const join = pg && (s.hasAttribute('data-continue') || (tab !== null && tab === pg.tab));
+      if (!join) {
+        pg = { el: document.createElement('div'), inner: document.createElement('div'), slides: [], tab, shown: 0 };
+        pg.el.className = 'page'; pg.inner.className = 'page-in'; pg.el.appendChild(pg.inner);
+        s.before(pg.el); pages.push(pg);
+      }
+      s.__page = pg; s.__step = pg.slides.length;
+      pg.slides.push(s); pg.inner.appendChild(s);
+    });
+    pages.forEach((pg) => { pg.el.style.height = H + (pg.slides.length - 1) * STEP + 'px'; pg.slides[0].classList.add('is-shown'); });
+  }
   slides.forEach((s) => s.querySelectorAll('[data-esp]').forEach((el) => window.WinkEspPanel(el)));
 
   // 글꼴이 다 들어온 뒤에 위치를 잰다 (자동 모션 순서, 플로우 점 위치)
@@ -246,11 +268,17 @@
   const secnav = document.createElement('nav');
   secnav.id = 'secnav';
   secnav.innerHTML = secStart.map((x, j) => `<button data-i="${j}">${x.name}</button>`).join('');
-  secnav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(secStart[+b.dataset.i].at); });
-  stage.appendChild(secnav);
+  secnav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) (SCROLL ? scrollToSlide : go)(secStart[+b.dataset.i].at); });
+  if (SCROLL) {
+    // 세로 보기: 화면 맨 위에 고정. 표지에서는 보이고, 2페이지부터는 위로 숨었다가 위쪽에 마우스를 올리면 나타난다
+    const nb = document.createElement('div'); nb.id = 'navbar'; nb.appendChild(secnav); document.body.appendChild(nb); nb.style.zoom = zoom;
+    addEventListener('mousemove', (e) => { secnav.__near = e.clientY < 110 * zoom; peekNav(); });
+    document.addEventListener('mouseleave', () => { secnav.__near = false; peekNav(); });
+  } else stage.appendChild(secnav);
   const peek = (on) => secnav.classList.toggle('peek', on);
-  stage.addEventListener('mousemove', (e) => { const sr = stageRect(); peek((e.clientY - sr.top) / (sr.height / H) < 110); });
-  stage.addEventListener('mouseleave', () => peek(false));
+  const peekNav = () => peek(!!(secnav.__near || secnav.__top));
+  if (!SCROLL) stage.addEventListener('mousemove', (e) => { const sr = stageRect(); peek((e.clientY - sr.top) / (sr.height / H) < 110); });
+  if (!SCROLL) stage.addEventListener('mouseleave', () => peek(false));
   function updateSecnav() { const k = secOf(cur); [...secnav.children].forEach((b, j) => b.classList.toggle('on', j === k)); }
 
   // ======================================================================
@@ -352,6 +380,7 @@
     s.classList.remove('is-active', 'revealed');
     s.querySelectorAll('video[data-video]').forEach((v) => v.pause());
     s.querySelectorAll('.proto').forEach(stopProto);
+    s.querySelectorAll('.vid > video').forEach((v) => { v.pause(); v.parentNode.classList.remove('vid-playing'); });
     s.dispatchEvent(new CustomEvent('slide:leave'));
   }
   // [모션] 다시 들어올 때마다 처음부터 재생되게 애니메이션을 리셋한다
@@ -395,10 +424,28 @@
   window.focus();
   stage.addEventListener('click', (e) => {
     const v = e.target.closest('.vid');
-    if (v) { vidFull.open(v); return; }
-    if (SCROLL) return;
+    if (v) { SCROLL ? inlineVid(v) : vidFull.open(v); return; }
+    if (SCROLL) {
+      // 장마다 박아 둔 탭·점을 누르면 그 위치로 스크롤
+      const tb = e.target.closest('#flow .steps button'), dt = e.target.closest('#flow .fdot');
+      if (tb) { const k = [...tb.parentNode.children].indexOf(tb), c = chapters.find((c) => c.tab === k); if (c) scrollToSlide(c.slides[0]); }
+      else if (dt) { const sl = dt.closest('.slide'), c = chapters.filter((c) => c.tab === sl.__flow.tab)[[...dt.parentNode.children].indexOf(dt)]; if (c) scrollToSlide(c.slides[0]); }
+      return;
+    }
     if (!e.target.closest('a, button, video, [data-interactive]')) go(cur + 1);
   });
+
+  // [세로 보기] 영상은 확대하지 않고 그 자리에서 재생/멈춤
+  function inlineVid(el) {
+    let v = el.querySelector('video');
+    if (!v) {
+      v = document.createElement('video'); v.src = el.dataset.src || ''; v.playsInline = true;
+      const img = el.querySelector('img'); if (img) { v.poster = img.src; img.remove(); }
+      v.addEventListener('ended', () => el.classList.remove('vid-playing'));
+      el.prepend(v);
+    }
+    if (v.paused) { v.play().catch(() => {}); el.classList.add('vid-playing'); } else { v.pause(); el.classList.remove('vid-playing'); }
+  }
 
   // ======================================================================
   // [영상] 전체화면 재생 (Figma [일괄] 어노테이션)
@@ -469,33 +516,57 @@
   // ======================================================================
   // [세로 보기] 화면에 25% 이상 들어온 장은 모션·영상·폰이 재생되고, 화면 밖으로 나가면 멈춘다
   // ======================================================================
-  function scrollToSlide(i) {
+  function scrollToSlide(i, instant) {
     i = Math.max(0, Math.min(slides.length - 1, i));
     const dir = i < cur ? -1 : 1;
     while (slides[i] && slides[i].hasAttribute('data-skip') && slides[i + dir]) i += dir;
-    slides[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const sl = slides[i], pg = sl.__page; if (!pg) return;
+    const top = scrollY + pg.el.getBoundingClientRect().top - stickTop + (sl.__step ? (sl.__step + 0.2) * STEP * zoom : 0);
+    scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
   }
   if (SCROLL) {
     slides.forEach((s, i) => { const n = document.createElement('span'); n.className = 'slide-no'; n.textContent = String(i + 1).padStart(2, '0'); s.appendChild(n); });
-    fit();
-    const ratio = new Map();
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        const s = en.target; ratio.set(s, en.intersectionRatio);
-        if (en.intersectionRatio >= 0.25 && !s.classList.contains('is-active')) { enter(s); s.classList.add('revealed'); }
-        else if (!en.isIntersecting && s.classList.contains('is-active')) leave(s);
+    const html = document.documentElement;
+    let lastY = scrollY, raf = 0;
+    function switchStep(pg, idx) {
+      const prev = pg.slides[pg.shown], next = pg.slides[idx];
+      html.classList.toggle('same-tab', !!(prev.__flow && next.__flow));
+      html.classList.toggle('cut', idx === pg.shown + 1 && next.hasAttribute('data-continue'));
+      prev.classList.remove('is-shown'); if (prev.classList.contains('is-active')) leave(prev);
+      next.classList.add('is-shown'); pg.shown = idx;
+    }
+    function update() {
+      raf = 0;
+      if (scrollY !== lastY) html.classList.toggle('back', scrollY < lastY);
+      lastY = scrollY;
+      const vh = innerHeight;
+      let best = null, bv = 0;
+      pages.forEach((pg, k) => {
+        const r = pg.el.getBoundingClientRect(), ir = pg.inner.getBoundingClientRect();
+        const d = Math.max(0, ir.top - r.top);
+        const idx = Math.min(pg.slides.length - 1, Math.floor(d / (STEP * zoom) + 0.35));
+        if (idx !== pg.shown) switchStep(pg, idx);
+        const vis = Math.max(0, Math.min(ir.bottom, vh) - Math.max(ir.top, 0)) / ir.height;
+        const s = pg.slides[pg.shown];
+        if (vis >= 0.25 && !s.classList.contains('is-active')) { enter(s); s.classList.add('revealed'); }
+        else if (vis === 0 && s.classList.contains('is-active')) leave(s);
+        if (vis > bv) { bv = vis; best = s; }
+        if (k === 0) { secnav.__top = vis > 0.5; peekNav(); }
       });
-      let best = cur, bv = -1;
-      slides.forEach((s, i) => { const v = ratio.get(s) || 0; if (v > bv) { bv = v; best = i; } });
-      if (best !== cur && bv > 0) {
-        cur = best;
-        history.replaceState(null, '', `#${cur + 1}`);
-        hud.querySelector('#hud-page').textContent = `${cur + 1} / ${slides.length} · ${slides[cur].dataset.id || ''}`;
+      if (best) {
+        const i = slides.indexOf(best);
+        if (i !== cur) {
+          cur = i; updateSecnav();
+          history.replaceState(null, '', `#${cur + 1}`);
+          hud.querySelector('#hud-page').textContent = `${cur + 1} / ${slides.length} · ${best.dataset.id || ''}`;
+        }
       }
-    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
-    cur = 0;
-    if (Number.isFinite(start) && slides[start - 1]) slides[start - 1].scrollIntoView({ block: 'center' });
-    slides.forEach((s) => io.observe(s));
+    }
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+    addEventListener('resize', () => { fit(); update(); });
+    cur = 0; fit();
+    if (Number.isFinite(start) && slides[start - 1]) scrollToSlide(start - 1, true);
+    update();
     return;
   }
   go(Number.isFinite(start) ? start - 1 : 0);

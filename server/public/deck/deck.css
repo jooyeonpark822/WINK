@@ -449,13 +449,22 @@ html[data-mode="live"] .proto .pctl button[data-m="pause"] { display: none; }
 .static [data-letter] .env-logo, .static [data-letter] .env-text span { animation: none !important; }
 
 /* ===== [세로 보기] scroll.html — 모든 장을 세로로 이어 붙여 스크롤 ===== */
-html.scroll-mode, html.scroll-mode body { height: auto; overflow-x: hidden; overflow-y: auto; background: #0e0f12; }
-.scroll-mode #scroller { position: relative; }
-.scroll-mode #stage { left: 0; top: 0; height: auto; overflow: visible; background: transparent; }
-.scroll-mode .slide { position: relative; inset: auto; width: var(--stage-w); height: var(--stage-h); margin-bottom: 48px; overflow: hidden; background: var(--bg); opacity: 1; visibility: visible; transition: none; }
+/* 스크롤은 문서(html)가 한다: body·무대에 overflow를 주면 sticky가 풀리므로 주지 않는다 */
+html.scroll-mode { height: auto; overflow-x: hidden; overflow-y: auto; background: var(--bg); }
+.scroll-mode body { height: auto; overflow: visible; background: var(--bg); }
+.scroll-mode #stage { position: relative; left: 0; top: 0; height: auto; overflow: visible; transform: none; background: var(--bg); }
+/* 페이지 = 화면에 붙어 있는 1920x1080 틀. 여러 장을 묶은 페이지는 스크롤하면 안에서 다음 장으로 바뀐다 */
+.scroll-mode .page { position: relative; width: var(--stage-w); }
+.scroll-mode .page-in { position: sticky; top: var(--stick, 0px); width: var(--stage-w); height: var(--stage-h); overflow: hidden; background: var(--bg); }
 .scroll-mode .slide[data-skip] { display: none; }
-.scroll-mode .slide #flow { opacity: 1; }
-.scroll-mode #stage > #flow, .scroll-mode #secnav { display: none; }
-.scroll-mode .slide-no { position: absolute; right: 28px; bottom: 20px; z-index: 9; font: 600 22px/1 'Pretendard', sans-serif; color: rgba(26, 28, 34, .35); pointer-events: none; }
-.scroll-mode .slide #flow, .scroll-mode .slide #flow * { pointer-events: none !important; }
+.scroll-mode .slide.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease, visibility 0s; }
 .scroll-mode .slide:not(.is-active) [data-motion] { opacity: 0; }
+.scroll-mode .slide #flow { opacity: 1; }
+.scroll-mode #stage > #flow { display: none; }
+.scroll-mode .slide-no { position: absolute; right: 28px; bottom: 20px; z-index: 9; font: 600 22px/1 'Pretendard', sans-serif; color: rgba(26, 28, 34, .35); pointer-events: none; }
+/* 위쪽 구간 이동 막대: 화면에 고정(표지에서는 보이고, 그다음부터는 위로 숨었다가 마우스를 올리면 나타남) */
+.scroll-mode #navbar { position: fixed; left: 0; top: 0; width: var(--stage-w); height: 0; z-index: 30; }
+/* 영상: 확대 없이 그 자리에서 재생 */
+.scroll-mode .vid { cursor: pointer; }
+.scroll-mode .vid.vid-playing .vid-play { opacity: 0; }
+.scroll-mode .vid:hover > video { scale: 1; }
