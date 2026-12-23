@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="430" height="449" viewBox="0 0 430 449" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="bi:people-fill">
+<path id="Vector" d="M136 365C136 365 115 365 115 344C115 323 136 260 220 260C304 260 325 323 325 344C325 365 304 365 304 365H136ZM220 239C236.709 239 252.733 232.363 264.548 220.548C276.363 208.733 283 192.709 283 176C283 159.291 276.363 143.267 264.548 131.452C252.733 119.637 236.709 113 220 113C203.291 113 187.267 119.637 175.452 131.452C163.637 143.267 157 159.291 157 176C157 192.709 163.637 208.733 175.452 220.548C187.267 232.363 203.291 239 220 239Z" fill="url(#paint0_linear_0_8)"/>
+<circle id="Ellipse 168" cx="220" cy="239" r="207.375" stroke-width="5.25" stroke="url(#paint1_linear_0_8)"/>
+<circle id="Ellipse 169" cx="254" cy="36" r="36" fill="#FFE6F4"/>
+<ellipse id="Ellipse 170" cx="27" cy="165.5" rx="27" ry="27.5" fill="#FFE6F4"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_8" x1="220" y1="113" x2="220" y2="365" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFE6F4"/>
+<stop offset="0.778846" stop-color="#FFD8EC"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_8" x1="220" y1="117.5" x2="220" y2="352" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFECF6"/>
+<stop offset="1" stop-color="#FFE0F0"/>
+</linearGradient>
+</defs>
+</svg>

@@ -1,0 +1,102 @@
+/* 로고 제작선 모션: Figma Motion(노드 2387:21809)의 키프레임을 그대로 옮긴 것. 화면에 보일 때만(.on) 돈다 */
+@property --scaleX-transform { syntax: '<number>'; initial-value: 1; inherits: false; }
+@property --scaleY-transform { syntax: '<number>'; initial-value: 1; inherits: false; }
+@property --motion-scale-x { syntax: '<number>'; initial-value: 1; inherits: false; }
+.on [data-mo="21817"] { animation: lg21817-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21817-opacity { 0% { opacity: 0; } 10.333% { animation-timing-function: ease-in-out; opacity: 0; } 20.333% { opacity: 1; } 59% { animation-timing-function: ease-in-out; opacity: 1; } 69.667% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="21829"] { animation: lg21829-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21829-opacity { 0% { opacity: 0; } 31.833% { animation-timing-function: ease-in-out; opacity: 0; } 39.667% { opacity: 1; } 64.833% { animation-timing-function: ease-in-out; opacity: 1; } 66.833% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="21837"] { animation: lg21837-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21837-opacity { 0% { opacity: 0; } 34% { animation-timing-function: ease-in-out; opacity: 0; } 41.833% { opacity: 1; } 66.333% { animation-timing-function: ease-in-out; opacity: 1; } 68.333% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="21845"] { animation: lg21845-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21845-opacity { 0% { opacity: 0; } 36.667% { animation-timing-function: ease-in-out; opacity: 0; } 44.5% { opacity: 1; } 68% { animation-timing-function: ease-in-out; opacity: 1; } 70% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="21853"] { animation: lg21853-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21853-opacity { 0% { opacity: 0; } 39.5% { animation-timing-function: ease-in-out; opacity: 0; } 47.333% { opacity: 1; } 69.833% { animation-timing-function: ease-in-out; opacity: 1; } 71.833% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="21861"] { animation: lg21861-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21861-opacity { 0% { opacity: 0; } 42.833% { animation-timing-function: ease-in-out; opacity: 0; } 50.667% { opacity: 1; } 71.667% { animation-timing-function: ease-in-out; opacity: 1; } 73.667% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="21869"] { animation: lg21869-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21869-opacity { 0% { opacity: 0; } 37.5% { animation-timing-function: ease-in-out; opacity: 0; } 45.333% { opacity: 1; } 68.833% { animation-timing-function: ease-in-out; opacity: 1; } 70.833% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="21883"] { animation: lg21883-opacity 6s linear infinite; }
+.on [data-mo="21883"] path { animation: lg21883-path-trim 6s linear infinite; }
+@keyframes lg21883-opacity { 0% { opacity: 0; } 20.333% { animation-timing-function: ease-in-out; opacity: 0; } 21.833% { opacity: 1; } 35% { animation-timing-function: ease-in-out; opacity: 1; } 40.333% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lg21883-path-trim { 0% { stroke-dasharray: 0 1; visibility: hidden; } 20.333% { animation-timing-function: ease-in-out; stroke-dasharray: 0 1; visibility: hidden; } 34.667% { stroke-dasharray: 1 1; visibility: visible; } 100% { stroke-dasharray: 1 1; visibility: visible; } }
+.on [data-mo="21896"] { animation: lg21896-opacity 6s linear infinite; }
+.on [data-mo="21896"] path { animation: lg21896-path-trim 6s linear infinite; }
+@keyframes lg21896-opacity { 0% { opacity: 0; } 22.5% { animation-timing-function: ease-in-out; opacity: 0; } 24% { opacity: 1; } 37.167% { animation-timing-function: ease-in-out; opacity: 1; } 42.5% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lg21896-path-trim { 0% { stroke-dasharray: 0 1; visibility: hidden; } 22.5% { animation-timing-function: ease-in-out; stroke-dasharray: 0 1; visibility: hidden; } 36.833% { stroke-dasharray: 1 1; visibility: visible; } 100% { stroke-dasharray: 1 1; visibility: visible; } }
+.on [data-mo="21909"] { animation: lg21909-opacity 6s linear infinite; }
+.on [data-mo="21909"] path { animation: lg21909-path-trim 6s linear infinite; }
+@keyframes lg21909-opacity { 0% { opacity: 0; } 25.167% { animation-timing-function: ease-in-out; opacity: 0; } 26.667% { opacity: 1; } 39.833% { animation-timing-function: ease-in-out; opacity: 1; } 45.167% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lg21909-path-trim { 0% { stroke-dasharray: 0 1; visibility: hidden; } 25.167% { animation-timing-function: ease-in-out; stroke-dasharray: 0 1; visibility: hidden; } 39.5% { stroke-dasharray: 1 1; visibility: visible; } 100% { stroke-dasharray: 1 1; visibility: visible; } }
+.on [data-mo="21922"] { animation: lg21922-opacity 6s linear infinite; }
+.on [data-mo="21922"] path { animation: lg21922-path-trim 6s linear infinite; }
+@keyframes lg21922-opacity { 0% { opacity: 0; } 28% { animation-timing-function: ease-in-out; opacity: 0; } 29.5% { opacity: 1; } 42.667% { animation-timing-function: ease-in-out; opacity: 1; } 48% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lg21922-path-trim { 0% { stroke-dasharray: 0 1; visibility: hidden; } 28% { animation-timing-function: ease-in-out; stroke-dasharray: 0 1; visibility: hidden; } 42.333% { stroke-dasharray: 1 1; visibility: visible; } 100% { stroke-dasharray: 1 1; visibility: visible; } }
+.on [data-mo="21935"] { animation: lg21935-opacity 6s linear infinite; }
+.on [data-mo="21935"] path { animation: lg21935-path-trim 6s linear infinite; }
+@keyframes lg21935-opacity { 0% { opacity: 0; } 28% { animation-timing-function: ease-in-out; opacity: 0; } 29.5% { opacity: 1; } 42.667% { animation-timing-function: ease-in-out; opacity: 1; } 48% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lg21935-path-trim { 0% { stroke-dasharray: 0 1; visibility: hidden; } 28% { animation-timing-function: ease-in-out; stroke-dasharray: 0 1; visibility: hidden; } 42.333% { stroke-dasharray: 1 1; visibility: visible; } 100% { stroke-dasharray: 1 1; visibility: visible; } }
+.on [data-mo="21948"] { animation: lg21948-opacity 6s linear infinite; }
+.on [data-mo="21948"] path { animation: lg21948-path-trim 6s linear infinite; }
+@keyframes lg21948-opacity { 0% { opacity: 0; } 31.333% { animation-timing-function: ease-in-out; opacity: 0; } 32.833% { opacity: 1; } 46% { animation-timing-function: ease-in-out; opacity: 1; } 51.333% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lg21948-path-trim { 0% { stroke-dasharray: 0 1; visibility: hidden; } 31.333% { animation-timing-function: ease-in-out; stroke-dasharray: 0 1; visibility: hidden; } 45.667% { stroke-dasharray: 1 1; visibility: visible; } 100% { stroke-dasharray: 1 1; visibility: visible; } }
+.on [data-mo="21961"] { animation: lg21961-opacity 6s linear infinite; }
+.on [data-mo="21961"] path { animation: lg21961-path-trim 6s linear infinite; }
+@keyframes lg21961-opacity { 0% { opacity: 0; } 31.333% { animation-timing-function: ease-in-out; opacity: 0; } 32.833% { opacity: 1; } 46% { animation-timing-function: ease-in-out; opacity: 1; } 51.333% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lg21961-path-trim { 0% { stroke-dasharray: 0 1; visibility: hidden; } 31.333% { animation-timing-function: ease-in-out; stroke-dasharray: 0 1; visibility: hidden; } 45.667% { stroke-dasharray: 1 1; visibility: visible; } 100% { stroke-dasharray: 1 1; visibility: visible; } }
+.on [data-mo="21974"] { animation: lg21974-opacity 6s linear infinite; }
+.on [data-mo="21974"] path { animation: lg21974-path-trim 6s linear infinite; }
+@keyframes lg21974-opacity { 0% { opacity: 0; } 26% { animation-timing-function: ease-in-out; opacity: 0; } 27.5% { opacity: 1; } 40.667% { animation-timing-function: ease-in-out; opacity: 1; } 46% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lg21974-path-trim { 0% { stroke-dasharray: 0 1; visibility: hidden; } 26% { animation-timing-function: ease-in-out; stroke-dasharray: 0 1; visibility: hidden; } 40.333% { stroke-dasharray: 1 1; visibility: visible; } 100% { stroke-dasharray: 1 1; visibility: visible; } }
+.on [data-mo="21981"] { animation: lg21981-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21981-opacity { 0% { animation-timing-function: ease-in-out; opacity: 0; } 3.667% { opacity: 1; } 65.833% { animation-timing-function: ease-in-out; opacity: 1; } 76.833% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="21989"] { --scaleX-transform: 0.001; transform: scaleX(var(--scaleX-transform, 0.001)); transform-origin: 50% 50%; animation: lg21989-scaleX 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21989-scaleX { 0% { --scaleX-transform: 0.001; } 2.667% { animation-timing-function: ease-in-out; --scaleX-transform: 0.001; } 14% { --scaleX-transform: 1; } 62.8% { animation-timing-function: ease-in-out; --scaleX-transform: 1; } 73.967% { --scaleX-transform: 0.001; } 100% { --scaleX-transform: 0.001; } }
+.on [data-mo="21997"] { --scaleX-transform: 0.001; transform: scaleX(var(--scaleX-transform, 0.001)); transform-origin: 50% 50%; animation: lg21997-scaleX 6s linear; animation-iteration-count: infinite; }
+@keyframes lg21997-scaleX { 0% { --scaleX-transform: 0.001; } 3.917% { animation-timing-function: ease-in-out; --scaleX-transform: 0.001; } 15.25% { --scaleX-transform: 1; } 63.488% { animation-timing-function: ease-in-out; --scaleX-transform: 1; } 74.654% { --scaleX-transform: 0.001; } 100% { --scaleX-transform: 0.001; } }
+.on [data-mo="22005"] { --scaleX-transform: 0.001; transform: scaleX(var(--scaleX-transform, 0.001)); transform-origin: 50% 50%; animation: lg22005-scaleX 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22005-scaleX { 0% { --scaleX-transform: 0.001; } 5.167% { animation-timing-function: ease-in-out; --scaleX-transform: 0.001; } 16.5% { --scaleX-transform: 1; } 64.175% { animation-timing-function: ease-in-out; --scaleX-transform: 1; } 75.342% { --scaleX-transform: 0.001; } 100% { --scaleX-transform: 0.001; } }
+.on [data-mo="22013"] { --scaleX-transform: 0.001; transform: scaleX(var(--scaleX-transform, 0.001)); transform-origin: 50% 50%; animation: lg22013-scaleX 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22013-scaleX { 0% { --scaleX-transform: 0.001; } 6.417% { animation-timing-function: ease-in-out; --scaleX-transform: 0.001; } 17.75% { --scaleX-transform: 1; } 64.863% { animation-timing-function: ease-in-out; --scaleX-transform: 1; } 76.029% { --scaleX-transform: 0.001; } 100% { --scaleX-transform: 0.001; } }
+.on [data-mo="22021"] { --scaleX-transform: 0.001; transform: scaleX(var(--scaleX-transform, 0.001)); transform-origin: 50% 50%; animation: lg22021-scaleX 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22021-scaleX { 0% { --scaleX-transform: 0.001; } 7.667% { animation-timing-function: ease-in-out; --scaleX-transform: 0.001; } 19% { --scaleX-transform: 1; } 65.55% { animation-timing-function: ease-in-out; --scaleX-transform: 1; } 76.717% { --scaleX-transform: 0.001; } 100% { --scaleX-transform: 0.001; } }
+.on [data-mo="22029"] { --scaleY-transform: 0.001; transform: scaleY(var(--scaleY-transform, 0.001)); transform-origin: 50% 50%; animation: lg22029-scaleY 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22029-scaleY { 0% { --scaleY-transform: 0.001; } 4.833% { animation-timing-function: ease-in-out; --scaleY-transform: 0.001; } 16.167% { --scaleY-transform: 1; } 63.992% { animation-timing-function: ease-in-out; --scaleY-transform: 1; } 75.158% { --scaleY-transform: 0.001; } 100% { --scaleY-transform: 0.001; } }
+.on [data-mo="22037"] { --scaleY-transform: 0.001; transform: scaleY(var(--scaleY-transform, 0.001)); transform-origin: 50% 50%; animation: lg22037-scaleY 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22037-scaleY { 0% { --scaleY-transform: 0.001; } 6.25% { animation-timing-function: ease-in-out; --scaleY-transform: 0.001; } 17.583% { --scaleY-transform: 1; } 64.771% { animation-timing-function: ease-in-out; --scaleY-transform: 1; } 75.938% { --scaleY-transform: 0.001; } 100% { --scaleY-transform: 0.001; } }
+.on [data-mo="22045"] { --scaleY-transform: 0.001; transform: scaleY(var(--scaleY-transform, 0.001)); transform-origin: 50% 50%; animation: lg22045-scaleY 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22045-scaleY { 0% { --scaleY-transform: 0.001; } 7.667% { animation-timing-function: ease-in-out; --scaleY-transform: 0.001; } 19% { --scaleY-transform: 1; } 65.55% { animation-timing-function: ease-in-out; --scaleY-transform: 1; } 76.717% { --scaleY-transform: 0.001; } 100% { --scaleY-transform: 0.001; } }
+.on [data-mo="22053"] { --scaleY-transform: 0.001; transform: scaleY(var(--scaleY-transform, 0.001)); transform-origin: 50% 50%; animation: lg22053-scaleY 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22053-scaleY { 0% { --scaleY-transform: 0.001; } 9.083% { animation-timing-function: ease-in-out; --scaleY-transform: 0.001; } 20.417% { --scaleY-transform: 1; } 66.329% { animation-timing-function: ease-in-out; --scaleY-transform: 1; } 77.496% { --scaleY-transform: 0.001; } 100% { --scaleY-transform: 0.001; } }
+.on [data-mo="22061"] { --scaleY-transform: 0.001; transform: scaleY(var(--scaleY-transform, 0.001)); transform-origin: 50% 50%; animation: lg22061-scaleY 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22061-scaleY { 0% { --scaleY-transform: 0.001; } 10.5% { animation-timing-function: ease-in-out; --scaleY-transform: 0.001; } 21.833% { --scaleY-transform: 1; } 67.108% { animation-timing-function: ease-in-out; --scaleY-transform: 1; } 78.275% { --scaleY-transform: 0.001; } 100% { --scaleY-transform: 0.001; } }
+.on [data-mo="22069"] { --scaleY-transform: 0.001; transform: scaleY(var(--scaleY-transform, 0.001)); transform-origin: 50% 50%; animation: lg22069-scaleY 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22069-scaleY { 0% { --scaleY-transform: 0.001; } 11.917% { animation-timing-function: ease-in-out; --scaleY-transform: 0.001; } 23.25% { --scaleY-transform: 1; } 67.888% { animation-timing-function: ease-in-out; --scaleY-transform: 1; } 79.054% { --scaleY-transform: 0.001; } 100% { --scaleY-transform: 0.001; } }
+.on [data-mo="22077"] { animation: lg22077-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22077-opacity { 0% { opacity: 0; } 7% { animation-timing-function: ease-in-out; opacity: 0; } 16.167% { opacity: 1; } 55.833% { animation-timing-function: ease-in-out; opacity: 1; } 65.833% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="22083"] { --motion-origin-x: 50; --motion-origin-y: 50; --motion-scale-x: 0.001; transform: scaleX(var(--motion-scale-x));  animation: lg22083-scale-x 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22083-scale-x { 0% { --motion-scale-x: 0.001; } 7.5% { animation-timing-function: ease-in-out; --motion-scale-x: 0.001; } 18.833% { --motion-scale-x: 1; } 100% { --motion-scale-x: 1; } }
+.on [data-mo="22089"] { --motion-origin-x: 50; --motion-origin-y: 50; --motion-scale-x: 0.001; transform: scaleX(var(--motion-scale-x));  animation: lg22089-scale-x 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22089-scale-x { 0% { --motion-scale-x: 0.001; } 8.417% { animation-timing-function: ease-in-out; --motion-scale-x: 0.001; } 19.75% { --motion-scale-x: 1; } 100% { --motion-scale-x: 1; } }
+.on [data-mo="22095"] { --motion-origin-x: 50; --motion-origin-y: 50; --motion-scale-x: 0.001; transform: scaleX(var(--motion-scale-x));  animation: lg22095-scale-x 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22095-scale-x { 0% { --motion-scale-x: 0.001; } 10.25% { animation-timing-function: ease-in-out; --motion-scale-x: 0.001; } 21.583% { --motion-scale-x: 1; } 100% { --motion-scale-x: 1; } }
+.on [data-mo="22101"] { --scaleX-transform: 0.001; transform: scaleX(var(--scaleX-transform, 0.001)); transform-origin: 50% 50%; animation: lg22101-scaleX 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22101-scaleX { 0% { --scaleX-transform: 0.001; } 11.167% { animation-timing-function: ease-in-out; --scaleX-transform: 0.001; } 22.5% { --scaleX-transform: 1; } 100% { --scaleX-transform: 1; } }
+.on [data-mo="22107"] { --motion-origin-x: 50; --motion-origin-y: 50; --motion-scale-x: 0.001; transform: scaleX(var(--motion-scale-x));  animation: lg22107-scale-x 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22107-scale-x { 0% { --motion-scale-x: 0.001; } 12.083% { animation-timing-function: ease-in-out; --motion-scale-x: 0.001; } 23.417% { --motion-scale-x: 1; } 100% { --motion-scale-x: 1; } }
+.on [data-mo="22113"] { --scaleX-transform: 0.001; transform: scaleX(var(--scaleX-transform, 0.001)); transform-origin: 50% 50%; animation: lg22113-scaleX 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22113-scaleX { 0% { --scaleX-transform: 0.001; } 13% { animation-timing-function: ease-in-out; --scaleX-transform: 0.001; } 24.333% { --scaleX-transform: 1; } 100% { --scaleX-transform: 1; } }
+.on [data-mo="22121"] { animation: lg22121-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22121-opacity { 0% { opacity: 0; } 15.333% { animation-timing-function: ease-in-out; opacity: 0; } 22.5% { opacity: 1; } 55.333% { animation-timing-function: ease-in-out; opacity: 1; } 63% { opacity: 0; } 100% { opacity: 0; } }
+.on [data-mo="22148"] { animation: lg22148-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22148-opacity { 0% { opacity: 0; } 57.5% { animation-timing-function: ease-in-out; opacity: 0; } 65.833% { opacity: 1; } 94.667% { animation-timing-function: ease-in-out; opacity: 1; } 100% { opacity: 0; } }
+.on [data-mo="22155"] { animation: lg22155-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22155-opacity { 0% { opacity: 0; } 59% { animation-timing-function: ease-in-out; opacity: 0; } 67.333% { opacity: 1; } 94.667% { animation-timing-function: ease-in-out; opacity: 1; } 100% { opacity: 0; } }
+.on [data-mo="22162"] { animation: lg22162-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22162-opacity { 0% { opacity: 0; } 60.667% { animation-timing-function: ease-in-out; opacity: 0; } 69% { opacity: 1; } 94.667% { animation-timing-function: ease-in-out; opacity: 1; } 100% { opacity: 0; } }
+.on [data-mo="22169"] { animation: lg22169-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22169-opacity { 0% { opacity: 0; } 62.5% { animation-timing-function: ease-in-out; opacity: 0; } 70.833% { opacity: 1; } 94.667% { animation-timing-function: ease-in-out; opacity: 1; } 100% { opacity: 0; } }
+.on [data-mo="22176"] { animation: lg22176-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22176-opacity { 0% { opacity: 0; } 64.333% { animation-timing-function: ease-in-out; opacity: 0; } 72.667% { opacity: 1; } 94.667% { animation-timing-function: ease-in-out; opacity: 1; } 100% { opacity: 0; } }
+.on [data-mo="22183"] { animation: lg22183-opacity 6s linear; animation-iteration-count: infinite; }
+@keyframes lg22183-opacity { 0% { opacity: 0; } 61.5% { animation-timing-function: ease-in-out; opacity: 0; } 69.833% { opacity: 1; } 94.667% { animation-timing-function: ease-in-out; opacity: 1; } 100% { opacity: 0; } }

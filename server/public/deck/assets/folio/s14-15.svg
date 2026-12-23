@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="25.4093" height="20.6992" viewBox="0 0 25.4093 20.6992" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Heart" d="M12.7047 3.43467C6.72848 -4.20155 -0.907749 2.43873 0.0882808 8.41491C1.08431 13.7271 6.06446 18.3751 12.7047 20.6992C19.3448 18.3751 24.325 13.7271 25.321 8.41491C26.3171 2.43873 18.6808 -4.20155 12.7047 3.43467Z" fill="url(#paint0_linear_0_114)"/>
+<defs>
+<linearGradient id="paint0_linear_0_114" x1="4.68672e-09" y1="-0.25841" x2="4.68672e-09" y2="21.6952" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF9FCF"/>
+<stop offset="1" stop-color="#FF54A5"/>
+</linearGradient>
+</defs>
+</svg>
