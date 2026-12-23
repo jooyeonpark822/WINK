@@ -326,7 +326,7 @@
     dlg.querySelector('p').textContent = tag; dlg.querySelector('h3').textContent = title; dlg.showModal(); say(+c.dataset.talk);
   }));
   dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-x]')) dlg.close(); else if (e.target.closest('[data-re]')) say(cur); });
-  dlg.addEventListener('close', () => { talk++; });
+  dlg.addEventListener('close', () => { if (!dlg.open) talk++; }); // 닫자마자 다른 대화를 열었으면 그 대화는 멈추지 않는다
 
   fit(); setup(); navState();
   let w0 = innerWidth;
