@@ -461,7 +461,6 @@ html.scroll-mode { height: auto; overflow-x: hidden; overflow-y: auto; backgroun
 .scroll-mode .slide:not(.is-active) [data-motion] { opacity: 0; }
 .scroll-mode .slide #flow { opacity: 1; }
 .scroll-mode #stage > #flow { display: none; }
-.scroll-mode .slide-no { position: absolute; right: 28px; bottom: 20px; z-index: 9; font: 600 22px/1 'Pretendard', sans-serif; color: rgba(26, 28, 34, .35); pointer-events: none; }
 /* 위쪽 구간 이동 막대: 화면에 고정(표지에서는 보이고, 그다음부터는 위로 숨었다가 마우스를 올리면 나타남) */
 .scroll-mode #navbar { position: fixed; left: 0; top: 0; width: var(--stage-w); height: 0; z-index: 30; }
 /* 영상: 확대 없이 그 자리에서 재생 */

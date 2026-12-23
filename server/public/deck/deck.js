@@ -530,7 +530,6 @@
     scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
   }
   if (SCROLL) {
-    slides.forEach((s, i) => { const n = document.createElement('span'); n.className = 'slide-no'; n.textContent = String(i + 1).padStart(2, '0'); s.appendChild(n); });
     const html = document.documentElement;
     let lastY = scrollY, raf = 0;
     function switchStep(pg, idx) {
