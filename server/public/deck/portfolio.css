@@ -67,6 +67,10 @@ html:has(.folio), .folio { height: auto; overflow: visible; background: #f8fafc;
 
 /* ===== 영상 플레이어 ===== */
 [data-player] > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+[data-player] > video:fullscreen { object-fit: contain; background: #000; }
+[data-player] > video:popover-open { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; object-fit: contain; background: #000; }
+#shut { position: fixed; inset: 24px 24px auto auto; margin: 0; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .18); color: #fff; font-size: 22px; cursor: pointer; }
+#shut::backdrop, video::backdrop { background: none; pointer-events: none; }
 [data-player] > :not(video) { z-index: 1; transition: opacity .25s; }
 [data-player].playing > :not(video) { opacity: 0; }
 .film-btn { position: absolute; left: 50%; top: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%; background: rgba(255, 255, 255, .92); }
@@ -113,7 +117,8 @@ html:has(.folio), .folio { height: auto; overflow: visible; background: #f8fafc;
 @keyframes tkIn { from { opacity: 0; scale: .85; } }
 @keyframes dot { 0%, 60%, 100% { opacity: .35; translate: 0 0; } 30% { opacity: 1; translate: 0 -5px; } }
 .tk-f { flex: none; padding: 0 32px 28px; display: flex; justify-content: center; }
-.tk-f button { padding: 16px 28px; border-radius: 999px; background: #ffe0f0; color: #ff54a9; }
+.tk-f button { padding: 16px 28px; border-radius: 999px; background: #ffe0f0; color: #ff54a9; visibility: hidden; opacity: 0; translate: 0 8px; transition: opacity .25s, translate .25s; }
+#talk.done .tk-f button { visibility: visible; opacity: 1; translate: 0 0; }
 
 /* ===== 엔딩 ===== */
 .end-btns { position: absolute; left: 0; right: 0; bottom: 72px; z-index: 3; display: flex; justify-content: center; gap: 16px; }

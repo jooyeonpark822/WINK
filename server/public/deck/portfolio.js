@@ -49,8 +49,7 @@
 
   // ---------- 메뉴 ----------
   const pages = secs.filter((x) => x.dataset.group);
-  const short = (t) => t.replace(/^Service Structure · /, '');
-  const item = (p) => `<button type="button" data-go="${p.id}"><i>${String(pages.indexOf(p) + 1).padStart(2, '0')}</i>${short(p.dataset.title)}</button>`;
+  const item = (p) => `<button type="button" data-go="${p.id}"><i>${String(pages.indexOf(p) + 1).padStart(2, '0')}</i>${p.dataset.title}</button>`;
   const of = (g) => pages.filter((p) => p.dataset.group === g);
   nav.innerHTML = `<div class="nv-pill">${['Research', 'Service', 'Device'].map((g) => `<div class="nv-g" data-g="${g}"><button type="button" aria-haspopup="true" aria-expanded="false">${g}</button><div class="nv-drop"><div class="nv-list">${of(g).map(item).join('')}</div></div></div>`).join('')}</div>
     <div class="nv-page"><button type="button" aria-haspopup="true" aria-expanded="false"><span>p.01</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -182,26 +181,42 @@
   watch($$('video[data-loop]'), (v, inn) => { if (inn) v.play().catch(() => {}); else v.pause(); }, { rootMargin: '200px' });
 
   // ---------- 영상 플레이어: 보이면 소리 없이 미리보기, 누르면 소리와 함께 처음부터, 다시 누르면 멈춤 ----------
+  // Video 구간의 4개는 누르면 전체 화면으로 커지고, 닫으면 제자리 미리보기로 돌아온다
   // 하나를 재생하면 나머지는 미리보기까지 모두 멈춘다
   let solo = null;
+  const shut = document.createElement('button'); Object.assign(shut, { id: 'shut', type: 'button', popover: 'manual', textContent: '✕' }); shut.setAttribute('aria-label', '영상 닫기'); document.body.append(shut);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && shut.matches(':popover-open')) shut.click(); });
   const films = $$('[data-player]').map((el) => {
     const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none' });
     v.poster = `assets/folio/poster-${el.dataset.player}.jpg`; v.src = `media/${el.dataset.player}.mp4`;
     el.prepend(v); if (el.matches('.film')) el.insertAdjacentHTML('beforeend', '<i class="film-btn"></i>');
     const f = { el, v, held: false };
     const quiet = () => { el.classList.remove('playing'); v.muted = true; v.loop = true; };
+    const full = !!el.closest('[id="27-video"]'), isFull = () => document.fullscreenElement === v || f.wide;
+    const back = () => { if (f.wide) { f.wide = false; v.hidePopover(); v.removeAttribute('popover'); shut.hidePopover(); } v.controls = false; v.pause(); quiet(); f.held = false; if (solo === f) solo = null; preview(); };
     press(el, () => {
+      if (isFull()) return; // 전체 화면에서는 영상 자체의 버튼을 쓴다
       if (el.classList.contains('playing')) { v.pause(); el.classList.remove('playing'); f.held = true; return; }
       solo = f; films.forEach((o) => { if (o !== f) { o.v.pause(); o.quiet(); o.held = false; } });
       if (!f.held) v.currentTime = 0;
       f.held = false; v.muted = false; v.loop = false; el.classList.add('playing'); v.play().catch(quiet);
+      if (!full) return;
+      if (v.requestFullscreen) v.requestFullscreen().then(() => { v.controls = true; }, () => { // 전체 화면이 막힌 곳(미리보기 창 등)에서는 창 안을 꽉 채운다
+        if (!v.showPopover || !el.classList.contains('playing')) return;
+        f.wide = true; v.popover = 'manual'; v.controls = true; v.showPopover(); shut.showPopover(); shut.onclick = back;
+      });
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); // 아이폰
     });
-    v.addEventListener('ended', () => { f.held = false; quiet(); if (solo === f) solo = null; preview(); });
+    let was = false;
+    v.addEventListener('fullscreenchange', () => { if (isFull()) was = true; else if (was) { was = false; back(); } });
+    v.addEventListener('webkitendfullscreen', back);
+    v.addEventListener('ended', () => { if (f.wide) return back(); if (isFull()) return document.exitFullscreen(); if (v.webkitDisplayingFullscreen) return v.webkitExitFullscreen(); f.held = false; quiet(); if (solo === f) solo = null; preview(); });
     f.quiet = quiet; f.seen = false; return f;
   });
   const preview = () => { if (!STATIC && !solo) films.forEach((f) => { if (f.seen && !f.held) f.v.play().catch(() => {}); }); };
   watch(films.map((f) => f.el), (el, inn) => {
     const f = films.find((x) => x.el === el); f.seen = inn;
+    if (document.fullscreenElement || f.wide) return;
     if (!inn) { f.v.pause(); f.quiet(); f.held = false; if (solo === f) solo = null; }
     preview();
   }, { threshold: .35 });
@@ -292,17 +307,18 @@
   dlg.innerHTML = '<div class="tk-h"><div><p></p><h3 id="tk-t"></h3></div><button type="button" data-x aria-label="닫기">✕</button></div><div class="tk-b" aria-live="polite"></div><div class="tk-f"><button type="button" data-re>다시 보기</button></div>';
   document.body.appendChild(dlg);
   let talk = 0, cur = 0;
-  async function say(i) {
-    const my = ++talk, box = dlg.querySelector('.tk-b'); cur = i; box.textContent = '';
-    await wait(350);
-    for (const [who, text] of TALK[i]) {
-      if (talk !== my) return;
+  async function say(i) { // 말풍선 수와 상관없이 3초 안에 대화가 다 끝난다
+    const my = ++talk, box = dlg.querySelector('.tk-b'), t0 = performance.now(), step = Math.min(450, 1900 / TALK[i].length);
+    const until = (ms) => wait(Math.max(0, t0 + ms - performance.now()));
+    cur = i; box.textContent = ''; dlg.classList.remove('done');
+    for (const [k, [who, text]] of TALK[i].entries()) {
+      await until(150 + step * k); if (talk !== my) return;
       const d = document.createElement('div'); d.className = `tk-m ${who} dots`; d.innerHTML = '<i></i><i></i><i></i>'; box.append(d); box.scrollTo({ top: 1e5, behavior: 'smooth' });
-      await wait(700); if (talk !== my) return;
+      await until(150 + step * (k + .45)); if (talk !== my) return;
       const m = document.createElement('div'); m.className = `tk-m ${who}`; const n = document.createElement('small'); n.textContent = who === W ? '윙맨' : '아영'; m.append(n, text);
       d.replaceWith(m); box.scrollTo({ top: 1e5, behavior: 'smooth' });
-      await wait(Math.min(900 + text.length * 22, 2600));
     }
+    await until(150 + step * TALK[i].length); if (talk === my) dlg.classList.add('done'); // 다 끝나야 '다시 보기'가 나온다
   }
   $$('[data-talk] > div:first-child').forEach((f) => { const z = document.createElement('div'); z.className = 'zoom'; z.append(...f.childNodes); f.append(z); });
   $$('[data-talk]').forEach((c) => press(c, () => {
@@ -315,6 +331,7 @@
   fit(); setup(); navState();
   let w0 = innerWidth;
   addEventListener('resize', () => {
+    if (document.fullscreenElement) return; // 영상 전체 화면 중에는 페이지를 그대로 둔다
     if (touch.matches && innerWidth === w0) return; // 휴대폰 주소창이 접히는 정도는 무시
     w0 = innerWidth;
     const now = secs.findLast((x) => pos.get(x).top <= scrollY) || secs[0], p = pos.get(now), r = (scrollY - p.top) / (p.h + p.extra); // 보던 자리 유지
