@@ -9,7 +9,8 @@
  *   { set: {...} }              상태를 바로 바꿈 (화면 이동 포함: { screen: 'feed' })
  *   { tap: '선택자', text }      손가락이 가서 누름 (text가 있으면 그 글자가 들어간 요소)
  *   { type: '선택자', text }     글자를 한 자씩 입력
- *   { drag: '선택자', to: '선택자' } 끌어서 놓기 (지도 탐색)
+ *   { drag: '선택자', to: '선택자' } 끌어서 놓기 (지도 탐색) · to 대신 out: true 면 지도 원 밖으로
+ *   { fx: 'match' }              매칭 결과 등장 효과(사진 날아듦·하트·꽃가루) 다시 재생
  *   { scroll: 위치px }           화면 본문 스크롤
  *   { wait: ms }
  */
@@ -76,7 +77,37 @@
     // s3-18 데이팅 리포트: 기록 → 연프 리포트 → 데이트 리포트
     report: { start: { screen: 'records' }, steps: [
       { wait: 1000 }, { tap: '.season' }, { wait: 1300 }, { scroll: 420 }, { wait: 1200 }, { tap: '.rtabs button', text: '데이트 리포트' }, { wait: 1300 },
-      { tap: '.ddays button', text: '3' }, { wait: 1200 }, { scroll: 360 }, { wait: 1600 }] }
+      { tap: '.ddays button', text: '3' }, { wait: 1200 }, { scroll: 360 }, { wait: 1600 }] },
+
+    // ---- 웹 포트폴리오(portfolio.html) 전용 장면 ----
+    // Feature 01: 밸런스 게임 → 만남 성향 → 윙맨 탐색(레이더) → W-0412 연결
+    taste: { start: { screen: 'wc' }, steps: [
+      { wait: 900 }, { tap: '.wcard', text: '매일' }, { wait: 1700 }, { tap: '.btn' }, { wait: 500 },
+      { tap: '.chip', text: '즉흥적인 만남' }, { tap: '.chip', text: '분위기 메이커' }, { tap: '.chip', text: '진지한 대화' }, { wait: 400 },
+      { tap: '.btn' }, { wait: 1300 }, { tap: '.link', text: '일반 참가자' }, { wait: 900 }, { tap: '.btn' }, { wait: 2900 }, { tap: '.rowc' }, { wait: 2600 }] },
+    // Feature 02: 얼굴/몸 전환 → 프로필 → 관심 → 끌어서 관심에 담기 → 원 밖으로 끌어 내보내기
+    exploreF: { start: { screen: 'explore', mode: 'face' }, steps: [
+      { wait: 1200 }, { tap: '.seg button', text: '몸' }, { wait: 1300 }, { tap: '.seg button', text: '얼굴' }, { wait: 800 },
+      { tap: '.bub[data-pid="jy"]' }, { wait: 1000 }, { tap: '.pcard' }, { wait: 900 }, { tap: '.btn.pink' }, { wait: 1500 },
+      { drag: '.bub[data-pid="c"]', to: '.heart' }, { wait: 1800 }, { drag: '.bub[data-pid="b"]', out: true }, { wait: 1800 }] },
+    // Feature 04: ① 질문에 답하고 노래 보내기  ② 추리 → 정답 공개
+    guessQ: { start: { screen: 'gw1' }, steps: [
+      { wait: 1000 }, { tap: '.btn' }, { wait: 1100 }, { tap: '.btn' }, { wait: 600 },
+      { type: '[aria-label="노래 검색"]', text: '잔나비' }, { wait: 300 }, { tap: '.res' }, { wait: 300 },
+      { type: '[aria-label="이유 한 줄"]', text: '퇴근길에 꼭 들어요' }, { tap: '.btn' }, { wait: 2600 }] },
+    guessA: { start: { screen: 'gwGuess' }, steps: [
+      { wait: 1100 }, { tap: '.who', text: '서진' }, { wait: 1000 }, { tap: '.who', text: '강현' }, { wait: 1000 }, { tap: '.who', text: '민준' }, { wait: 3200 }] },
+    // Feature 05: 코스 + 드레스 코드 ? 안내 모달
+    courseF: { start: { screen: 'feed', groupMatched: true, groupEntered: true, courseArrived: true, partner: '강현', dress: 'point' }, steps: [
+      { wait: 1000 }, { tap: '.banner' }, { wait: 1400 }, { scroll: 480 }, { wait: 900 }, { scroll: 970 }, { wait: 600 },
+      { tap: '.dchelp' }, { wait: 2200 }, { tap: '#wd-dcm button', within: '#wd-dcm' }, { wait: 500 },
+      { tap: '.rowc', text: '메인 컬러' }, { wait: 900 }, { tap: '.btn.pink', text: '이 코스로 할게요' }, { wait: 2400 }] },
+    // Feature 08: ① 호감 투표 → 확인 중 → 결과  ② 매칭 결과
+    vote: { start: { screen: 'vote', vote: '민준', anon: true }, steps: [
+      { wait: 1000 }, { tap: '.vc', text: '서진' }, { wait: 500 }, { tap: '.vc', text: '강현' }, { wait: 700 }, { tap: '.tgl' }, { wait: 700 }, { tap: '.tgl' }, { wait: 600 },
+      { tap: '[data-scr=vote] .btn' }, { wait: 3400 }] },
+    matched: { start: { screen: 'voteMatch', vote: '강현' }, steps: [
+      { fx: 'match' }, { wait: 3600 }, { tap: '.btn.pink', text: '지금 연결하기' }, { wait: 2800 }] }
   };
 
   // ---- 가상 손가락 ----
@@ -203,8 +234,13 @@
     await sleep(250);
   }
   async function drag(step, t) {
-    const el = await waitFor(step.drag, null, null, t), to = await waitFor(step.to, null, null, t);
-    const a = await moveTo(el, t), b = to.getBoundingClientRect();
+    const el = await waitFor(step.drag, null, null, t), to = step.out ? null : await waitFor(step.to, null, null, t);
+    const a = await moveTo(el, t);
+    let b = to && to.getBoundingClientRect();
+    if (step.out) { // 지도 원 밖(가운데에서 바깥쪽)으로 끌기
+      const r = document.querySelector('#root .ring').getBoundingClientRect(), dx = a.left + a.width / 2 - (r.left + r.width / 2), dy = a.top + a.height / 2 - (r.top + r.height / 2), k = r.width / 2 * 1.12 / (Math.hypot(dx, dy) || 1);
+      b = { left: r.left + r.width / 2 + dx * k, top: r.top + r.height / 2 + dy * k, width: 0, height: 0 };
+    }
     const ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2;
     const ev = (type, x, y, tg) => tg.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, isPrimary: true, pointerType: 'touch' }));
     finger.classList.add('press', 'drag');
@@ -249,6 +285,7 @@
           else if (s.type) await type(s, t);
           else if (s.drag) await drag(s, t);
           else if (s.scroll !== undefined) await scroll(s, t);
+          else if (s.fx) matchFx();
           alive(t);
         }
       } catch (e) { if (t !== token) return; console.warn('[WinkDirector]', name, e.message); await sleep(800); }
@@ -285,6 +322,42 @@
       document.getElementById('wd-dcm').remove();
     }
   });
+  // ---- 최종 선택: 투표하기 → 확인 중 → 매칭 결과 (Figma 웹포폴 Feature 08 어노테이션) ----
+  const fxSt = document.createElement('style');
+  fxSt.textContent = `
+  #wd-vote{position:fixed;inset:0;z-index:9990;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#FAFAFB;font-size:17px;font-weight:500;color:#1A1C22;animation:wdF .25s both}
+  #wd-vote i{width:44px;height:44px;border-radius:50%;border:4px solid #FFE0F0;border-top-color:#FF54A9;animation:wdS .8s linear infinite}
+  @keyframes wdF{from{opacity:0}} @keyframes wdS{to{transform:rotate(1turn)}}
+  html.wd-match [data-scr=voteMatch] img.tilt{animation:wdL .7s cubic-bezier(.2,.9,.3,1.15) both} html.wd-match [data-scr=voteMatch] img.tilt+img.tilt{animation-name:wdRt}
+  html.wd-match [data-scr=voteMatch] .heartbadge{animation:wdH .5s .6s cubic-bezier(.3,1.8,.5,1) both}
+  @keyframes wdL{from{opacity:0;translate:-220px 40px;rotate:-24deg}} @keyframes wdRt{from{opacity:0;translate:220px 40px;rotate:24deg}} @keyframes wdH{from{opacity:0;scale:0}}
+  .wd-conf{position:fixed;left:50%;top:40%;z-index:60;pointer-events:none;animation:wdC 1.7s .65s cubic-bezier(.15,.7,.4,1) both}
+  @keyframes wdC{0%{opacity:0;transform:none}8%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}`;
+  document.head.appendChild(fxSt);
+  let voteT = 0;
+  function clearFx() { clearTimeout(voteT); document.querySelectorAll('#wd-vote, .wd-conf').forEach((e) => e.remove()); document.documentElement.classList.remove('wd-match'); }
+  function matchFx() {
+    clearFx(); void document.body.offsetWidth;
+    document.documentElement.classList.add('wd-match');
+    const cs = ['#FF54A9', '#FFB3D9', '#E6F56A', '#FFE0F0', '#FF8AC6'];
+    for (let i = 0; i < 34; i++) {
+      const c = document.createElement('i'), w = 6 + Math.random() * 7; c.className = 'wd-conf';
+      c.style.cssText = `width:${w}px;height:${w * (i % 3 ? 1.5 : 1)}px;border-radius:${i % 3 ? 2 : 9}px;background:${cs[i % 5]};--x:${(Math.random() - .5) * 380}px;--y:${-190 + Math.random() * 480}px;--r:${Math.random() * 900 - 450}deg`;
+      document.body.appendChild(c); setTimeout(() => c.remove(), 2600);
+    }
+  }
+  window.addEventListener('click', (e) => {
+    if (!document.documentElement.classList.contains('wd-embed') || !e.target.closest) return;
+    if (e.target.closest('[data-scr=vote] .foot .btn')) {
+      e.stopPropagation(); e.preventDefault(); clearFx();
+      const v = document.createElement('div'); v.id = 'wd-vote'; v.setAttribute('role', 'status'); v.innerHTML = '<i></i>투표 결과를 확인하고 있어요'; document.body.appendChild(v);
+      voteT = setTimeout(() => { app().go('voteMatch'); matchFx(); }, 1500);
+    } else if (e.target.closest('[data-scr=voteMatch] .btn.pink')) {
+      e.stopPropagation(); e.preventDefault(); app().toast(app().state.vote + '님과 연결됐어요');
+    } else if (e.target.closest('[data-scr=voteMatch] .link') && isLive() && window.parent !== window) {
+      window.parent.postMessage('wink-open-report', location.origin);
+    }
+  }, true);
   // 원본 앱의 초기 상태 복원용
   let initial = null;
   window.WinkDirector = {
@@ -294,9 +367,9 @@
     playOnce(name) { paused = false; document.documentElement.classList.remove('wd-paused', 'wd-live'); const t = ++token; document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); return run(name, t, true); },
     hold(name) { ++token; finger.classList.remove('on', 'press', 'drag'); document.documentElement.classList.remove('wd-live'); document.documentElement.classList.add('wd-video'); if (!initial) initial = JSON.stringify(app().state); restore(); reset(SCENES[name] || { start: {} }); },
     pause(on) { paused = on; document.documentElement.classList.toggle('wd-paused', on); },
-    stop() { const dm = document.getElementById('wd-dcm'); dm && dm.remove(); paused = false; document.documentElement.classList.remove('wd-paused'); ++token; document.documentElement.classList.remove('wd-live'); const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press', 'drag'); }
+    stop() { clearFx(); const dm = document.getElementById('wd-dcm'); dm && dm.remove(); paused = false; document.documentElement.classList.remove('wd-paused'); ++token; document.documentElement.classList.remove('wd-live'); const a = app(); a && a.clearAll(); finger.classList.remove('on', 'press', 'drag'); }
   };
-  function restore() { const dm = document.getElementById('wd-dcm'); dm && dm.remove(); const a = app(); if (a && initial) { a.clearAll(); a.setState(JSON.parse(initial)); } }
+  function restore() { clearFx(); const dm = document.getElementById('wd-dcm'); dm && dm.remove(); const a = app(); if (a && initial) { a.clearAll(); a.setState(JSON.parse(initial)); } }
   // 장표에 넣을 때는 시작 스플래시 자동 이동을 막는다
   if (document.documentElement.classList.contains('wd-embed')) {
     const wait = setInterval(() => { if (app()) { clearInterval(wait); app().clearAll(); if (!initial) initial = JSON.stringify(app().state); window.dispatchEvent(new Event('wink-ready')); } }, 30);
