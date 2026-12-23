@@ -6,11 +6,15 @@
     '19-feature01', '20-feature02', '21-feature03', '22-feature04', '23-feature05', '24-feature06', '25-feature07', '26-feature08',
     '27-video', '28-ecosystem', '29-closing', '30-device', '31-making', '32-credits', '33-end'];
   const STATIC = new URLSearchParams(location.search).has('static');
-  const root = document.documentElement, page = document.getElementById('page'), wrap = document.getElementById('wrap');
+  const root = document.documentElement, page = document.getElementById('page');
   root.classList.toggle('static', STATIC);
   const V = Date.now(); // 고친 섹션·폰 화면이 바로 보이도록 늘 새로 받는다
   const parts = await Promise.all(LIST.map((n) => fetch(`folio/${n}.html?v=${V}`).then((r) => { if (!r.ok) throw new Error(n); return r.text(); })));
-  page.innerHTML = parts.join('\n');
+  // 스크롤로 진행되는 모션 섹션: 화면에 붙잡아 두는 길이 (화면 높이의 몇 배). 모션은 이 구간 안에서 다 끝난다
+  const PIN = { '12-logotype': 1.4, '17-three-steps': .9, '18-seven-days': 1.2 };
+  const runs = []; // 붙잡는 섹션은 혼자, 나머지는 이어서 한 묶음
+  LIST.forEach((id, i) => { if (PIN[id] || !runs.length || runs.at(-1).pin) runs.push({ pin: PIN[id] || 0, html: '' }); runs.at(-1).html += parts[i]; });
+  page.innerHTML = runs.map((r) => `<div class="chunk${r.pin ? ' pin' : ''}"><div class="stick"><div class="fit">${r.html}</div></div></div>`).join('');
   const $ = (s, el = page) => el.querySelector(s), $$ = (s, el = page) => [...el.querySelectorAll(s)];
   const secs = $$('.sec');
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,89 +23,154 @@
   const watch = (els, fn, opt) => { const io = new IntersectionObserver((es) => es.forEach((e) => fn(e.target, e.isIntersecting, io)), opt); els.forEach((e) => io.observe(e)); return io; };
 
   // ---------- 너비 맞춤: 1920 좌표 그대로 확대/축소 ----------
-  let s = 1;
+  let s = 1, vh = innerHeight, maxY = 0;
   const nav = document.createElement('nav'); nav.id = 'fnav'; nav.setAttribute('aria-label', '페이지 이동');
+  const chunks = [...page.children].map((el, i) => ({ el, stick: el.firstElementChild, fit: el.firstElementChild.firstElementChild, pin: runs[i].pin }));
+  const pos = new Map(); // 섹션 → { top: 문서에서의 위치, h: 높이, hold: 붙잡기 시작하는 스크롤, extra: 붙잡는 길이 }
   function fit() {
-    const keep = s ? scrollY / s : 0;
-    s = root.clientWidth / 1920;
-    page.style.transform = s === 1 ? 'none' : `scale(${s})`;
-    wrap.style.height = page.offsetHeight * s + 'px';
+    s = root.clientWidth / 1920; vh = innerHeight;
+    let y = 0;
+    chunks.forEach((c) => {
+      const h = Math.floor(c.fit.offsetHeight * s);
+      const on = !STATIC && c.pin && h >= vh * .55 && h * .76 <= vh; // 너무 작거나 화면보다 많이 크면 붙잡지 않고 지나가며 진행
+      const top = Math.round((vh - h) / 2), extra = on ? Math.round(c.pin * vh) : 0;
+      c.fit.style.transform = s === 1 ? 'none' : `scale(${s})`;
+      Object.assign(c.stick.style, { height: h + 'px', position: on ? 'sticky' : 'relative', top: on ? top + 'px' : 'auto' });
+      c.el.style.height = h + extra + 'px';
+      if (c.pin) c.el.style.background = getComputedStyle(c.fit.firstElementChild.firstElementChild).backgroundColor;
+      let o = 0; [...c.fit.children].forEach((sec) => { pos.set(sec, { top: y + o * s, h: sec.offsetHeight * s, hold: y - top, extra }); o += sec.offsetHeight; });
+      y += h + extra;
+    });
+    maxY = Math.max(0, y - vh);
     nav.style.transform = `scale(${s})`;
-    if (keep) scrollTo({ top: keep * s, behavior: 'instant' });
   }
-  const goTo = (id) => { const el = document.getElementById(id); if (el) scrollTo({ top: el.offsetTop * s, behavior: 'smooth' }); };
+  // 붙잡는 섹션은 모션이 다 끝난 자리로 간다 (가는 동안 모션이 지나간다)
+  const goTo = (id, behavior = 'smooth') => { const p = pos.get(document.getElementById(id)); if (p) scrollTo({ top: p.extra ? p.hold + p.extra : p.top, behavior }); };
 
   // ---------- 메뉴 ----------
   const pages = secs.filter((x) => x.dataset.group);
   const short = (t) => t.replace(/^Service Structure · /, '');
   const item = (p) => `<button type="button" data-go="${p.id}"><i>${String(pages.indexOf(p) + 1).padStart(2, '0')}</i>${short(p.dataset.title)}</button>`;
   const of = (g) => pages.filter((p) => p.dataset.group === g);
-  nav.innerHTML = `<div class="nv-pill">${['Research', 'Service', 'Device'].map((g) => `<div class="nv-g" data-g="${g}"><button type="button" aria-haspopup="true" aria-expanded="false">${g}</button><div class="nv-drop">${of(g).map(item).join('')}</div></div>`).join('')}</div>
+  nav.innerHTML = `<div class="nv-pill">${['Research', 'Service', 'Device'].map((g) => `<div class="nv-g" data-g="${g}"><button type="button" aria-haspopup="true" aria-expanded="false">${g}</button><div class="nv-drop"><div class="nv-list">${of(g).map(item).join('')}</div></div></div>`).join('')}</div>
     <div class="nv-page"><button type="button" aria-haspopup="true" aria-expanded="false"><span>p.01</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div class="nv-drop">${['표지', 'Research', 'Service', 'Device', '마무리'].map((g) => `<h6>${g}</h6>${of(g).map(item).join('')}`).join('')}</div></div>`;
+    <div class="nv-drop"><div class="nv-list">${['표지', 'Research', 'Service', 'Device', '마무리'].map((g) => `<h6>${g}</h6>${of(g).map(item).join('')}`).join('')}</div></div></div>`;
   document.body.appendChild(nav);
   const menus = [...nav.querySelectorAll('.nv-g, .nv-page')];
-  const open = (m) => menus.forEach((x) => { x.classList.toggle('open', x === m); x.firstElementChild.setAttribute('aria-expanded', x === m); });
+  let shutT = 0, openT = 0;
+  const touch = matchMedia('(hover: none)');
+  const open = (m) => { clearTimeout(shutT); clearTimeout(openT); menus.forEach((x) => { x.classList.toggle('open', x === m); x.firstElementChild.setAttribute('aria-expanded', x === m); }); navState(); };
   menus.forEach((m) => {
-    m.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') open(m); });
-    m.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') open(null); });
-    m.firstElementChild.addEventListener('click', (e) => { if (e.detail === 0 || matchMedia('(hover: none)').matches) open(m.classList.contains('open') ? null : m); else open(m); });
+    // 목록으로 비스듬히 내려가다 옆 탭을 스쳐도 바뀌지 않게 잠깐 기다리고, 벗어나도 0.5초는 열어 둔다
+    m.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(shutT); clearTimeout(openT); const now = menus.find((x) => x.classList.contains('open')); if (now === m) return; openT = setTimeout(() => open(m), now ? 160 : 0); });
+    m.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(openT); clearTimeout(shutT); shutT = setTimeout(() => open(null), 500); });
+    m.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) open(m); });
+    m.firstElementChild.addEventListener('click', () => {
+      if (!m.dataset.g) return open(touch.matches && m.classList.contains('open') ? null : m);
+      if (touch.matches) open(m); else open(null);
+      goTo(of(m.dataset.g)[0].id); // 큰 탭을 누르면 그 묶음의 맨 처음으로
+    });
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]'); if (b) { open(null); goTo(b.dataset.go); } else if (!e.target.closest('#fnav')) open(null);
   });
-  let near = false, up = false, lastY = 0;
+  let near = false, up = false, lastY = 0, nearT = 0;
   function navState() {
-    const y = scrollY / s, hero = y < secs[0].offsetHeight - 200;
+    const hero = scrollY < pos.get(secs[0]).h - 200 * s;
     nav.classList.toggle('solid', !hero);
     nav.classList.toggle('show', hero || near || up || nav.contains(document.activeElement) && document.activeElement.matches(':focus-visible') || menus.some((m) => m.classList.contains('open')));
-    const mid = y + innerHeight / s * .4; let cur = pages[0];
-    pages.forEach((p) => { if (p.offsetTop <= mid) cur = p; });
+    const mid = scrollY + vh * .4; let cur = pages[0];
+    pages.forEach((p) => { if (pos.get(p).top <= mid) cur = p; });
     nav.querySelector('.nv-page span').textContent = 'p.' + String(pages.indexOf(cur) + 1).padStart(2, '0');
     nav.querySelectorAll('.nv-g').forEach((g) => g.classList.toggle('on', g.dataset.g === cur.dataset.group));
     nav.querySelectorAll('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === cur.id));
   }
-  addEventListener('scroll', () => { if (matchMedia('(hover: none)').matches && Math.abs(scrollY - lastY) > 4) up = scrollY < lastY; lastY = scrollY; navState(); }, { passive: true }); // 손가락 화면은 위로 올릴 때 나온다
-  addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const n = e.clientY < Math.max(120 * s, 60) || !!e.target.closest?.('#fnav'); if (n !== near) { near = n; navState(); } });
-  root.addEventListener('pointerleave', () => { near = false; navState(); });
+  addEventListener('scroll', () => { if (touch.matches && Math.abs(scrollY - lastY) > 4) up = scrollY < lastY; lastY = scrollY; navState(); }, { passive: true }); // 손가락 화면은 위로 올릴 때 나온다
+  const setNear = (n) => { clearTimeout(nearT); if (n) { if (!near) { near = true; navState(); } } else if (near) nearT = setTimeout(() => { near = false; navState(); }, 600); };
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') setNear(e.clientY < Math.max(150 * s, 90) || !!e.target.closest?.('#fnav')); });
+  root.addEventListener('pointerleave', () => setNear(false));
   nav.addEventListener('focusin', navState); nav.addEventListener('focusout', () => setTimeout(navState));
 
-  // ---------- 등장 모션 ----------
+  // ---------- 스크롤 모션 ----------
+  // 시간이 아니라 스크롤 위치로 진행된다: 빨리 내려도 정해진 구간 안에서 모션이 늘 끝까지 간다
+  const CALM = STATIC || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v) => Math.min(1, Math.max(0, v)), ease = (v) => 1 - (1 - v) ** 3;
+  const rises = [], scrubs = [];
   const big = (el) => el.offsetWidth > 1500 && el.children.length > 0;
-  function pick(el, sec, out) {
+  function pick(el, sec, out) { // 떠오르게 할 덩어리 고르기
     for (const c of el.children) {
-      if (c.matches('.phones, [data-mo], script, .pulse')) { if (c.matches('.phones')) out.push(...c.children); continue; }
+      if (c.matches('.phones, [data-mo], [data-steps], [data-days], [data-rise], script, .pulse')) { if (c.matches('.phones')) out.push(...c.children); continue; }
       const cs = getComputedStyle(c);
       if (cs.display === 'contents') { pick(c, sec, out); continue; }
       const hasText = c.textContent.trim().length > 0, tall = c.offsetHeight > sec.offsetHeight * .9;
-      if (cs.position === 'absolute' && !hasText && (c.offsetWidth >= 1700 || cs.mixBlendMode !== 'normal') && !c.matches('[data-rise]')) continue; // 배경 그림은 그대로
+      if (cs.position === 'absolute' && !hasText && (c.offsetWidth >= 1700 || cs.mixBlendMode !== 'normal')) continue; // 배경 그림은 그대로
       if (tall && !hasText) continue;
       const painted = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || cs.overflow !== 'visible' && c.matches('[data-pairing]');
       if ((big(c) && !painted || tall && hasText) && !c.matches('p, [data-io]')) pick(c, sec, out);
       else if (c.offsetHeight > 0 || c.offsetWidth > 0) out.push(c);
     }
   }
-  if (!STATIC) {
-    const reveal = watch([], (el, inn, io) => {
-      if (!inn) return; io.unobserve(el);
-      el.classList.add('in'); el.addEventListener('animationend', (e) => { if (e.target === el) el.classList.remove('rv', 'in', 'rv-fade'); });
-    }, { rootMargin: '0px 0px -10% 0px' });
+  function collect() {
     secs.forEach((sec) => {
       if (sec.id === '12-logotype' || sec.id === '16-chevron') return;
-      const list = [];
+      const list = [], box = sec.getBoundingClientRect();
       if (sec.id === '31-making') list.push(sec.firstElementChild.firstElementChild.firstElementChild); // 사진과 색 레이어가 겹쳐 있어 통째로 나타난다
       else pick(sec.firstElementChild, sec, list);
       const rows = new Map(); // 같은 줄에 있는 것끼리 왼쪽부터 시차
       list.forEach((el) => {
-        const top = Math.round(el.getBoundingClientRect().top / 40), n = rows.get(top) || 0; rows.set(top, n + 1);
-        const seq = el.parentElement.closest('[data-steps]');
-        el.style.setProperty('--d', (seq ? n * .55 : Math.min(n * .1, .6)) + 's');
-        if (getComputedStyle(el).display === 'inline') el.classList.add('rv-fade');
-        el.classList.add('rv'); reveal.observe(el);
+        const y = (el.getBoundingClientRect().top - box.top) / s, row = Math.round(y / 40), n = rows.get(row) || 0; rows.set(row, n + 1);
+        const cs = getComputedStyle(el);
+        rises.push({ el, sec, y, n: Math.min(n, 4), base: +cs.opacity, op: el.style.opacity, tr: el.style.translate, move: cs.display !== 'inline', p: -1 });
       });
     });
+    // 첫 화면에 이미 보이는 것은 스크롤할 게 없으니 한 번만 시간으로 등장
+    for (let i = rises.length - 1; i >= 0; i--) { const r = rises[i]; if (pos.get(r.sec).top + r.y * s < vh * .92) { r.el.style.setProperty('--d', r.n * .1 + 's'); r.el.classList.add('intro'); rises.splice(i, 1); } }
   }
-  watch(secs, (el, inn) => el.classList.toggle('on', inn), { rootMargin: '0px' });
+  // 섹션 진행도 0→1. 붙잡는 섹션은 붙잡힌 동안, 나머지는 화면 가운데에 올 때까지
+  function progress(sec, y) {
+    const p = pos.get(sec); let a, b;
+    if (p.extra) { a = p.hold - vh * .3; b = p.hold + p.extra * .85; } else { a = p.top - vh * .8; b = p.top + p.h / 2 - vh * .5; }
+    b = Math.min(b, maxY); a = Math.min(a, b - vh * .2);
+    return clamp((y - a) / (b - a));
+  }
+  function paint(y) {
+    for (let i = rises.length - 1; i >= 0; i--) {
+      const r = rises[i], at = pos.get(r.sec).top + r.y * s, b = Math.min(at - vh * (.72 - r.n * .04), maxY), p = clamp((y - (b - vh * .25)) / (vh * .25));
+      if (p <= r.p) continue; r.p = p; // 한 번 나타난 것은 다시 올려도 그대로
+      if (p >= 1) { r.el.style.opacity = r.op; r.el.style.translate = r.tr; rises.splice(i, 1); continue; }
+      const e = ease(p); r.el.style.opacity = r.base * e; if (r.move) r.el.style.translate = `0 ${((1 - e) * 72).toFixed(1)}px`;
+    }
+    scrubs.forEach((k) => { const p = progress(k.sec, y); if (p !== k.p) { k.p = p; k.fn(p); } });
+  }
+  let ys = scrollY, ticking = false, last = 0;
+  function tick(now) { // 살짝 따라오는 느낌으로 부드럽게
+    ys += (scrollY - ys) * (1 - Math.exp(-Math.min(now - last, 400) / 80)); last = now;
+    if (Math.abs(scrollY - ys) < .5) ys = scrollY;
+    paint(ys);
+    if (ys !== scrollY) requestAnimationFrame(tick); else ticking = false;
+  }
+  const kick = () => { if (!ticking) { ticking = true; last = performance.now(); requestAnimationFrame(tick); } };
+  const secOf = (id) => document.getElementById(id);
+  function setup() {
+    if (STATIC) return;
+    const logo = secOf('12-logotype'); logo.classList.add('on');
+    const an = logo.getAnimations({ subtree: true }); an.forEach((a) => a.pause());
+    const logoAt = (p) => an.forEach((a) => { a.currentTime = p * 4900; }); // 6초 중 완성 로고가 다 나온 4.9초까지
+    if (CALM) return logoAt(1);
+    collect();
+    scrubs.push({ sec: logo, fn: logoAt });
+    const cards = [...$('[data-steps]').firstElementChild.children];
+    scrubs.push({ sec: secOf('17-three-steps'), fn: (p) => cards.forEach((c, i) => { const e = ease(clamp((p - .08 - i * .28) / .36)); c.style.opacity = e; c.style.translate = `0 ${((1 - e) * 90).toFixed(1)}px`; }) });
+    const cols = [...$('[data-days]').children];
+    scrubs.push({ sec: secOf('18-seven-days'), fn: (p) => cols.forEach((c, i) => c.style.setProperty('--k', clamp((p - .08 - i * .23) / .23).toFixed(3))) });
+    const bird = $('[data-rise]');
+    scrubs.push({ sec: secOf('33-end'), fn: (p) => { bird.style.translate = `0 ${((1 - ease(p)) * 620).toFixed(1)}px`; } });
+    paint(ys); addEventListener('scroll', kick, { passive: true });
+  }
+  watch(secs.filter((x) => x.id !== '12-logotype'), (el, inn) => el.classList.toggle('on', inn), { rootMargin: '0px' });
+
+  // 빨리 내려도 사진이 비어 보이지 않게 넉넉히 먼저 받는다
+  watch($$('img[loading="lazy"]'), (el, inn, io) => { if (inn) { el.loading = 'eager'; io.unobserve(el); } }, { rootMargin: '4000px 0px' });
 
   // ---------- 반복 영상(투명 윙맨 등): 보일 때만 재생 ----------
   // Safari는 투명 webm을 못 그려서 같은 이름의 움직이는 webp로 바꾼다
@@ -113,6 +182,8 @@
   watch($$('video[data-loop]'), (v, inn) => { if (inn) v.play().catch(() => {}); else v.pause(); }, { rootMargin: '200px' });
 
   // ---------- 영상 플레이어: 보이면 소리 없이 미리보기, 누르면 소리와 함께 처음부터, 다시 누르면 멈춤 ----------
+  // 하나를 재생하면 나머지는 미리보기까지 모두 멈춘다
+  let solo = null;
   const films = $$('[data-player]').map((el) => {
     const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none' });
     v.poster = `assets/folio/poster-${el.dataset.player}.jpg`; v.src = `media/${el.dataset.player}.mp4`;
@@ -121,16 +192,18 @@
     const quiet = () => { el.classList.remove('playing'); v.muted = true; v.loop = true; };
     press(el, () => {
       if (el.classList.contains('playing')) { v.pause(); el.classList.remove('playing'); f.held = true; return; }
-      films.forEach((o) => { if (o !== f) o.quiet(); });
+      solo = f; films.forEach((o) => { if (o !== f) { o.v.pause(); o.quiet(); o.held = false; } });
       if (!f.held) v.currentTime = 0;
       f.held = false; v.muted = false; v.loop = false; el.classList.add('playing'); v.play().catch(quiet);
     });
-    v.addEventListener('ended', () => { f.held = false; quiet(); v.play().catch(() => {}); });
-    f.quiet = quiet; return f;
+    v.addEventListener('ended', () => { f.held = false; quiet(); if (solo === f) solo = null; preview(); });
+    f.quiet = quiet; f.seen = false; return f;
   });
+  const preview = () => { if (!STATIC && !solo) films.forEach((f) => { if (f.seen && !f.held) f.v.play().catch(() => {}); }); };
   watch(films.map((f) => f.el), (el, inn) => {
-    const f = films.find((x) => x.el === el);
-    if (!inn) { f.v.pause(); f.quiet(); f.held = false; } else if (!STATIC && !f.held) f.v.play().catch(() => {});
+    const f = films.find((x) => x.el === el); f.seen = inn;
+    if (!inn) { f.v.pause(); f.quiet(); f.held = false; if (solo === f) solo = null; }
+    preview();
   }, { threshold: .35 });
 
   // ---------- 폰: 발표 장표와 같은 방식 (영상 = 가상 손가락이 대본대로 / 직접하기 = 직접 누르기) ----------
@@ -181,25 +254,13 @@
   setInterval(() => groups.forEach((g) => { if (g.on) g.list.forEach(tint); }), 250);
   addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'wink-open-report') goTo('25-feature07'); }); // 매칭 결과 '리포트 확인하기'
 
-  // ---------- 7일 여정: 네 단계를 차례로 밝힌다 ----------
-  const days = $('[data-days]');
-  if (!STATIC) {
-    let run = 0;
-    watch([days], async (el, inn) => {
-      const my = ++run; el.classList.toggle('run', inn); [...el.children].forEach((c) => c.classList.remove('lit')); if (!inn) return;
-      await wait(500);
-      for (const c of el.children) { if (run !== my) return; c.classList.add('lit'); await wait(1300); }
-    }, { threshold: .5 });
-  }
-
   // ---------- 페어링 ----------
   const pair = $('[data-pairing]');
   pair.firstElementChild.insertAdjacentHTML('afterend', '<div class="pulse" style="left:828px;top:262px" aria-hidden="true"><i></i><i></i><i></i></div>');
-  watch([pair], (el, inn) => { if (inn) el.classList.add('seen'); }, { threshold: .35 });
   const photo = pair.firstElementChild;
   if (!STATIC && !matchMedia('(prefers-reduced-motion: reduce)').matches) addEventListener('scroll', () => {
     const r = pair.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
-    const k = ((r.top + r.height / 2) / innerHeight - .5) * -36; photo.style.translate = `0 ${k.toFixed(1)}px`; $('.pulse', pair).style.translate = photo.style.translate;
+    const k = ((r.top + r.height / 2) / innerHeight - .5) * -36; photo.style.scale = (1 + .05 * clamp((r.top + r.height / 2) / innerHeight - .5) * 2).toFixed(4); photo.style.translate = `0 ${k.toFixed(1)}px`; $('.pulse', pair).style.translate = photo.style.translate;
   }, { passive: true });
 
   // ---------- 윙맨 반응 체험 ----------
@@ -243,6 +304,7 @@
       await wait(Math.min(900 + text.length * 22, 2600));
     }
   }
+  $$('[data-talk] > div:first-child').forEach((f) => { const z = document.createElement('div'); z.className = 'zoom'; z.append(...f.childNodes); f.append(z); });
   $$('[data-talk]').forEach((c) => press(c, () => {
     const [tag, title] = [...c.children].slice(2, 4).map((x) => (x.children.length ? [...x.children].map((p) => p.textContent.trim()).join(' ') : x.textContent.trim()));
     dlg.querySelector('p').textContent = tag; dlg.querySelector('h3').textContent = title; dlg.showModal(); say(+c.dataset.talk);
@@ -250,8 +312,14 @@
   dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-x]')) dlg.close(); else if (e.target.closest('[data-re]')) say(cur); });
   dlg.addEventListener('close', () => { talk++; });
 
-  fit(); navState();
-  addEventListener('resize', () => { fit(); navState(); });
-  if (location.hash) document.fonts.ready.then(() => { const el = document.getElementById(location.hash.slice(1)); if (el) scrollTo({ top: el.offsetTop * s, behavior: 'instant' }); });
+  fit(); setup(); navState();
+  let w0 = innerWidth;
+  addEventListener('resize', () => {
+    if (touch.matches && innerWidth === w0) return; // 휴대폰 주소창이 접히는 정도는 무시
+    w0 = innerWidth;
+    const now = secs.findLast((x) => pos.get(x).top <= scrollY) || secs[0], p = pos.get(now), r = (scrollY - p.top) / (p.h + p.extra); // 보던 자리 유지
+    fit(); const q = pos.get(now); scrollTo({ top: q.top + r * (q.h + q.extra), behavior: 'instant' }); navState(); if (!CALM) kick();
+  });
+  if (location.hash) document.fonts.ready.then(() => goTo(location.hash.slice(1), 'instant'));
   root.dataset.ready = '1';
 })();
